@@ -169,9 +169,8 @@ Forecasts, zero HTTP errors\par\vspace{.2cm}
 \begin{frame}{An isolated outage fired and cleared a real alert}
 \input{outage-chart.tex}
 \OutageDelay{} seconds from fault onset to firing.\par
-{\small Local synthetic API and Prometheus. A fresh fixture build reproduced
-firing after \ReproductionDelay{} seconds and a successful recovery.\par
-Notification routing remains unconfigured.}
+{\small The fresh fixture fired after \ReproductionDelay{} s and recovered HTTP 200.\par
+Prometheus evaluates alerts locally. Notification routing remains unconfigured.}
 \par\vspace{.15cm}
 {\scriptsize \href{\repo/blob/\candidate/monitoring/scenarios/local-evidence-2026-11-12.json}{November run}
 and \href{\repo/pull/100}{December reproduction}.}
