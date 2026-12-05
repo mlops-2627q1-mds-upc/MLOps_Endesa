@@ -149,6 +149,28 @@ from this checkout after resolving the local daemon error:
    Retain insufficient groups; never fill missing truth from unreleased source
    rows or replace absence with zero error.
 
+### Keep quality panels available during the demo
+
+For a finished historical replay, follow the
+[quality runbook](forecast-quality.md#separate-exporter-and-monitoring-stack)
+to generate and atomically publish `report.json` just before the demo. Use the
+same `QUALITY_REPORT_DIR` and Compose project variables as in that runbook,
+with a 20-minute freshness limit for the finished replay:
+
+```sh
+ENDESA_QUALITY_MAX_AGE_SECONDS=1200 \
+  docker compose -f monitoring/service/compose.yml \
+  -f monitoring/quality/compose.yml up -d
+```
+
+In Prometheus, wait for `endesa_quality_report_available == 1` and check
+`endesa_quality_report_age_seconds` before opening the Grafana quality dashboard.
+The longer limit covers the 15-minute walkthrough of a fixed snapshot. For a
+replay that is still releasing observations, retain the default 300-second
+limit and republish the report atomically after each demonstrated release and
+before the file expires. If the panels go blank, check the availability and
+freshness flags before regenerating the report from the journal.
+
 Source/fixture CI, fresh synthetic Alibi execution, owned HTTP/Prometheus
 execution, selected-model inference, registry publication and deployment are
 separate evidence categories. The [historical drift playback](drift.md) remains
