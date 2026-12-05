@@ -57,14 +57,14 @@ contact the VM, inspect its present state, open a tunnel or rerun inference.
    weights in ignored `temporary/` or outside the checkout. Do not update a shared
    environment, overwrite a previous checkout or build from a dirty tree.
 
-Serialize heavyweight work with an advisory `fcntl.flock(LOCK_EX)` for the entire
-child-process lifetime. On the coordinating Mac use
-`/Users/dcayuela/Desktop/UPC/MLOPS/MLOps_Endesa/temporary/m4-m6-work-2026-10-23/m4-m6-compute.lock`.
-Hold it across SSH/scp/build/model operations, with a corresponding target lock if
-there are target-local operators. The deployment/client CLIs require `--lock-file`
-and fail immediately when another owner holds it. Do not nest the same lock.
-Keep one API worker and at most two model/CPU threads. Fixture tests can run in
-parallel with target work.
+Serialize heavyweight work with an advisory `fcntl.flock(LOCK_EX)`. Use the
+same coordinator lock across checkouts, for example
+`$COORDINATOR_WORK/compute.lock` in a shared working directory. Use a
+target-local lock for commands run on the VM.
+Hold the applicable lock for the entire SSH/scp/build/model operation. The
+deployment and client CLIs take `--lock-file` and fail immediately if it is
+held. Pass the lock into the CLI rather than acquiring it twice in one process.
+Keep one API worker and at most two model threads.
 
 ## Pin the image, checkpoint and configuration
 
@@ -134,8 +134,14 @@ reuses the image's serving configuration/provenance parser without loading Torch
 
 The named container has read-only model/params mounts and filesystem, a bounded
 `/tmp`, no Linux capabilities, no privilege escalation, explicit CPU/RAM limits,
-one worker and manual restart policy. It publishes **only** `127.0.0.1:PORT`.
-Startup waits at most 90 seconds for readiness and stops its own failed instance.
+one worker and `--restart=no`. After a crash or guest reboot the operator
+inspects the stopped container and runs `start` again. The API publishes only
+`127.0.0.1:PORT`.
+
+Startup waits at most 90 seconds for readiness. When a failed Docker launch
+leaves a container in `created`, the helper removes that container after
+checking its name, deployment labels and image. Readiness failures are
+handled separately by stopping the owned instance.
 The receipt separates actual image/container/host inspection from HTTP/model
 verification. Container ownership labels must match the full config before any
 stop, restart or removal. Never edit that config in place to operate another instance.
