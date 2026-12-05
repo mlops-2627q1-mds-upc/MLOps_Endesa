@@ -23,7 +23,7 @@ from src.api.app import create_app
 from src.api.settings import Settings
 from src.monitoring import JournalReader, ModelIdentity, ReplayConfig
 from src.monitoring.__main__ import main
-from src.monitoring.journal import ReplayBusyError
+from src.monitoring.journal import ReplayAttemptBudgetError, ReplayBusyError
 from src.monitoring.replay import Replay, ReplayRequestError
 from src.monitoring.source import ReplaySource
 from src.splits import SplitConfig
@@ -246,6 +246,50 @@ def test_failed_http_calls_are_bounded_across_restarts(setup_replay):
     assert len(calls) == 2
 
 
+def test_transient_outage_recovery_preserves_progress_and_durable_attempts(setup_replay):
+    case = setup_replay
+    config = replace(case.config, states=("NSW", "TAS"), max_attempts=1)
+    with Replay(case.path, case.source, config, client=case.client) as replay:
+        assert replay.run().completed_forecasts == 1
+        run = replay.journal.run_info()
+
+    calls = []
+
+    def outage(request):
+        calls.append(request)
+        raise httpx.ConnectError("fixture outage", request=request)
+
+    with httpx.Client(transport=httpx.MockTransport(outage)) as client:
+        for limit in (None, 2, 2):
+            with (
+                Replay(case.path, case.source, config, client=client) as replay,
+                pytest.raises(ReplayAttemptBudgetError),
+            ):
+                replay.run(resume_attempt_limit=limit)
+    assert len(calls) == 2
+
+    def recovered(request):
+        body = json.loads(request.content)
+        if body["state"] == "NSW":
+            return httpx.Response(503)
+        return httpx.Response(200, json={**case.prediction(body["history"]), "state": "TAS"})
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(recovered)) as client,
+        Replay(case.path, case.source, config, client=client) as replay,
+    ):
+        with pytest.raises(ReplayAttemptBudgetError):
+            replay.run(max_forecasts=2, resume_attempt_limit=3)
+        assert replay.journal.run_info() == run
+        counts = replay.journal.counts()
+        assert (counts.completed_forecasts, counts.forecast_steps, counts.failed_attempts) == (
+            2,
+            96,
+            3,
+        )
+        assert counts.next_origin == 560
+
+
 def test_interrupted_inflight_attempt_consumes_budget_and_can_resume(setup_replay):
     case = setup_replay
 
@@ -290,6 +334,7 @@ def test_active_request_is_unfinished_until_its_result_is_committed(setup_replay
 @pytest.mark.parametrize("status", [301, 400, 401, 404, 422])
 def test_nonretryable_http_stops_without_advancing(setup_replay, status):
     case = setup_replay
+    config = replace(case.config, max_attempts=1)
     calls = []
 
     def handler(request):
@@ -298,10 +343,12 @@ def test_nonretryable_http_stops_without_advancing(setup_replay, status):
 
     with (
         httpx.Client(transport=httpx.MockTransport(handler)) as client,
-        Replay(case.path, case.source, case.config, client=client) as replay,
+        Replay(case.path, case.source, config, client=client) as replay,
     ):
         with pytest.raises(ReplayRequestError, match="Nonretryable"):
             replay.run()
+        with pytest.raises(ReplayAttemptBudgetError):
+            replay.run(resume_attempt_limit=2)
         assert replay.journal.counts().next_origin == 512
     assert len(calls) == 1
 
@@ -528,6 +575,9 @@ def test_invalid_origins_and_run_budgets_never_send_http(setup_replay):
             {"max_forecasts": 1001},
             {"max_seconds": float("inf")},
             {"max_seconds": 0},
+            {"resume_attempt_limit": True},
+            {"resume_attempt_limit": case.config.max_attempts},
+            {"resume_attempt_limit": 11},
         ):
             with pytest.raises(ValueError):
                 replay.run(**kwargs)
@@ -723,8 +773,18 @@ def test_cli_and_real_http_use_declared_test_predictor(
             assert main(["status", "--journal", str(case.path)]) == 0
             assert json.loads(capsys.readouterr().out)["counts"]["matched_steps"] == 96
             assert main(args + ["--observation-delay", "1"]) == 1
-            assert json.loads(capsys.readouterr().out)["error"] == "ValueError"
+            error = json.loads(capsys.readouterr().out)
+            assert error["error"] == "ValueError"
+            assert error["reason"] == "journal_config_mismatch"
         finally:
             server.should_exit = True
             thread.join(timeout=5)
             assert not thread.is_alive()
+
+
+def test_status_names_unavailable_journal_without_echoing_path(tmp_path, capsys):
+    missing = tmp_path / "private-journal-name.sqlite"
+    assert main(["status", "--journal", str(missing)]) == 1
+    output = capsys.readouterr().out
+    assert json.loads(output)["reason"] == "journal_unavailable"
+    assert missing.name not in output
