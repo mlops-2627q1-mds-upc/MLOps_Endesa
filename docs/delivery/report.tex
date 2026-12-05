@@ -50,8 +50,8 @@ review draft, not a submission or a completed deployment record.
 \vspace{0.4cm}
 \begin{tabularx}{\linewidth}{@{}lY@{}}
 Repository & \href{\repo}{mlops-2627q1-mds-upc/MLOps\_Endesa} \\
-Candidate & \href{\repo/tree/\candidate}{Implementation candidate f9b5896}, \pr{100}, open \\
-Merged source & \href{\repo/tree/26f260e33766689bcdce4a6db6062a9e1e74475d}{main at 26f260e}; inference and API merged \\
+November evidence & \href{\repo/tree/\candidate}{Implementation candidate f9b5896}, \pr{100} \\
+Merged source & \href{\repo/tree/72db02fe7e67f6117cfafc5400a134b695bbb4c5}{main at 72db02f}, with API, validation and benchmark \\
 Planning & \href{https://github.com/orgs/mlops-2627q1-mds-upc/projects/3}{Organization Project 3} \\
 Data and runs & \href{https://dagshub.com/pauadal03/MLOps_Endesa}{DagsHub: DVC and MLflow} \\
 Team contact & \href{mailto:pau.adal@estudiantat.upc.edu,didac.cayuela@estudiantat.upc.edu,antoni.lopera@estudiantat.upc.edu,sindri.masson@estudiantat.upc.edu,pablo.perez.cano@estudiantat.upc.edu}{Email all five members below} \\
@@ -428,8 +428,8 @@ normal control had no active alerts. Stopping only the owned synthetic API cause
 \texttt{ForecastApiDown} to fire \OutageDelay{} seconds after fault onset, with
 the original one-minute hold unchanged. It cleared after restart and a subsequent
 forecast returned 200 (Figure~\ref{fig:outage}). The isolated scrape/evaluation
-intervals were two seconds. Prometheus evaluates the rules and exposes their
-state for dashboard inspection. Notification routing remains unconfigured.
+intervals were two seconds. Prometheus evaluates the alerts. Notification
+routing remains unconfigured.
 
 \begin{figure}[ht]\centering
 \input{outage-chart.tex}
@@ -496,12 +496,14 @@ reference sizes and KS thresholds fixed. It yielded
 approximation leaves the causes of the alarms unresolved. The alarms serve as
 signals for investigation.
 
+\begin{samepage}
 First detections of the declared shifts took 56--112 nominal days. During the
 persistent level shift, SA missed three affected windows and VIC missed one.
 The 30-origin selected-model replay supplied only 1,248 of the first window's
 2,688 released positions per state. It was too short to test drift through replay.
 One full aligned window needs 56 daily origins, about 280 forecasts across the
 five states.
+\end{samepage}
 
 The fresh synthetic Alibi run is separate from historical playback. All five
 states produced no-drift control at position~37,632, drift after a fixed level
@@ -582,11 +584,12 @@ Pylint~9.74; documentation links and figure inputs were checked separately.
 
 A small synthetic Alibi evidence artifact was retrieved from the exact candidate's
 successful Actions run through Dídac's authenticated GitHub access. Its archive
-digest matched the API metadata. This verifies access to that unexpired evidence
-artifact only. No selected-model/data DVC pull, private image retrieval,
-independent reviewer access or target connection was attempted. Both document
-PDFs passed structural checks and were rendered for page/slide inspection; the
-15-minute timings remain a plan awaiting a human rehearsal.
+digest matched the API metadata. For the later seasonal comparison, a DVC pull
+could not retrieve the two processed blocks. Reconstructing them from the pinned
+public archive produced files matching both recorded DVC checksums. Independent
+reviewer access, private image retrieval and target checks remain open. Both
+document PDFs passed structural checks and page inspection. The 15-minute
+timings still need a rehearsal.
 
 \label{endmain}
 \clearpage\appendix
