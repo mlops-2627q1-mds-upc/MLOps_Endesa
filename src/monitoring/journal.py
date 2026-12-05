@@ -10,6 +10,7 @@ from uuid import uuid4
 from src.api.schemas import ForecastResponse
 from src.monitoring.source import ReplaySource
 from src.monitoring.types import (
+    MAX_ATTEMPTS,
     ForecastStep,
     MatchedObservation,
     ModelIdentity,
@@ -21,6 +22,8 @@ from src.monitoring.types import (
 )
 
 SCHEMA_VERSION = 1
+RETRYABLE_STATUS = frozenset({408, 425, 429, 500, 502, 503, 504})
+_RETRYABLE_OUTCOMES = {"transport_error"} | {f"http_{status}" for status in RETRYABLE_STATUS}
 _SCHEMA_COLUMNS = {
     "run": "singleton run_id config_json config_sha256 source_sha256 source_reference clock_position next_index",
     "attempts": "id request_index number outcome",
@@ -65,6 +68,14 @@ COMMIT;
 
 class ReplayBusyError(RuntimeError):
     """Another process owns the journal writer lock."""
+
+
+class ReplayAttemptBudgetError(RuntimeError):
+    """The pending forecast has no authorized attempts left."""
+
+
+class ReplayJournalMismatchError(ValueError):
+    """The requested run differs from the journal's immutable declaration."""
 
 
 @contextmanager
@@ -346,7 +357,7 @@ class ReplayJournal(JournalReader):
                 self.source.source_sha256,
                 self.source.reference,
             ):
-                raise ValueError(
+                raise ReplayJournalMismatchError(
                     "Journal source/config/model mismatch; use the original run or a new journal"
                 )
             self.run_info()
@@ -355,14 +366,19 @@ class ReplayJournal(JournalReader):
         """Read the first uncommitted request index."""
         return self.connection.execute("SELECT next_index FROM run").fetchone()[0]
 
-    def start_attempt(self, index: int) -> int:
+    def start_attempt(self, index: int, *, resume_attempt_limit: int | None = None) -> int:
         """Persist consumption of the finite retry budget before sending HTTP."""
         with self.transaction():
-            count = self.connection.execute(
-                "SELECT count(*) FROM attempts WHERE request_index=?", (index,)
-            ).fetchone()[0]
-            if count >= self.config.max_attempts:
-                raise RuntimeError("Durable HTTP attempt budget exhausted for this forecast")
+            outcomes = self.connection.execute(
+                "SELECT outcome FROM attempts WHERE request_index=?", (index,)
+            ).fetchall()
+            count = len(outcomes)
+            if count >= self.config.max_attempts and (
+                resume_attempt_limit is None
+                or count >= min(resume_attempt_limit, MAX_ATTEMPTS)
+                or any(row["outcome"] not in _RETRYABLE_OUTCOMES for row in outcomes)
+            ):
+                raise ReplayAttemptBudgetError("Durable HTTP attempt budget exhausted")
             cursor = self.connection.execute(
                 "INSERT INTO attempts(request_index,number,outcome) VALUES (?,?,'started')",
                 (index, count + 1),

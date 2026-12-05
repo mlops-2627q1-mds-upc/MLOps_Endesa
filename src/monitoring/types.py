@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 from src.api.schemas import CheckpointIdentity, ForecastResponse, PredictionSettings
 
+MAX_ATTEMPTS = 10
+
 
 def canonical_json(value) -> str:
     """Serialize identities consistently, rejecting nonfinite values."""
@@ -83,8 +85,10 @@ class ReplayConfig:
                 raise ValueError(f"{name} must be an integer")
         if not 512 <= self.origin_start < self.origin_stop or self.origin_stride <= 0:
             raise ValueError("Declare a positive origin range with a full 512-step history")
-        if self.observation_delay < 0 or not 1 <= self.max_attempts <= 10:
-            raise ValueError("Delay must be nonnegative and max_attempts must be 1..10")
+        if self.observation_delay < 0 or not 1 <= self.max_attempts <= MAX_ATTEMPTS:
+            raise ValueError(
+                f"Delay must be nonnegative and max_attempts must be 1..{MAX_ATTEMPTS}"
+            )
         if (
             not isinstance(self.states, tuple)
             or not self.states
