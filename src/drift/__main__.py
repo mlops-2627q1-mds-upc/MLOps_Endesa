@@ -13,6 +13,7 @@ from src.drift.core import build_reference, is_integer
 from src.drift.data import DEFAULT_CONFIG, ROOT, load_config, load_data
 from src.drift.replay import assess_replay
 from src.drift.scenario import SCENARIOS, recorded_scenario
+from src.drift.seasonal import compare_seasonal_control
 
 
 def write_report(path: Path, report: dict, *, replace: bool = False) -> None:
@@ -90,7 +91,9 @@ def _run_replay(args):
 def main() -> None:
     """Never train, infer a forecast, contact a service or read final-test data."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("fixture", "assess", "replay", "scenario"))
+    parser.add_argument(
+        "command", choices=("fixture", "assess", "replay", "scenario", "seasonal-control")
+    )
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/processed")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output", type=Path, required=True)
@@ -113,10 +116,11 @@ def main() -> None:
         )
     elif args.command == "fixture":
         report = assess_controls(*fixture_data(), max_seconds=args.max_seconds)
-    elif args.command == "assess":
+    elif args.command in ("assess", "seasonal-control"):
         cfg = load_config(args.config)
         train, validation, source = load_data(args.data_dir, cfg)
-        report = assess_controls(train, validation, source, cfg, args.max_seconds)
+        assess = assess_controls if args.command == "assess" else compare_seasonal_control
+        report = assess(train, validation, source, cfg, args.max_seconds)
     else:
         if args.journal is None:
             parser.error("replay requires --journal")
