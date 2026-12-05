@@ -11,11 +11,17 @@ import numpy as np
 
 from src.api.schemas import ForecastResponse
 from src.evaluation import seasonal_forecast
-from src.monitoring.journal import ReplayJournal
+from src.monitoring.journal import RETRYABLE_STATUS, ReplayJournal
 from src.monitoring.source import ReplaySource
-from src.monitoring.types import ModelIdentity, ReplayConfig, ReplayCounts, canonical_json, sha256
+from src.monitoring.types import (
+    MAX_ATTEMPTS,
+    ModelIdentity,
+    ReplayConfig,
+    ReplayCounts,
+    canonical_json,
+    sha256,
+)
 
-RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
 MAX_RESPONSE_BYTES = 131072
 
 
@@ -67,7 +73,9 @@ class Replay:
         self.journal.advance_clock(through_position)
         return self.journal.counts()
 
-    def _forecast(self, client, index: int, deadline: float) -> None:
+    def _forecast(
+        self, client, index: int, deadline: float, resume_attempt_limit: int | None
+    ) -> None:
         state, origin = self.config.request_at(index)
         self.journal.advance_clock(origin)
         history = self.source.history(state, origin)
@@ -77,7 +85,7 @@ class Replay:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise ReplayRequestError("Invocation time budget exhausted before HTTP")
-            attempt = self.journal.start_attempt(index)
+            attempt = self.journal.start_attempt(index, resume_attempt_limit=resume_attempt_limit)
             try:
                 status, response = _response(
                     client,
@@ -114,11 +122,19 @@ class Replay:
                 raise ReplayRequestError("Invocation time budget exhausted after failed HTTP")
             time.sleep(self.config.retry_delay_seconds)
 
-    def run(self, *, max_forecasts: int = 1, max_seconds: float = 60) -> ReplayCounts:
+    def run(
+        self,
+        *,
+        max_forecasts: int = 1,
+        max_seconds: float = 60,
+        resume_attempt_limit: int | None = None,
+    ) -> ReplayCounts:
         """Commit at most max_forecasts requests, with finite per-call timeouts.
 
         The deadline is checked between requests and response chunks. HTTPX also
         limits connect/read/write/pool waits; this is not a hard process deadline.
+        A higher total attempt limit can recover the first pending forecast
+        after transient failures without changing the saved run declaration.
         Final observations require an explicit release(), including after restart.
         """
         if type(max_forecasts) is not int or not 1 <= max_forecasts <= 1000:
@@ -129,6 +145,13 @@ class Replay:
             or not 0 < max_seconds <= 3600
         ):
             raise ValueError("max_seconds must be positive and at most 3600")
+        if resume_attempt_limit is not None and (
+            type(resume_attempt_limit) is not int
+            or not self.config.max_attempts < resume_attempt_limit <= MAX_ATTEMPTS
+        ):
+            raise ValueError(
+                f"resume_attempt_limit must exceed max_attempts and be at most {MAX_ATTEMPTS}"
+            )
         deadline = time.monotonic() + max_seconds
         context = (
             nullcontext(self.client)
@@ -136,9 +159,11 @@ class Replay:
             else httpx.Client(trust_env=False, follow_redirects=False)
         )
         with context as client:
-            for _ in range(max_forecasts):
+            for offset in range(max_forecasts):
                 index = self.journal.next_index()
                 if index == self.config.expected_forecasts or time.monotonic() >= deadline:
                     break
-                self._forecast(client, index, deadline)
+                self._forecast(
+                    client, index, deadline, resume_attempt_limit if offset == 0 else None
+                )
         return self.journal.counts()
