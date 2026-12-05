@@ -123,7 +123,7 @@ First publication is explicit and default-off; 404 is UNOBSERVED.
 \vspace{.3cm}
 {\large Candidate failure stays a failed attempt, even after recovery.}\par
 \vspace{.2cm}
-{\small The API is down while the two containers swap the loopback port.\par
+{\small The API is unavailable while we stop the baseline and start the candidate.\par
 The final target rollback drill is pending.}
 \source{docs/deployment-release.md}{PR \#99; recorded status alone is not target health}
 \end{frame}
@@ -172,7 +172,9 @@ Forecasts, zero HTTP errors\par\vspace{.2cm}
 {\small Local synthetic API and Prometheus. A fresh fixture build reproduced
 firing after \ReproductionDelay{} seconds and a successful recovery.\par
 Notification routing remains unconfigured.}
-\source{monitoring/scenarios/local-evidence-2026-11-12.json}{Fresh \#84 local observation; final target remains pending}
+\par\vspace{.15cm}
+{\scriptsize \href{\repo/blob/\candidate/monitoring/scenarios/local-evidence-2026-11-12.json}{November run}
+and \href{\repo/pull/100}{December reproduction}.}
 \end{frame}
 
 \begin{frame}{Delayed truth must remain visibly pending}
@@ -240,26 +242,24 @@ No automatic retraining or further tuning on the consumed test block.\par
 and \href{\repo/pull/91}{PR \#91 seasonal comparison}.}
 \end{frame}
 
-\begin{frame}{AI supported substantive implementation and analysis}
-Codex helped implement release helpers, tests, monitoring and scenarios;
-reconciled evidence; wrote report/deck sources and diagrams.\par\vspace{.3cm}
-Claude Code assisted earlier data validation and report drafting.\par\vspace{.3cm}
-Human experimental choices and recorded reviews retain their attribution.\par
-\vspace{.4cm}
-{\large Final team assessment and proposed EDN acceptance remain human tasks.}
-\source{docs/edn/README.md}{Merged EDNs 001--012; existing PR \#97 pending and unchanged}
+\begin{frame}{How we used AI}
+We used Codex for release and monitoring code, tests and scenario execution.
+It also helped check evidence, revise the report and produce figures.\par\vspace{.4cm}
+We used Claude Code in data validation and the initial report.\par\vspace{.4cm}
+The notebook records how we responded to suggestions and assessed them.
+\source{docs/edn/README.md}{Merged decision notebook}
 \end{frame}
 
-\begin{frame}{The next delivery step is reviewed execution}
+\begin{frame}{What we still need for delivery}
 \begin{enumerate}
-\item Human review/merges and exact-source Actions model validation.
-\item Private publication and independent native-amd64 startup.
-\item User-provided UPC/VPN access, then fenced rollout/recovery.
-\item Target monitoring, final assessments and a human rehearsal.
+\item Complete peer review and freeze the release commit.
+\item Validate the selected model and publish the private image.
+\item Check that another operator can start it from the published image.
+\item Run deployment, rollback and monitoring on Virtech.
 \end{enumerate}
 \vspace{.3cm}
-\textbf{DRAFT: no final release or submission is claimed.}\par
-{\small Supplied schedule: report 14 December; talk 15 December.\par
-Atenea changes and instructor access remain to be checked.}
+{\small Confirm instructor access, finish the EDN annex and team assessment,
+and rehearse the presentation.\par
+The course schedule lists the report on 14 December and the talk on 15 December.}
 \end{frame}
 \end{document}

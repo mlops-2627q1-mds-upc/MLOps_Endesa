@@ -118,19 +118,16 @@ local procedures are recorded with their actual outcomes.
 [Sources] docs/drift.md; monitoring/drift/seasonal-control-2026-12-05.json;
 docs/experiments/009-serving-benchmark.md; docs/monitoring-scenarios.md.
 
-15. AI supported substantive implementation and analysis - 50 seconds
-Credit actual work, not merely writing polish. Explain Codex implementation,
-testing/evidence analysis and document/diagram work; Claude Code's earlier support.
-Keep human experimental choices and recorded reviews separate. The final team
-consensus/CATME and acceptance of proposed EDNs are pending human tasks.
-[Sources] merged EDNs001-012; existing open PR97; report AI disclosure.
-No new/proposed EDN entry text is embedded or published by this deck.
+15. How we used AI - 50 seconds
+Explain where we used Codex for code, tests, scenarios and evidence review.
+Mention Claude Code's contribution to the data validation and initial report.
+Use the decision notebook to give one example of a suggestion and our response.
+[Sources] decision notebook and the AI assistance section of the report.
 
-16. The next delivery step is reviewed execution - 25 seconds
-Close with the actual order: reviews, exact-source Actions validation, private
-publication/independent selected-model startup, authorized target work and final
-human assessments/rehearsal. Halt UPC/VPN-dependent steps until the user acts.
-The supplied December schedule remains subject to an Atenea check.
+16. What we still need for delivery - 25 seconds
+Complete peer review, freeze the commit, validate it and publish the private
+image. Explain that another operator should be able to start it before the
+Virtech drill. Confirm instructor access and check the dates in Atenea.
 [Sources] docs/final-delivery.md; supplied MLOps-lab.pdf slides33-34.
 
 Rehearsal/recorded-demo procedure
