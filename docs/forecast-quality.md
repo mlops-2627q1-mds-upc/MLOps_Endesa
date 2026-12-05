@@ -110,8 +110,10 @@ that describe different forecast populations also invalidate the whole report.
 operational report-refresh limit, not a coverage or forecasting SLO. Report age
 measures file publication, **not** the age of observations or replay progress.
 A completed historical run remains a historical run after its report is refreshed.
-Schedule refresh separately if continuous scrapes are wanted; no scheduler or
-automatic replay is installed by this change.
+For a 15-minute demo of a finished replay, generate the report just before
+starting the stack and set `ENDESA_QUALITY_MAX_AGE_SECONDS=1200` for that Compose
+project. During a continuing replay, use the default and regenerate and publish
+the report periodically from the current journal.
 
 Quality series use only `state` (the five known states), `horizon` (`all` or 1..48)
 and, for error/interval metrics, `model_role` (`selected` or `seasonal_lag48`).
@@ -235,11 +237,11 @@ the same joins.
 | SA | 111.665256 | 0.855924 | 167.524781 | 1.284092 | 63.13% | 236.284354 |
 | TAS | 17.619535 | 0.385934 | 29.319810 | 0.642213 | 61.25% | 40.347798 |
 
-This is measured coverage of a bounded historical validation subset. It is below
-the nominal 80% central interval in each state here; it does not establish full
-validation calibration, a coverage target, general model superiority, or target
-deployment performance. No threshold tuning, final-test scoring or additional
-model inference was performed by the consumer. The
+On these same released rows, selected-model MASE is lower than lag-48 MASE
+in every state. The interval undercovers in all five states: empirical coverage
+ranges from 61.25% to 74.93% against the nominal 80%. These results describe the
+first 30 validation origins and leave full-block calibration open. No quality
+alert threshold has been adopted. The
 [versioned summary](../monitoring/quality/validation-subset.json) retains identities,
 counts and exact aggregate results. The journal and full per-horizon JSON report
 are retained outside Git.

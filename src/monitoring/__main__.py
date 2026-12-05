@@ -7,8 +7,21 @@ from pathlib import Path
 import sqlite3
 
 from src.monitoring import JournalReader, ModelIdentity, ReplayConfig
-from src.monitoring.replay import Replay
+from src.monitoring.journal import (
+    ReplayAttemptBudgetError,
+    ReplayBusyError,
+    ReplayJournalMismatchError,
+)
+from src.monitoring.replay import Replay, ReplayRequestError
 from src.monitoring.source import ReplaySource
+
+_REASONS = {
+    ReplayAttemptBudgetError: ("RuntimeError", "attempt_budget_exhausted"),
+    ReplayBusyError: ("ReplayBusyError", "journal_busy"),
+    ReplayJournalMismatchError: ("ValueError", "journal_config_mismatch"),
+    ReplayRequestError: ("ReplayRequestError", "forecast_request_failed"),
+    sqlite3.OperationalError: ("OperationalError", "journal_unavailable"),
+}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,6 +42,11 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--origin-stride", type=int, default=48)
     run.add_argument("--observation-delay", type=int, default=0)
     run.add_argument("--max-attempts", type=int, default=3)
+    run.add_argument(
+        "--resume-attempt-limit",
+        type=int,
+        help="Higher total attempt cap for the first pending forecast after retryable failures",
+    )
     run.add_argument("--timeout-seconds", type=float, default=10)
     run.add_argument("--retry-delay-seconds", type=float, default=0.1)
     run.add_argument("--max-forecasts", type=int, default=1)
@@ -54,7 +72,11 @@ def main(argv: list[str] | None = None) -> int:
                 args.retry_delay_seconds,
             )
             with Replay(args.journal, source, config) as replay:
-                replay.run(max_forecasts=args.max_forecasts, max_seconds=args.max_seconds)
+                replay.run(
+                    max_forecasts=args.max_forecasts,
+                    max_seconds=args.max_seconds,
+                    resume_attempt_limit=args.resume_attempt_limit,
+                )
                 if args.release_through is not None:
                     replay.release(args.release_through)
         with JournalReader(args.journal) as reader, reader.snapshot():
@@ -67,10 +89,14 @@ def main(argv: list[str] | None = None) -> int:
             )
     except (ValueError, KeyError, TypeError, RuntimeError, sqlite3.Error, OSError) as error:
         # Pydantic and transport messages may contain raw data or URL credentials.
+        error_name, reason = _REASONS.get(
+            type(error), (type(error).__name__, "invalid_or_unavailable_input")
+        )
         print(
             json.dumps(
                 {
-                    "error": type(error).__name__,
+                    "error": error_name,
+                    "reason": reason,
                     "detail": "Replay stopped; verify declared inputs and inspect journal status",
                 }
             )

@@ -116,6 +116,39 @@ is not an incremental input argument. Ledgers without snapshot metadata remain
 readable and acquire it on the next successful call. Their original report is
 needed for the CLI's backward-clock guard during that migration.
 
+## Annual seasonality check
+
+The historical control compared each eight-week window with a reference pooled
+across seasons. To check Pablo's seasonality hypothesis, the paired comparison
+keeps the existing weekly template, all six validation windows, the 104-week
+reference size, the two KS features and the nominal alpha. It centers the weekly
+residual mean and standard deviation by their average at the corresponding
+position in a 52-week cycle. It estimates that adjustment on complete training
+years ending before the 104-week reference, then applies the same adjustment to
+the reference and validation samples.
+
+The [paired results](../monitoring/drift/seasonal-control-2026-12-05.json)
+reproduced the 8/30 unadjusted alarms and found 11/30 after centering. The annual
+profile was fitted on nine earlier nominal years. The historical alarms remain
+investigation signals, with their causes unresolved. The input Parquets for this
+run were reconstructed from the pinned public archive and matched both
+`dvc.lock` checksums.
+
+Run this with the locked Alibi environment after restoring the versioned training
+and validation Parquets. The command verifies both files against `dvc.lock`.
+
+```sh
+monitoring/drift/.venv/bin/python -m src.drift seasonal-control \
+  --data-dir data/processed --max-seconds 120 \
+  --output temporary/seasonal-reference/comparison.json
+```
+
+The source clock is positional, so 52 weeks approximate the annual cycle.
+Serial dependence and real year-to-year changes remain possible explanations
+for alarms. This is an exploratory comparison on the same historical control.
+The configured detector, thresholds and frozen scenario playback retain their
+original definitions.
+
 ## Historical scenario interface for #84
 
 `recorded_scenario` in [src/drift/scenario.py](../src/drift/scenario.py) and the

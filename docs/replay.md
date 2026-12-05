@@ -65,13 +65,27 @@ the exact parameter bytes. It never opens `test.parquet`.
 1000). `--max-seconds` defaults to 60 and cannot exceed 3600. The latter checks
 between calls and response chunks; HTTPX separately bounds connect/read/write/
 pool waits. It is not a hard process deadline. Response bodies are capped at
-128 KiB. Each forecast has at most `--max-attempts` durable HTTP attempts
+128 KiB. The normal per-forecast limit is `--max-attempts` durable HTTP attempts
 (default 3, maximum 10), each with `--timeout-seconds` (default 10, maximum 60).
 The retry delay defaults to 0.1 seconds and is bounded at 5 seconds. Transport
 failures and HTTP 408/425/429/500/502/503/504 consume attempts and may retry;
 other statuses, malformed responses, crossed quantiles and identity/settings
 mismatches stop the invocation. There are no redirects or environment proxies
 in the default client. A stopped invocation exits nonzero and preserves progress.
+
+After the API recovers, rerun the original command with
+`--resume-attempt-limit 6` to allow up to six total attempts for the first
+pending forecast. The limit includes past attempts and must exceed the declared
+`--max-attempts`, up to the same maximum of 10. Only recorded transport and
+retryable HTTP failures are eligible for additional attempts. An unknown
+interrupted attempt, invalid response or identity mismatch cannot extend the
+budget. Subsequent forecasts use the original limit.
+
+The CLI returns fixed reason codes in its failure JSON. For
+`attempt_budget_exhausted`, inspect the saved counts before resuming.
+For `journal_config_mismatch`, restore the original inputs and declarations.
+`journal_unavailable` means the journal could not be opened or read. The JSON
+keeps exception details out of the output.
 
 Without `--release-through`, the clock stops at the last requested origin.
 The next request advances it to its origin, releasing earlier labels there.
@@ -221,8 +235,9 @@ attempt and request cursor commit in one transaction. Observations, joins and th
 clock commit in another. The attempt is recorded **before** HTTP. A crash after a
 remote success can repeat the HTTP call on restart, since the endpoint has no
 idempotency key, but cannot duplicate local forecasts or joins. That interrupted
-attempt still consumes the finite budget. Exhausting it stops the run; restarting
-does not reset it. A new journal starts a separately identified run.
+attempt still consumes the finite budget. Restarting preserves the attempt rows
+and run identity. The optional resume limit authorizes more attempts for an
+eligible stopped request without resetting prior attempts.
 
 A journal binds the endpoint, state order, range, stride, delay, retry/timeout
 policy, model/settings and exact source manifests. A changed declaration is

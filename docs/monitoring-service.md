@@ -122,12 +122,17 @@ docker compose -f monitoring/service/compose.yml stop
 [Prometheus rules](../monitoring/service/rules/alerts.yml) cover failed scrapes,
 an absent scrape job, reachable but unready models, missing core or expected
 process telemetry, and unavailable process collection. Each annotation gives
-an investigation step. They are evaluated by Prometheus, visible at
-`http://127.0.0.1:9090/alerts`; no Alertmanager or external notification receiver
-is configured. The one-minute hold is a provisional observation window to avoid
-alerting on a single scrape, not a measured availability target. This stack
-cannot alert externally on its own Prometheus failure: Grafana then shows a
-data-source error, and an independent observer would be needed.
+an investigation step. Prometheus evaluates the rules and shows their state at
+`http://127.0.0.1:9090/alerts`. Operators can also inspect the signals in Grafana.
+Notification routing remains unconfigured. The one-minute hold avoids alerting
+on a single scrape and remains provisional. If Prometheus itself fails, Grafana
+shows a data-source error. Detecting that failure independently requires another
+observer.
+
+`ForecastScrapeTargetMissing` detects a missing `up{job="forecast-api"}` series,
+for example after the scrape job is removed or misconfigured. An unreachable
+static target still has an `up` series with a value of zero and triggers
+`ForecastApiDown`.
 
 Latency, error-rate, CPU, RSS, saturation and timeout limits have no recorded
 owner adoption in this monitoring change. The measurements in
@@ -210,7 +215,12 @@ separately when run.
 ## Contract for #83 and #84
 
 Consume `/metrics` through the `forecast-api` job on the private network. Keep
-`job` and `instance` for matching; HTTP labels are only `method`, `route` and
+`/forecast` and `/metrics` behind the same private boundary because they share
+the API port. The [Virtech deployment in PR #94](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/94)
+publishes the host port on loopback, checks that binding when it records a
+deployment receipt and documents access through an authorized SSH tunnel.
+
+Keep `job` and `instance` for matching. HTTP labels are only `method`, `route` and
 `status_class`, plus the histogram's `le`. Model, configuration and event
 identities belong in retained evidence, not metric labels. This service stack
 does not supply delayed-observation quality, replay/drift metrics or an external
