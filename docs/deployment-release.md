@@ -161,6 +161,13 @@ the candidate. A successful forecast advances `current`, retains the complete
 baseline as `previous`, clears `pending` and returns `deployed`/exit 0. Attempts
 cannot replay a candidate slot already used for preflight; prepare a fresh slot.
 
+Both slots bind the same loopback port. The service is unavailable between the
+baseline stop and candidate startup. Keep the release window open until the
+forecast check passes. A failed candidate adds the time needed to restore and
+verify the baseline. Record the last successful baseline request, the stop and
+start times, and the first verified candidate or restored forecast. These
+observations bound the interruption on the VM.
+
 Readiness waits at most 90 seconds and each HTTP request at most 30 seconds. Use
 one attempt per authorized window with two CPU threads at most; there are no
 automatic inference retry loops. A normal swap makes one baseline and one
@@ -171,8 +178,14 @@ serving behavior, not accuracy, throughput or the adoption of performance target
 ## Controlled failure and interrupted recovery
 
 After reviews, publication, independent startup and target/access prerequisites,
-authorize one fresh drill slot with the same complete release contract. Add
-`--drill-stop-before-forecast` to the deployment command:
+adopt the verified baseline and perform one normal deployment with the selected
+model. Record the baseline's clean stop (exit 0, no OOM) within the 20-second
+timeout. An unclean stop triggers recovery before candidate startup. The
+[historical serving benchmark](serving-benchmark.md) recorded exit 137 in both
+of its isolated stop attempts, so repeat the clean-stop check on the release
+itself. Refresh `EXPECTED_CURRENT` from the successful deployment and use a
+fresh slot for the failure drill. Add `--drill-stop-before-forecast` to the
+deployment command:
 
 ```sh
 "$PY" -m src.deployment.rollout --state-dir "$STATE" \
