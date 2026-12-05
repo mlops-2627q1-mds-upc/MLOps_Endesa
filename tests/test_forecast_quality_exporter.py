@@ -256,6 +256,9 @@ def test_quality_compose_preserves_loopback_service_monitoring():
     assert exporter["platform"] == "linux/amd64"
     assert exporter["read_only"] is True
     assert exporter["mem_limit"] == "256m"
+    assert exporter["environment"]["ENDESA_QUALITY_MAX_AGE_SECONDS"] == (
+        "${ENDESA_QUALITY_MAX_AGE_SECONDS:-300}"
+    )
     assert all(
         port.startswith("127.0.0.1:")
         for name in ("api", "prometheus", "grafana")
@@ -264,8 +267,13 @@ def test_quality_compose_preserves_loopback_service_monitoring():
     assert all("ro" in volume or volume["read_only"] for volume in exporter["volumes"])
     assert not any("model" in str(volume) for volume in exporter["volumes"])
     scrape = yaml.safe_load((ROOT / "monitoring/quality/prometheus.yml").read_text())
+    base_scrape = yaml.safe_load((ROOT / "monitoring/service/prometheus.yml").read_text())
     jobs = {job["job_name"]: job for job in scrape["scrape_configs"]}
-    assert set(jobs) == {"forecast-api", "prometheus", "forecast-quality"}
+    base_jobs = {job["job_name"]: job for job in base_scrape["scrape_configs"]}
+    assert jobs.keys() == base_jobs.keys() | {"forecast-quality"}
+    assert {name: jobs[name] for name in base_jobs} == base_jobs
+    assert scrape["global"] == base_scrape["global"]
+    assert scrape["rule_files"] == base_scrape["rule_files"]
     assert jobs["forecast-quality"]["static_configs"] == [{"targets": ["quality:9101"]}]
     assert jobs["forecast-quality"]["metrics_path"] == "/metrics"
 
