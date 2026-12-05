@@ -20,6 +20,7 @@ EVIDENCE = (
     "monitoring/quality/validation-subset.json",
     "docs/evidence/serving-benchmark-2026-11-02.json",
     "monitoring/scenarios/local-evidence-2026-11-12.json",
+    "monitoring/drift/seasonal-control-2026-12-05.json",
 )
 DOCUMENTS = (
     "README.md",
@@ -56,7 +57,9 @@ def command(args: list[str], *, cwd: Path = ROOT) -> str:
 
 def write_chart_data(output: Path) -> None:
     """Derive every measured chart mark from the versioned records."""
-    quality, benchmark, scenarios = (json.loads((ROOT / name).read_text()) for name in EVIDENCE)
+    quality, benchmark, scenarios, seasonal = (
+        json.loads((ROOT / name).read_text()) for name in EVIDENCE
+    )
     states = quality["by_state"]
     if len(states) != 5 or any(row["forecast_count"] != 30 for row in states):
         raise ValueError("Coverage figure requires the declared five-state subset")
@@ -84,15 +87,20 @@ def write_chart_data(output: Path) -> None:
     firing = outage["alerts"]["firing"]["elapsed_seconds"]
     clearing = outage["alerts"]["clearing"]["elapsed_seconds"]
     recovery = outage["recovery"]["elapsed_seconds"]
+    if seasonal["state_windows"] != 30:
+        raise ValueError("Seasonal comparison requires the declared 30 state-windows")
     values = {
-        "OutageStart": start,
-        "OutageFire": firing,
-        "OutageClear": clearing,
-        "OutageHttp": recovery,
-        "OutageDelay": firing - start,
+        "OutageStart": f"{start:.2f}",
+        "OutageFire": f"{firing:.2f}",
+        "OutageClear": f"{clearing:.2f}",
+        "OutageHttp": f"{recovery:.2f}",
+        "OutageDelay": f"{firing - start:.2f}",
+        "UnadjustedAlarms": seasonal["baseline_alarms"],
+        "SeasonalAlarms": seasonal["seasonal_adjusted_alarms"],
+        "DriftWindows": seasonal["state_windows"],
     }
     (output / "data-values.tex").write_text(
-        "".join(f"\\newcommand{{\\{key}}}{{{value:.2f}}}\n" for key, value in values.items())
+        "".join(f"\\newcommand{{\\{key}}}{{{value}}}\n" for key, value in values.items())
     )
 
 

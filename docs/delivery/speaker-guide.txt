@@ -75,7 +75,8 @@ docs/experiments/009-serving-benchmark.md. Chart reads the versioned JSON.
 Point to fault onset, actual firing, clearing and restored HTTP. The one-minute
 hold did not change; isolated scrapes/evaluations were two seconds. Detection was
 63.07 seconds after fault onset. This used a synthetic API in owned containers
-under local amd64 emulation. No external notification receiver exists.
+under local amd64 emulation. Prometheus evaluates the alerts for inspection.
+Notification routing remains unconfigured.
 Mention the retained stale-port recovery failure and verified binding-refresh fix.
 [Sources] monitoring/scenarios/local-evidence-2026-11-12.json, record
 docker-final-service-unavailable-01; docs/monitoring-scenarios.md.
@@ -88,10 +89,10 @@ have insufficient samples. Missing or unreleased truth cannot be scored as zero.
 [Sources] docs/replay.md; docs/forecast-quality.md; fresh #84 delayed fixture.
 
 12. The sampled 80 percent interval was under-covered - 60 seconds
-The dashed line is nominal coverage; each bar is a measured historical validation
-subset. Say the five state percentages directly if time permits. Thirty origins
-per state is not the full validation block or independent calibration evidence.
-No threshold, automatic retraining or test-set retuning follows from this chart.
+Each bar is measured coverage on the first 30 validation origins per state.
+The model beats lag-48 MASE in every state on these same rows. Coverage ranges
+from 61 to 75 percent, below the dashed nominal 80 percent line. Full-block
+calibration and numerical quality alert thresholds remain open.
 [Sources] monitoring/quality/validation-subset.json; 150 forecasts, 7,200 steps.
 Chart values are generated from the versioned JSON.
 
@@ -104,12 +105,14 @@ live detection latency. The next KS result is not operational alert delivery.
 monitoring/scenarios/local-evidence-2026-11-12.json, alibi-shift-02.
 
 14. Retained limitations change what we can claim - 60 seconds
-Contrast the fresh synthetic success with historical drift controls: 8/30 alarms
-may include natural change; first detections took 56-112 nominal days with misses.
-Do not call those delays actionable for a fast operational goal. Historical stop
-137/noOOM does not prove graceful shutdown. Retain both failed local procedures.
-[Sources] docs/drift.md; docs/experiments/009-serving-benchmark.md;
-docs/monitoring-scenarios.md. These are distinct experiments and failure histories.
+In historical validation, the original control flagged 8 of 30 state-windows.
+Centering by a training-derived annual phase raised that to 11 of 30. The
+alarm causes remain unresolved. Mention 56-112 nominal days to first detection
+and that SA and VIC missed windows. The shorter 30-origin model replay could
+not fill the first eight-week window. Historical container exits and both failed
+local procedures are recorded with their actual outcomes.
+[Sources] docs/drift.md; monitoring/drift/seasonal-control-2026-12-05.json;
+docs/experiments/009-serving-benchmark.md; docs/monitoring-scenarios.md.
 
 15. AI supported substantive implementation and analysis - 50 seconds
 Credit actual work, not merely writing polish. Explain Codex implementation,

@@ -60,6 +60,12 @@ also passed. The 109 default-suite skips are not model passes.
 | Registry and final target | Private GHCR destination selected in source | Package visibility/access, actual publication, independent pull/startup and final rollout/rollback unobserved |
 | Notification | Local Prometheus alert firing/clearing observed | No external receiver configured or delivered notification observed |
 
+In the [December seasonal comparison](../monitoring/drift/seasonal-control-2026-12-05.json),
+the original historical control flagged 8 of 30 state-windows. Centering the
+same features by a training-derived annual phase raised the count to 11.
+The comparison leaves the alarm causes unresolved and did not change the
+detector or the original shift results.
+
 The [#84 record](../monitoring/scenarios/local-evidence-2026-11-12.json) retains
 both failed procedures as failures. A stale Docker port caused one recovery HTTP
 failure; binding refresh/fresh-client handling was implemented and rerun. The

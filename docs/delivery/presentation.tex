@@ -21,7 +21,7 @@
 \newcommand{\bigfact}[1]{{\fontsize{36}{39}\selectfont\bfseries #1}}
 \input{data-values.tex}
 \title{From a selected model to a reviewable release}
-\author{Team MLOps Endesa}\date{Final presentation draft | 12 November 2026}
+\author{Team MLOps Endesa}\date{Final presentation draft | 5 December 2026}
 \begin{document}
 \begin{frame}[plain]
 {\large UPC MDS | MLOps | Milestones 4--6}\par\vspace{.65cm}
@@ -168,8 +168,8 @@ Forecasts, zero HTTP errors\par\vspace{.2cm}
 \begin{frame}{An isolated outage fired and cleared a real alert}
 \input{outage-chart.tex}
 \OutageDelay{} seconds from fault onset to firing.\par
-{\small One-minute hold unchanged. Local synthetic API + real Prometheus;\par
-amd64 emulation on Mac. No external receiver is configured.}
+{\small Local synthetic API and real Prometheus under amd64 emulation.\par
+Prometheus evaluates the alerts. Notification routing remains unconfigured.}
 \source{monitoring/scenarios/local-evidence-2026-11-12.json}{Fresh \#84 local observation; final target remains pending}
 \end{frame}
 
@@ -201,7 +201,7 @@ Default minimum-30 horizon groups still lack enough samples.\par
 \bigfact{30}\par
 Validation origins / state\par\vspace{.25cm}
 {\small 150 forecasts\par 7,200 matched steps\par
-No full-block calibration or coverage SLO.}
+Lower MASE than lag-48 in all five states.}
 \end{column}
 \end{columns}
 \source{monitoring/quality/validation-subset.json}{Historical selected-model subset; pending PR \#92}
@@ -224,7 +224,8 @@ The next statistical result is not notification delivery or an operational reset
 
 \begin{frame}{Retained limitations change what we can claim}
 \begin{tabularx}{\linewidth}{lX}
-\textbf{8 / 30} & Historical drift control alarms; natural changes may exist.\\[.3cm]
+\textbf{\UnadjustedAlarms{} / \DriftWindows{}} & Historical drift control alarms.
+Annual phase adjustment raised this to \textbf{\SeasonalAlarms{} / \DriftWindows{}}.\\[.25cm]
 \textbf{56--112 days} & Historical first shift detections, with missed windows.\\[.3cm]
 \textbf{Exit 137} & Historical stops had no recorded OOM; graceful stop unproven.\\[.3cm]
 \textbf{Two failed runs} & Local scenario failures retained before corrected reruns.\\
@@ -232,7 +233,8 @@ The next statistical result is not notification delivery or an operational reset
 \vspace{.3cm}
 Numerical operating policies need human decisions.\par
 No automatic retraining or further tuning on the consumed test block.
-\source{docs/drift.md}{Drift record, benchmark manifest and local scenario failures}
+{\scriptsize \href{\repo/pull/91}{Seasonal comparison in PR \#91}.}
+\source{docs/drift.md}{Original drift control and shift experiments}
 \end{frame}
 
 \begin{frame}{AI supported substantive implementation and analysis}
