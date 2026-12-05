@@ -288,6 +288,62 @@ def test_start_uses_immutable_private_isolated_spec(config, monkeypatch):
     assert "FORECAST_CPU_THREADS=2" in args and "--restart=no" in args
 
 
+@pytest.mark.parametrize(
+    ("operation", "suffix"),
+    [("start", ""), ("parse_settings", "-preflight"), ("missing_model", "-missing-model")],
+)
+def test_failed_docker_launch_removes_owned_partial_container(
+    config, monkeypatch, operation, suffix
+):
+    deployment = Deployment(config)
+    name = config.deployment_id + suffix
+    container = _container(config)
+    container["Name"] = "/" + name
+    container["State"].update(Status="created", Running=False)
+    calls = []
+
+    def docker(*args, **_kwargs):
+        calls.append(args)
+        if args[:2] == ("container", "ls"):
+            return name if any(call[0] == "run" for call in calls) else ""
+        if args[0] == "run":
+            raise RuntimeError("docker could not start the fixture")
+        if args[:2] == ("container", "inspect"):
+            return json.dumps([container])
+        assert args == ("rm", container["Id"])
+        return ""
+
+    monkeypatch.setattr(deployment, "preflight", lambda: _verified(config))
+    monkeypatch.setattr(deployment, "docker", docker)
+    arguments = ("fixture parser",) if operation == "parse_settings" else ()
+    with pytest.raises(RuntimeError, match="could not start"):
+        getattr(deployment, operation)(*arguments)
+    assert calls[-2:] == [("container", "inspect", name), ("rm", container["Id"])]
+
+
+def test_failed_docker_launch_refuses_container_without_matching_labels(config, monkeypatch):
+    deployment = Deployment(config)
+    container = _container(config)
+    container["Config"]["Labels"] = {}
+    container["State"].update(Status="created", Running=False)
+    calls = []
+
+    def docker(*args, **_kwargs):
+        calls.append(args)
+        if args[:2] == ("container", "ls"):
+            return config.deployment_id if any(call[0] == "run" for call in calls) else ""
+        if args[0] == "run":
+            raise RuntimeError("docker could not start the fixture")
+        assert args == ("container", "inspect", config.deployment_id)
+        return json.dumps([container])
+
+    monkeypatch.setattr(deployment, "preflight", lambda: _verified(config))
+    monkeypatch.setattr(deployment, "docker", docker)
+    with pytest.raises(ValueError, match="without matching ownership"):
+        deployment.start()
+    assert calls[-1] == ("container", "inspect", config.deployment_id)
+
+
 def test_receipt_rejects_public_port_binding(config, monkeypatch):
     deployment = Deployment(config)
     container = _container(config)
@@ -392,7 +448,8 @@ def test_preflight_parser_releases_only_its_owned_probe_on_failure(config, monke
     else:
         assert deployment.parse_settings("fixture parser") == {"settings": _settings()}
     assert inspected == [name]
-    assert calls[0][:5] == ("run", "--detach", "--network=none", "--name", name)
+    launch = next(call for call in calls if call[0] == "run")
+    assert launch[:5] == ("run", "--detach", "--name", name, "--network=none")
     assert calls[-1] == ("rm", container["Id"])
     assert (
         ("stop", "--time", "10", container["Id"]) in calls
@@ -425,9 +482,10 @@ def test_missing_model_uses_normal_entrypoint_and_cleans_its_probe(config, monke
         with pytest.raises(ValueError, match="exit 3"):
             deployment.missing_model()
     assert calls[-1][0] == "rm"
-    assert "--network=none" in calls[0]
-    assert "--publish" not in calls[0] and "--entrypoint" not in calls[0]
-    assert not any(runtime.MODEL_PATH in v for v in calls[0] if v.startswith("type=bind"))
+    launch = next(call for call in calls if call[0] == "run")
+    assert "--network=none" in launch
+    assert "--publish" not in launch and "--entrypoint" not in launch
+    assert not any(runtime.MODEL_PATH in v for v in launch if v.startswith("type=bind"))
 
 
 def test_evidence_and_cli_refuse_overwrites_before_mutation(config, monkeypatch, tmp_path):

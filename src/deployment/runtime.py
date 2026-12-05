@@ -189,6 +189,23 @@ class Deployment:
             raise ValueError("Refusing to operate on a container without matching ownership/image")
         return container
 
+    def _container_exists(self, name: str) -> bool:
+        names = self.docker("container", "ls", "--all", "--format", "{{.Names}}")
+        return name in names.splitlines()
+
+    def _run_detached(self, name: str, *arguments: str) -> None:
+        """Create a named container and discard an owned partial creation on failure."""
+        if self._container_exists(name):
+            raise ValueError("Selected container name already exists; inspect it first")
+        try:
+            self.docker("run", "--detach", "--name", name, *arguments)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired):
+            if self._container_exists(name):
+                container = self.owned(name)
+                if container["State"]["Status"] == "created":
+                    self.docker("rm", container["Id"])
+            raise
+
     def preflight(self) -> dict:
         """Verify bytes and reuse the image's actual serving configuration parser."""
         release = verify_release(self.config)
@@ -228,12 +245,9 @@ class Deployment:
     def parse_settings(self, code: str) -> dict:
         """Bound the parser container lifetime, including Docker-client timeouts."""
         name = self.config.deployment_id + "-preflight"
-        self.docker(
-            "run",
-            "--detach",
-            "--network=none",
-            "--name",
+        self._run_detached(
             name,
+            "--network=none",
             *self.labels(),
             *self.limits(),
             *self.mounts(),
@@ -275,18 +289,14 @@ class Deployment:
     def start(self) -> dict:
         """Create a new isolated name, or resume only its matching stopped container."""
         verified = self.preflight()
-        existing = self.docker("container", "ls", "--all", "--format", "{{.Names}}")
-        if self.config.deployment_id in existing.splitlines():
+        if self._container_exists(self.config.deployment_id):
             container = self.owned()
             if container["State"]["Running"]:
                 raise ValueError("Selected container is already running; inspect it")
             self.receipt(verified)
             self.docker("start", container["Id"])
         else:
-            self.docker(
-                "run",
-                "--detach",
-                "--name",
+            self._run_detached(
                 self.config.deployment_id,
                 *self.labels(),
                 *self.limits(),
@@ -417,12 +427,9 @@ class Deployment:
         """Normal entry point, no weights/network/ports, unique name; always remove that probe."""
         self.preflight()
         name = self.config.deployment_id + "-missing-model"
-        self.docker(
-            "run",
-            "--detach",
-            "--network=none",
-            "--name",
+        self._run_detached(
             name,
+            "--network=none",
             *self.labels(),
             *self.limits(),
             *self.mounts(model=False),

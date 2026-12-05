@@ -58,8 +58,11 @@ The occupied-tag check also remains active: only an explicit `manifest unknown`
 or `no such manifest` response permits a missing tag; ambiguous registry responses
 stop the attempt even in bootstrap mode. Resolve access separately if needed.
 
-After review and integration, run the manual release validator on the intended
-clean `main` source. Pin the actual successful run ID/attempt and the unexpired
+Review and merge the changes intended for the release before choosing a source.
+Coordinate the freeze with the team. Run validation, publication and deployment
+against the same commit, in that order. If `main` moves after validation, run
+validation again on the intended head before publishing. Pin the successful
+validation run ID/attempt and the unexpired
 `release-validation-RUN_ID-ATTEMPT` artifact ID/digest from GitHub's API. The
 publication workflow requires the exact dispatch SHA, those identifiers and the
 explicit destination. These commands are a later publication step:
@@ -207,7 +210,13 @@ identities and cannot supply this evidence.
    `completed`/`success`, the intended source and the selected attempt. Download
    `image-publication-RUN_ID-ATTEMPT` into an ignored release directory with
    `gh run download RUN_ID --name image-publication-RUN_ID-ATTEMPT --dir RELEASE_DIR`.
-   Keep the Actions run URL and bundle beyond its 14-day retention window.
+   Both workflows retain artifacts for 14 days. Before either expires, save the
+   validation ZIP, publication bundle and run URLs under an ignored
+   `temporary/releases/<version>/` directory. Put the reviewed manifest and
+   sanitized operator receipts in the team's release evidence record and keep
+   the full bundles in team-controlled storage with the same reader restrictions.
+   Verify that a teammate can retrieve and check the bundle before the Actions
+   copy expires.
 2. Use a separate clean checkout at the manifest's exact `source.git_commit`.
    Install `uv sync --locked --dev`, set the paths below to the downloaded files,
    read the expected digest from the trusted manifest, then run `verify` above.
@@ -253,12 +262,34 @@ PY
 checkpoint_dir="$(pwd)/models/chronos-t5-small-fine-tuned"
 ```
 
-4. Authenticate to the agreed registry using an authorized read token through
-   `docker login --password-stdin` if needed. Pull by digest and check its actual
-   Linux platform and revision before starting the normal production command:
+4. On Virtech or the independent check host, the operator uses their own
+   GitHub account with read access to the private package. Use a
+   [personal access token (classic)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
+   scoped to `read:packages`. Authorize the token for organization SSO if
+   required. Keep it out of the repository, slot configuration and evidence.
+   Set `GHCR_USER` to that operator's GitHub login. The Bash example keeps
+   Docker's login in a private temporary directory and removes it when the
+   pull ends:
+
+```bash
+(
+  set +x
+  set -e
+  umask 077
+  pull_auth=$(mktemp -d "$verification_dir/ghcr.XXXXXXXX")
+  trap 'rm -f -- "$pull_auth/config.json"; rmdir -- "$pull_auth"' EXIT
+  read -r -s -p 'GHCR read token: ' ghcr_read_token
+  printf '\n' >&2
+  printf '%s' "$ghcr_read_token" |
+    docker --config "$pull_auth" login ghcr.io --username "$GHCR_USER" --password-stdin
+  unset ghcr_read_token
+  docker --config "$pull_auth" pull --platform linux/amd64 "$image_reference"
+)
+```
+
+Check the image's platform and revision before starting the normal command:
 
 ```sh
-docker pull --platform linux/amd64 "$image_reference"
 docker image inspect "$image_reference" > "$verification_dir/image-inspect.json"
 python3 - <<'PY'
 import json, os

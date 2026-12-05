@@ -76,15 +76,30 @@ by calling its absolute Python path while keeping this checkout as the working
 directory. Only this checkout receives reports. The request records the Python
 source bytes and the result records Alibi/numpy/scipy/pandas versions.
 
-For actual HTTP scrapes and alert transitions, supply a unique `endesa-84-*`
-target identity and the immutable ID of an inspected cached fixture image. The
-runner refuses remote Docker daemons, mutable image tags and dependency/parameter
-bytes that differ from the image's source revision. It mounts this checkout's
-source read-only over the cached fixture base. That overlay does not create a
-final-source release image. Pulling and building images are unsupported.
+For HTTP scrapes and alert transitions, build the Linux amd64 fixture base from
+the clean checkout you plan to run. Check out the commit you want to reproduce
+in a dedicated checkout and confirm `git status --short` is empty. The
+[serving Dockerfile](../Dockerfile) installs the locked runtime without model
+weights. The scenario runner supplies the synthetic predictor.
 
 ```bash
-FIXTURE_IMAGE=sha256:673b9b4c5c37fd20452fe9662a070e56201bd4459911290dd643f4a590cf7df3
+fixture_commit=$(git rev-parse HEAD)
+mkdir -p temporary
+fixture_receipt=$(mktemp -d "$PWD/temporary/scenario-images.XXXXXXXX")
+docker build --platform linux/amd64 --build-arg "GIT_SHA=$fixture_commit" \
+  --iidfile "$fixture_receipt/fixture-image-id" .
+docker pull --platform linux/amd64 \
+  prom/prometheus:v3.15.1@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2
+FIXTURE_IMAGE=$(cat "$fixture_receipt/fixture-image-id")
+docker image inspect "$FIXTURE_IMAGE" > "$fixture_receipt/fixture-image.json"
+```
+
+Keep the build and the scenario on the same local Docker context. Pass your
+image ID and a unique `endesa-84-*` target for each invocation. The runner
+checks the image source label and the lock and parameter bytes. It mounts the
+scenario source read-only and uses the two prebuilt images.
+
+```bash
 .venv/bin/python -m src.monitoring_scenarios run --scenario normal --engine docker \
   --target-id endesa-84-control-01 --fixture-image "$FIXTURE_IMAGE" \
   --directory temporary/issue-84/control-docker-01
@@ -96,13 +111,11 @@ FIXTURE_IMAGE=sha256:673b9b4c5c37fd20452fe9662a070e56201bd4459911290dd643f4a590c
   --directory temporary/issue-84/slow-docker-01
 ```
 
-The example image is the retained #83 Linux amd64 fixture base at
-`ae7a9151ee945292fff8d4a18343754f43ddeb12`. Its execution on this arm64 Mac is
-emulated. The API has one worker/two numerical threads; each of the two owned
-containers is limited to two CPUs/768 MiB. A unique ordinary bridge connects
-only those containers. API and Prometheus use dynamically assigned ports bound
-explicitly to 127.0.0.1. Outbound traffic is possible. No production checkpoint,
-Docker socket, credential or shared data volume is mounted.
+The November observations used the Linux amd64 fixture base recorded in their
+receipts, under emulation on an arm64 Mac. The API has one worker and two model
+threads. Each container has a limit of two CPUs and 768 MiB. A bridge connects
+the two containers, and both publish their assigned ports on 127.0.0.1. The
+stack mounts the synthetic fixture files, API source and monitoring rules.
 
 The original service rules are mounted unchanged. Only the isolated scrape and
 evaluation interval is shortened to two seconds; the one-minute alert hold is
@@ -130,6 +143,24 @@ from this checkout after resolving the local daemon error:
 ```bash
 .venv/bin/python -c 'from pathlib import Path; from src.monitoring_scenarios.service import cleanup; print(cleanup(Path("temporary/issue-84/down-docker-01")))'
 ```
+
+After a run has finished and both containers are stopped, keep its reports and
+logs before removing its Docker resources. Read the owner and full IDs from
+`runtime.json` in the run directory, then list resources with that exact label:
+
+```bash
+run_directory=temporary/issue-84/down-docker-01
+owner=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1]))["owner"])' \
+  "$run_directory/runtime.json")
+test -n "$owner" || exit 1
+docker container ls --all --no-trunc --filter "label=org.endesa.scenario-owner=$owner"
+docker network ls --no-trunc --filter "label=org.endesa.scenario-owner=$owner"
+```
+
+Compare the listed full IDs with the receipt (including role CID files if a
+launch was interrupted). Use `docker rm CONTAINER_ID` for each matching stopped
+container, then `docker network rm NETWORK_ID` for its matching empty bridge.
+Work in the same local context and stop if an ID or label differs.
 
 1. For failed scrapes, read the actual target error, API log and readiness before
    interpreting workload panels. Restore only the owned API, observe a successful
