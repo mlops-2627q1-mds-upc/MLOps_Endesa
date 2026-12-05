@@ -117,6 +117,12 @@ threads. Each container has a limit of two CPUs and 768 MiB. A bridge connects
 the two containers, and both publish their assigned ports on 127.0.0.1. The
 stack mounts the synthetic fixture files, API source and monitoring rules.
 
+We rebuilt the fixture from a clean Git snapshot and repeated the outage
+scenario on 6 December. `ForecastApiDown` fired 63.62 seconds after the fault,
+cleared after restart and the next forecast returned HTTP 200. We retained the
+reports and removed the two stopped containers and their bridge.
+[Reproduction record](../monitoring/scenarios/docker-outage-reproduction-2026-12-06.json)
+
 The original service rules are mounted unchanged. Only the isolated scrape and
 evaluation interval is shortened to two seconds; the one-minute alert hold is
 preserved. No Alertmanager or notification receiver is configured, so observed
