@@ -1,0 +1,27 @@
+{
+  "scope": "Local linux/amd64 Docker scenario on an arm64 host with a synthetic predictor",
+  "scenario": "service-unavailable",
+  "started_utc": "2026-12-05T23:00:41.856750+00:00",
+  "status": "passed",
+  "source_commit": "4470f3e278205bd8e64125c664fee9b985c7d9be",
+  "source_tree": "4cc30fb8b2d5951002197b5813bc98e60a86afaa",
+  "source_dirty_paths": [],
+  "fixture_base_commit": "e63fa2648e3d1141d0f44ceae2bd22212cd936d6",
+  "fixture_image_id": "sha256:43d28584531475e73a30f72825f362a41eefce247c987d9d56911d5e5f20aa80",
+  "prometheus_image_id": "sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2",
+  "elapsed_wall_seconds": 88.12880854203831,
+  "fault_to_firing_seconds": 63.622394458041526,
+  "firing_to_clearing_seconds": 7.446945708943531,
+  "recovered_http_status": 200,
+  "notification_delivery": "not_configured",
+  "owned_resources_removed": {
+    "stopped_containers": 2,
+    "bridge_networks": 1
+  },
+  "receipt_sha256": {
+    "request.json": "6f60a3da8e4ac309f6c2e20ef44779ea8096078f50793ba1e15e5a2bf764bee8",
+    "runtime.json": "98ee59c9ff4d2a4ebedeb8f03d4548815101442ebf7eaa8482578498cfcb626d",
+    "result.json": "b855056a079c2e7082ba4ce5c19c88cabe875b8518d5f77c5036611b2ac00c02",
+    "summary.json": "75fa5ac70273c667939b187b242edb5cb45eb6a95daaaaa142dfff2dc5894e1a"
+  }
+}
