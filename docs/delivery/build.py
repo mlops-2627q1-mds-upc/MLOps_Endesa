@@ -21,6 +21,7 @@ EVIDENCE = (
     "docs/evidence/serving-benchmark-2026-11-02.json",
     "monitoring/scenarios/local-evidence-2026-11-12.json",
     "monitoring/drift/seasonal-control-2026-12-05.json",
+    "monitoring/scenarios/docker-outage-reproduction-2026-12-06.json",
 )
 DOCUMENTS = (
     "README.md",
@@ -57,7 +58,7 @@ def command(args: list[str], *, cwd: Path = ROOT) -> str:
 
 def write_chart_data(output: Path) -> None:
     """Derive every measured chart mark from the versioned records."""
-    quality, benchmark, scenarios, seasonal = (
+    quality, benchmark, scenarios, seasonal, reproduction = (
         json.loads((ROOT / name).read_text()) for name in EVIDENCE
     )
     states = quality["by_state"]
@@ -89,6 +90,8 @@ def write_chart_data(output: Path) -> None:
     recovery = outage["recovery"]["elapsed_seconds"]
     if seasonal["state_windows"] != 30:
         raise ValueError("Seasonal comparison requires the declared 30 state-windows")
+    if reproduction["status"] != "passed" or reproduction["recovered_http_status"] != 200:
+        raise ValueError("Outage reproduction requires a verified recovery")
     values = {
         "OutageStart": f"{start:.2f}",
         "OutageFire": f"{firing:.2f}",
@@ -98,6 +101,7 @@ def write_chart_data(output: Path) -> None:
         "UnadjustedAlarms": seasonal["baseline_alarms"],
         "SeasonalAlarms": seasonal["seasonal_adjusted_alarms"],
         "DriftWindows": seasonal["state_windows"],
+        "ReproductionDelay": f"{reproduction['fault_to_firing_seconds']:.2f}",
     }
     (output / "data-values.tex").write_text(
         "".join(f"\\newcommand{{\\{key}}}{{{value}}}\n" for key, value in values.items())
@@ -139,9 +143,9 @@ def build(output: Path) -> dict:
     env["SOURCE_DATE_EPOCH"] = "1794484800"
     env["FORCE_SOURCE_DATE"] = "1"
     checked = []
-    for source_name, stem, limit in (
-        ("report.tex", "endesa-final-report-DRAFT", 30),
-        ("presentation.tex", "endesa-final-presentation-DRAFT", 16),
+    for source_name, stem in (
+        ("report.tex", "endesa-final-report-DRAFT"),
+        ("presentation.tex", "endesa-final-presentation-DRAFT"),
     ):
         for attempt in (1, 2):
             with (output / f"{stem}-pass-{attempt}.txt").open("w") as handle:
@@ -168,7 +172,19 @@ def build(output: Path) -> dict:
         structure = command(["qpdf", "--check", str(pdf)])
         info = command(["pdfinfo", str(pdf)])
         pages = int(re.search(r"^Pages:\s+(\d+)", info, re.MULTILINE)[1])
-        if pages > limit or (source_name == "presentation.tex" and pages != 16):
+        body_pages = None
+        if source_name == "report.tex":
+            reference = re.search(
+                r"^\\zref@newlabel\{main-report-end\}\{[^\n]*?\\abspage\{(\d+)\}",
+                (output / f"{stem}.aux").read_text(),
+                re.MULTILINE,
+            )
+            if reference is None:
+                raise ValueError("Report is missing the page marker before its annexes")
+            body_pages = int(reference[1])
+            if not 1 <= body_pages <= min(pages, 30):
+                raise ValueError(f"Report exceeds the 30-page limit before annexes: {body_pages}")
+        elif pages != 16:
             raise ValueError(f"Unexpected page count: {pdf.name}: {pages}")
         extracted = output / (stem + ".txt")
         subprocess.run(["pdftotext", "-layout", str(pdf), str(extracted)], check=True, timeout=60)
@@ -178,6 +194,11 @@ def build(output: Path) -> dict:
             {
                 "file": pdf.name,
                 "pages": pages,
+                **(
+                    {"body_pages": body_pages, "annex_pages": pages - body_pages}
+                    if body_pages is not None
+                    else {}
+                ),
                 "sha256": digest(pdf),
                 "qpdf": structure,
                 "pdfinfo": info,

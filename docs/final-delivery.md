@@ -29,12 +29,11 @@ The build manifest records the report/presentation source commit separately.
 | #83 forecast quality | `ae7a9151ee945292fff8d4a18343754f43ddeb12` | [#92](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/92), open |
 | #84 scenarios/integration | `f9b5896af998331494175733c557e8dc5dd12cc7` | [#100](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/100), open |
 
-Each listed source is an ancestor of the implementation candidate. Integration
-preserves commit attribution; it does not supply peer approval. EDN PR
-[#97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97) remains open
-at `e85b168c5bc282463cd6a6f8edf34f3c073ab6f5` and is not imported. New/revised
-decision entries and their human response/assessment fields stay ignored local
-`.txt` files for the user's review. Formal EDN/index changes are outside this PR.
+Each listed source is an ancestor of the November candidate. The December
+review updates are on their respective branches. The
+[notebook PR](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97)
+now records the completed local checks and the evidence reviewed in December.
+The publication and rollout decision drafts still need team review.
 
 ## What the evidence establishes
 
@@ -66,6 +65,11 @@ same features by a training-derived annual phase raised the count to 11.
 The comparison leaves the alarm causes unresolved and did not change the
 detector or the original shift results.
 
+The [December outage reproduction](../monitoring/scenarios/docker-outage-reproduction-2026-12-06.json)
+used a fresh local build and a synthetic predictor. Prometheus raised the alert
+after 63.62 seconds, the alert cleared after restart and the next forecast
+returned HTTP 200.
+
 The [#84 record](../monitoring/scenarios/local-evidence-2026-11-12.json) retains
 both failed procedures as failures. A stale Docker port caused one recovery HTTP
 failure; binding refresh/fresh-client handling was implemented and rerun. The
@@ -96,6 +100,10 @@ the selected model from a clean DVC cache or run it. Retain failures and skipped
 checks alongside successful observations.
 
 ## Remaining delivery checklist
+
+The container, publication, Virtech and rollback branches follow this review
+order: #88, #98, #94, #99. Agree on the hand-in report source and freeze the
+merged release commit with the team before starting validation.
 
 1. Obtain human peer review of the dependency implementation PRs and #85 docs;
    resolve review threads, perform reviewed merges in dependency order and check

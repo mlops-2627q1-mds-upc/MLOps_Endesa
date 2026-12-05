@@ -21,7 +21,7 @@
 \newcommand{\bigfact}[1]{{\fontsize{36}{39}\selectfont\bfseries #1}}
 \input{data-values.tex}
 \title{From a selected model to a reviewable release}
-\author{Team MLOps Endesa}\date{Final presentation draft | 5 December 2026}
+\author{Team MLOps Endesa}\date{Final presentation draft | 6 December 2026}
 \begin{document}
 \begin{frame}[plain]
 {\large UPC MDS | MLOps | Milestones 4--6}\par\vspace{.65cm}
@@ -123,7 +123,8 @@ First publication is explicit and default-off; 404 is UNOBSERVED.
 \vspace{.3cm}
 {\large Candidate failure stays a failed attempt, even after recovery.}\par
 \vspace{.2cm}
-{\small Source/fixture behaviour is implemented. Final target rollback is pending.}
+{\small The API is down while the two containers swap the loopback port.\par
+The final target rollback drill is pending.}
 \source{docs/deployment-release.md}{PR \#99; recorded status alone is not target health}
 \end{frame}
 
@@ -168,8 +169,9 @@ Forecasts, zero HTTP errors\par\vspace{.2cm}
 \begin{frame}{An isolated outage fired and cleared a real alert}
 \input{outage-chart.tex}
 \OutageDelay{} seconds from fault onset to firing.\par
-{\small Local synthetic API and real Prometheus under amd64 emulation.\par
-Prometheus evaluates the alerts. Notification routing remains unconfigured.}
+{\small Local synthetic API and Prometheus. A fresh fixture build reproduced
+firing after \ReproductionDelay{} seconds and a successful recovery.\par
+Notification routing remains unconfigured.}
 \source{monitoring/scenarios/local-evidence-2026-11-12.json}{Fresh \#84 local observation; final target remains pending}
 \end{frame}
 

@@ -11,6 +11,7 @@
 \definecolor{ink}{HTML}{202722}
 \definecolor{accent}{HTML}{426B52}
 \usepackage[colorlinks=true,allcolors=accent,breaklinks=true]{hyperref}
+\usepackage[user,abspage]{zref}
 \usepackage{fancyhdr}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small MLOps Endesa | Final report draft}
@@ -23,9 +24,10 @@
 \setcounter{tocdepth}{2}
 \newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
 \newcommand{\candidate}{f9b5896af998331494175733c557e8dc5dd12cc7}
+\newcommand{\revisionsource}{1cc3a751854292f29a92a48c5160d861ea0b3aec}
 \newcommand{\chartheight}{5.2cm}
 \newcommand{\pr}[1]{\href{\repo/pull/#1}{PR~\##1}}
-\newcommand{\file}[2]{\href{\repo/blob/\candidate/#1}{#2}}
+\newcommand{\file}[2]{\href{\repo/blob/\revisionsource/#1}{#2}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \input{data-values.tex}
 \hypersetup{pdftitle={MLOps Endesa: final delivery draft},pdfauthor={Team MLOps Endesa}}
@@ -39,7 +41,7 @@
 {\Large Electricity demand with Chronos: development, delivery and monitoring\par}
 \vspace{0.8cm}
 {\Large Final report | Milestones 1--6 | DRAFT\par}
-5 December 2026
+6 December 2026
 \vspace{0.6cm}
 
 The implementation candidate integrates the pending release and monitoring PRs.
@@ -82,11 +84,10 @@ positions. The selected checkpoint is exposed through a stateless FastAPI servic
 The delivery candidate adds container packaging, evidence-bound release
 procedures, transactional recovery and monitoring of both service and forecasts.
 
-The central engineering question is whether another person can identify the
-exact code, data, model and settings behind a forecast, then inspect a failure
-without confusing missing evidence with successful operation. The initial model
-comparison has a recorded outcome. The final integrated release still needs
-human review and the runtime observations described in this report.
+We wanted another team member to reproduce a forecast from its code, data,
+model and settings, then diagnose a failure from the monitoring signals. We
+evaluated the model on the historical split and tested the delivery procedures
+and monitoring locally. The integrated release still needs a run on Virtech.
 
 \subsection{Goal and success criteria}
 
@@ -97,34 +98,20 @@ block. The selected checkpoint met that historical rule: test mean MASE was
 lag~336. This result concerns one selected checkpoint and one historical period;
 the consumed test block is not used for further tuning.
 
-The delivery goal is broader than a green test suite. A reviewer should be able
-to retrieve the declared artifacts, start the exact model through a pinned image,
-send valid and invalid requests, and observe failure and recovery with useful
-monitoring. Acceptance requires a reviewed source, an exact-source validation
-run, a private registry digest, independent selected-model startup and actual
-target rollout/recovery evidence. These final runtime gates are pending.
+For delivery, success means another person can retrieve the pinned artifacts,
+start the selected model, send valid and invalid requests, and observe a
+controlled failure and recovery. The release procedure links each of those
+observations to the same source, image and model.
 
-Latency, calibration and drift responsiveness are measurement questions. The
-historical VM and validation-subset observations below are available for human
-assessment; no numerical latency or coverage SLO is adopted in this draft.
-The service is for coursework and historical research, with no operational grid
-scheduling claim.
+We measured latency on the course VM and interval coverage on a validation
+subset. Numerical targets remain open. The service is intended for coursework
+and historical research.
 
 \subsection{Team contribution assessment}
 
-The initial report's equal-contribution statement applies to its own delivery.
-The final-delivery consensus or CATME assessment has not been supplied. It remains
-a required human team task and is not inferred from commit counts, the earlier
-agreement or AI-generated text.
-
-There is specific contribution evidence. Pablo proposed the fine-tuning options
-and checked recorded runs; Sindri executed the experiments and selected option~1,
-seed~8 on validation. Pau implemented the DVC/Great Expectations validation work
-with Claude Code assistance. Toni reviewed the first-delivery integration;
-Pablo reviewed later card updates; Dídac reviewed Pau's EDN assessment. Dídac
-directed the release/monitoring implementation and this reconciliation using
-Codex. These examples are supported by the experiment and merged review records;
-they are not a complete allocation of final-delivery effort.
+We recorded an equal-contribution agreement for the first delivery. We still
+need to record the final team agreement or complete the CATME assessment.
+The experiment records and reviews document individual contributions.
 
 \section{Methodology}
 \subsection{M1: Problem, requirements and source limits}
@@ -157,19 +144,15 @@ Data are attributed under CC BY~4.0 and Chronos under Apache~2.0.
 
 \subsection{M1: Project coordination and communication}
 
-The working agreement uses one accountable issue owner, short-lived task
-branches, pull requests and one human peer approval. Tasks are grouped by course
-milestone in the organization Project. A draft PR is not a completed task, and a
-reviewable implementation can still have open runtime acceptance criteria.
-The repository documents required lint/test checks, dismissed approvals after
-reviewable changes and resolution of review conversations before merge.
+We give each task an owner and group the work by milestone. Changes go through
+short-lived branches, automated checks and peer review. The reviewer checks
+the current changes before they enter the shared branch. We keep deployment
+tasks open until the target checks are complete.
 
-The first-delivery integration and inference/API changes are merged. The release
-and monitoring sources are integrated in the candidate with their original commit
-attribution, but their individual PRs remain open. This draft has no authority to
-merge them or to supply their peer review. It also leaves the already-open EDN
-PR~\#97 unchanged. New decision proposals and assessments remain local text
-notes for Dídac's review; pending entries are not presented as accepted decisions.
+The shared branch contains the first-delivery work, inference API, release
+validation and serving benchmark. The container, release and monitoring changes
+are together in a candidate under review. The Engineering Decision Notebook
+records the choices and who took part.
 
 \subsection{M2: Project structure}
 
@@ -199,12 +182,9 @@ identities are in the linked model card and replication guide, rather than being
 copied into each result table. The validation handoff later binds those artifact
 identities to source, parameters and dependency locks.
 
-Version agreement and retrievability are different checks. Historical fresh-cache
-DVC retrieval succeeded on 2 November at its recorded source. That receipt does
-not establish fresh retrieval for the final candidate, Actions authentication or
-an independent reviewer's permission. This document task verifies local source
-setup and retrieves a small synthetic Actions evidence artifact; it does not pull
-the selected weights or write shared experiment state.
+We retrieved the recorded DVC artifacts from a fresh cache on 2 November.
+We still need to repeat retrieval at the release commit and confirm that a
+reviewer can access the artifacts with their own account.
 
 \subsection{M2: Experiment tracking and model selection}
 
@@ -253,12 +233,10 @@ time on a different machine cannot be substituted for a serving-energy result.
 
 \subsection{M3: Static analysis and data/model testing}
 
-Required CI runs Ruff formatting/lint, notebook checks, Pylint and pytest with
-statement/branch coverage. No coverage percentage threshold has been adopted.
-The candidate's exact-head CI reported 1,037 passes, 109 skips and 82\% rounded
-coverage. The checks ran against GitHub's generated PR merge; their source head
-and actual checkout identity are retained separately. The skips include optional
-data/model/backend cases and are not passing model executions.
+CI runs Ruff, notebook checks, Pylint and pytest with statement and branch
+coverage. The November candidate passed 1,037 tests, with 109 skips and 82\%
+rounded coverage. The skips include tests that need optional data, models or
+backends. We ran the selected-model behaviour checks separately.
 
 Data validation combines 74 Great Expectations expectations with 44 Python checks,
 118 aggregate checks in total. It checks schema, complete indexes, origin grids,
@@ -289,19 +267,15 @@ slot separately. The diagram describes source structure, not a verified final
 target deployment.}\label{fig:architecture}
 \end{figure}
 
-The intended target is the allocated FIB Virtech Linux amd64 VM. Local Mac checks,
-an amd64 image under emulation and native Linux CI each answer different
-questions. Target preparation binds VM allocation, host key, guest hostname,
-machine ID, account and local Docker socket before touching a service. Image,
-model and parameter identities belong to separate read-only slots. Installed
-resources, model/data caches, previous containers and trusted evidence are
-preserved.
+We designed the deployment for the allocated FIB Virtech Linux amd64 VM. The
+helper checks the host and Docker socket before operating on the service.
+Clients reach the loopback API through an SSH tunnel. Each release has its own
+image, model and parameters, with the checkpoint and parameters mounted read-only.
 
-The deployment helper uses one worker and two numerical threads. Readiness has a
-90-second bound; requests have 30-second bounds. These are procedure budgets,
-not forecast latency SLOs. The final source/image/model combination has not been
-observed on the target. UPC/VPN-dependent work is halted until the user supplies
-the required access step; this draft task initiates no VPN, SSH or tunnel.
+The API uses one worker and two model threads. The readiness check waits up to
+90 seconds and individual HTTP calls have a 30-second timeout. The container
+uses \texttt{--restart=no}, so an operator restarts it manually after a crash
+or reboot.
 
 \subsection{M4: API contract and failure behaviour}
 
@@ -350,65 +324,51 @@ weights against provenance; absent or mismatched weights abort. The image's
 source label identifies the declared build commit, which still requires a clean
 matching build context.
 
-Native-amd64 container CI checks CPU imports, non-root execution and the normal
-missing-weight failure, then starts a separately mounted synthetic factory for
-HTTP 200/200/200/422 checks. Its \texttt{fixture\_only} result is explicit. The
-fresh local scenarios use an inspected cached fixture image with a read-only
-source overlay under Mac emulation. Neither produces a final-source image or
-loads the selected checkpoint.
+Native amd64 container tests check CPU imports, non-root execution and startup
+with missing weights. They also start a synthetic predictor and check health,
+readiness, a valid forecast and an invalid request. An independent pull and
+startup with the selected model will qualify the published image.
 
 \subsection{M5: CI/CD and release recovery}
 
-Ordinary PR checks are automatic; real-model release validation and publication
-are manual workflows with reviewed prerequisites. The bounded validator retrieves
-the declared DVC artifacts, checks complete identities, configures private GX
-resources, validates data and executes existing minimum-functionality/directional
-cases sequentially. Total runtime is capped at 900 seconds. It neither trains nor
-repeats the consumed final-test comparison.
+We run routine checks automatically and trigger release validation and
+publication manually. Validation retrieves the pinned DVC artifacts, verifies
+their identities and runs data checks and selected-model behaviour tests within
+15 minutes. It uses the frozen checkpoint.
 
-Its public handoff binds source/tree/dirty state, data, complete model directory,
-weights/training run, configuration, dependency lock, run/attempt and detailed
-report hashes. Publication selects the authenticated successful Actions
-run/attempt/artifact for the exact source and verifies archive bytes and complete
-reports before building. A similar tree or a successful run for another commit
-cannot authorize publication.
+The validation report links the source commit to the data, model, configuration
+and test results. Publication checks the successful validation run and the
+downloaded bundle before it builds. A change to the release commit requires
+another validation run.
 
-The selected registry is private GHCR. Source restricts the destination and
-checks package identity/visibility. First-publication bootstrap is explicit and
-off by default. A 404 records unobserved existence/access, not proven absence.
-Post-push private metadata is required before a release can succeed. This guard
-does not change settings, establish reader rights or lock future visibility.
-No package publication occurred for this candidate.
+We chose a private GHCR package. Publication checks the package identity and
+visibility, and requires an explicit bootstrap setting for the first push.
+After a successful push we retain the manifest and check that another operator
+can pull the image by digest. Publication is still pending.
 
-The target transaction takes a persistent exclusive lock and verifies the accepted
-baseline before a candidate stop/start. It durably records pending identities,
-requires the baseline to stop cleanly, then checks the candidate. On success it
-advances current and retains previous. On candidate failure it attempts recovery
-of the accepted baseline and records restored forecast evidence. Failure remains
-exit~1 even when recovery succeeds. An expected-current fence rejects stale
-operators. Recorded current/previous/pending/generation is state, not target health.
+The deployment holds one lock and checks a forecast from the baseline before
+recording the pending swap. Both containers use the same loopback port, so the
+API is unavailable after the baseline stops and until the candidate starts.
+We check a candidate forecast before closing the release window. If the
+candidate fails, the tool restores the baseline and verifies another forecast.
+This adds recovery time. The failed deployment remains in the record.
 
-Workflow semantics are checked separately with actionlint. A real earlier Actions
-failure used an unavailable \texttt{runner} context in job-level environment
-configuration, despite passing YAML/bash checks. Moving the value into a runner
-step fixed that source error; the invalid-context regression remains. Semantic
-checks still do not prove a publication workflow has executed.
+We added an actionlint check after a workflow failed despite valid YAML and Bash.
+The failure came from using a runner-specific value before the job started.
+Moving the reference into a runner step fixed the workflow definition.
 
 \subsection{M6: Resource and service monitoring}
 
 The API exposes request counts, status classes, completed-request durations,
-in-flight forecasts, readiness and process CPU/RSS availability. Labels are
-bounded. Absence is not represented as zero work. Linux process collection and
-container cgroup memory are distinct scopes; Mac process-collector gaps do not
-establish missing Linux telemetry. Prometheus/Grafana configuration and promtool
-tests cover scrape, readiness and missing-series states.
+in-flight forecasts, readiness and process CPU/RSS availability. We limit the
+labels to a fixed set of values. The dashboards distinguish an idle API from
+a missing scrape or unavailable telemetry.
 
-The historical 2 November VM benchmark ran discovery and confirmation with
-47 forecasts each and no HTTP errors. Warm c1 p95 was 4.791 and 5.028 seconds;
-c2 p95 was 9.189 and 9.363 seconds, while throughput stayed around 0.22 requests/s.
-Figure~\ref{fig:latency} uses the retained measurement manifest. Each warm phase
-has 20 requests. The result suggests queueing under that configuration; it does
-not establish maximum capacity, admission control or an adopted latency target.
+In the 2 November VM benchmark, both runs completed 47 forecasts with zero
+HTTP errors. Warm p95 was 4.791 and 5.028 seconds at concurrency one, and
+9.189 and 9.363 seconds at concurrency two. Throughput stayed around 0.22
+requests/s. With 20 requests per warm phase, the result suggests queueing
+under those settings (Figure~\ref{fig:latency}).
 
 \begin{figure}[ht]\centering
 \input{latency-chart.tex}
@@ -418,34 +378,33 @@ synthetic TAS history. Source/image differ from the final release; discovery and
 confirmation are small experiments, not uncertainty intervals.}\label{fig:latency}
 \end{figure}
 
-The recorded container high-water maximum was about 1.266~GiB; host memory was
-not measured. Both one-second stops ended with exit~137, \texttt{OOMKilled=false}
-and zero recorded OOM/failure counters. This establishes neither graceful stop
-nor OOM. The protected main API remained available in those historical receipts.
+Peak container memory was about 1.266~GiB. The two benchmark stops returned
+exit~137 after the one-second timeout, with no OOM recorded. The release
+drill needs a separate clean-stop check on the actual deployment.
 
-Fresh 12 November isolated HTTP/Prometheus evidence is narrower but direct. The
-normal control had no active alerts. Stopping only the owned synthetic API caused
-\texttt{ForecastApiDown} to fire \OutageDelay{} seconds after fault onset, with
-the original one-minute hold unchanged. It cleared after restart and a subsequent
-forecast returned 200 (Figure~\ref{fig:outage}). The isolated scrape/evaluation
-intervals were two seconds. Prometheus evaluates the alerts. Notification
-routing remains unconfigured.
+We ran the monitoring scenarios locally with synthetic inputs. They have
+yet to run against Virtech. In the November outage test,
+\texttt{ForecastApiDown} fired \OutageDelay{} seconds after we stopped the
+fixture API. It cleared after restart, and the next forecast returned 200
+(Figure~\ref{fig:outage}). The alert hold was one minute, with two-second
+scrape and evaluation intervals. On 6 December we rebuilt the fixture using
+the \file{docs/monitoring-scenarios.md}{runbook} and repeated the test. The
+alert fired after \ReproductionDelay{} seconds, cleared and the forecast
+returned 200 again. Prometheus evaluates the alerts, and notification routing
+is unconfigured.
 
 \begin{figure}[ht]\centering
 \input{outage-chart.tex}
-\caption{Actual isolated local outage: seconds from scenario start. Marks identify
-fault onset, firing, clearing and recovered HTTP. A synthetic predictor ran in
-an owned cached amd64 fixture image under Mac emulation. This is not target
-deployment or notification-delivery evidence.}\label{fig:outage}
+\caption{November local Docker outage with a synthetic predictor. Time is
+measured in seconds from scenario start. The marks show fault onset, alert
+firing, clearing and the recovered forecast.}\label{fig:outage}
 \end{figure}
 
-Three slow synthetic requests returned 200 in 0.257--0.265 seconds, followed by
-0.004-second recovery. That checks duration collection around a declared
-0.25-second delay. It is not a real-model benchmark or a configured latency alert.
-Two failed procedures remain retained: one recovery used a stale Docker port;
-the fix refreshes bindings and the client. Another slow attempt returned 503;
-atomic fault publication/read-back preceded a passing rerun, but the original
-predictor exception is unknown. Failed runs were not relabelled as successes.
+We added a 0.25-second delay to three synthetic requests. They returned in
+0.257--0.265 seconds, and a request after removing the delay took 0.004
+seconds. The change appeared in the duration histogram. The stack has no
+configured latency alert. We retained an earlier failed run that used a stale
+port after restart and a separate slow run that returned 503.
 
 \subsection{M6: Model performance and chronological monitoring}
 
@@ -476,6 +435,8 @@ selected model had lower MASE than lag-48 in all five states (0.39--1.00 versus
 below nominal 80\% in every state (Figure~\ref{fig:coverage}). Each state/horizon
 has 30 rows, and observations within a forecast are dependent. Calibration on the
 full validation block remains open.
+The \file{docs/MODEL_CARD.md}{model card} records this undercoverage as a
+limitation.
 
 \begin{figure}[ht]\centering
 \input{coverage-chart.tex}
@@ -484,17 +445,15 @@ state (1,440 steps/state). The dashed line is nominal 80\%, not an adopted SLO.
 Percentages are drawn directly from the versioned subset summary.}\label{fig:coverage}
 \end{figure}
 
-Alibi Detect compares weekly-residual features against 104 complete training
-cycles. Each tested window needs eight full weekly cycles: 2,688 half-hourly
-positions, or 56 nominal days. Reference, configuration, multiple-testing budget
-and sample completeness are fixed. The historical validation control raised
-\UnadjustedAlarms{}/\DriftWindows{} state-window alarms. At Pablo Pérez's
-suggestion, we centered the same features by annual phase using nine earlier
-training years. The \href{\repo/pull/91}{paired comparison} kept the window and
-reference sizes and KS thresholds fixed. It yielded
-\SeasonalAlarms{}/\DriftWindows{} alarms after adjustment. This 52-week
-approximation leaves the causes of the alarms unresolved. The alarms serve as
-signals for investigation.
+Alibi Detect compares weekly-residual features with 104 complete training
+weeks. Each test needs eight weeks, or 2,688 half-hourly positions. The
+historical validation control raised \UnadjustedAlarms{}/\DriftWindows{}
+state-window alarms. The reference pools all seasons, so we tested whether
+annual seasonality could explain the alarms. We centered the features by
+annual phase using nine earlier training years and kept the samples and
+thresholds fixed. The adjustment raised the count to
+\SeasonalAlarms{}/\DriftWindows{}. The causes remain open, so we use the
+alarms to guide investigation.
 
 \begin{samepage}
 First detections of the declared shifts took 56--112 nominal days. During the
@@ -505,93 +464,56 @@ One full aligned window needs 56 daily origins, about 280 forecasts across the
 five states.\par
 \end{samepage}
 
-The fresh synthetic Alibi run is separate from historical playback. All five
-states produced no-drift control at position~37,632, drift after a fixed level
-shift at 40,320 and no-drift restored distribution at 43,008, with no missed shift
-windows or control/recovery alarms in that declared run. The roughly three-second
-compressed execution time is not live detection latency. Recovery is the next
-scheduled statistical result, not an operational alert reset. Neither a drift
-result nor a low-coverage subset triggers automatic retraining.
+The synthetic control stayed quiet in all five states at position~37,632.
+All states flagged the imposed level shift at 40,320 and cleared after the
+original distribution returned at 43,008. These positions are scheduled
+test results. The historical control results above describe the detector on
+real demand. Drift and low coverage prompt manual investigation.
 
 \section{Self-evaluation of the project}
 
-The model experiment has a clear result and traceable limitations. The selected
-checkpoint lowered mean error under a predeclared test rule, but interval
-calibration and concentration of worst-origin errors remain weaker areas. The
-archive's unresolved clock prevented a defensible holiday analysis. Preserving
-that limit was preferable to silently assigning a convenient timestamp mapping.
+The selected checkpoint improved mean error. Interval calibration and the
+concentration of error at the worst origins are the next questions for the
+model. We left holiday errors out because we could not establish the archive's
+civil clock. We also learned how much data the drift monitor needs before it
+can say anything. A 56-day window makes it slow for responding to a shift.
 
-The release work exposed a different issue: evidence must follow the exact source
-and environment. A local model smoke, a native container fixture, a historical VM
-benchmark and a passing workflow-semantic check do not together establish a
-published final release. The candidate makes those identities explicit, but the
-operational chain still needs actual execution and human review.
+We would agree on release evidence and reviewer access earlier next time.
+A restarted container can get a different port, so we check its binding
+before testing recovery. We also added separate workflow validation after
+YAML checks missed an Actions expression error. The original failures and
+their reruns are in the evidence record.
 
-The retained failures provide concrete lessons. A one-second container stop is
-not a graceful-stop demonstration. A restarted container can change its dynamic
-port, so recovery must inspect its actual binding. File-based fault control needs
-atomic publication and acknowledgment. YAML syntax alone does not validate
-GitHub expression contexts. The associated corrections were implemented and
-checked; their original failures remain available for review.
+The project used chronological evaluation, distribution testing and
+transactional persistence. We still need to record the specific connections
+to prior courses for the final report.
 
-If repeating the project, earlier definition of the artifact handoff, final
-runtime access and small-sample monitoring limitations would reduce late
-integration work. Drift needs a usefulness assessment: 56-day windows can
-support a course experiment while being unsuitable for a rapid response goal.
-Additional observations should follow declared policies, rather than tuning the
-frozen test comparison or selecting thresholds after seeing failures.
+\subsection{AI assistance}
 
-The implementation uses chronological evaluation, distribution testing and
-transactional persistence. Connections to specifically named prior courses are
-awaiting team input; no course attendance or personal learning experience is
-invented here. The final consensus/CATME assessment, approved EDN annex, human
-rehearsal, reviewer access and Atenea confirmation also remain open.
+We used Codex to investigate the data and compare alternatives, implement
+parts of the evaluator and test runner, and repair model provenance. Claude
+Code helped with data validation and the initial report. We ran the
+fine-tuning experiments and selected seed~8 on validation after AI suggested
+seed~7.
 
-\subsection{Actual AI assistance}
+We used Codex to develop parts of the release and monitoring code, write
+tests and run controlled scenarios. It also helped check the evidence,
+revise the report and produce figures. The notebook records how we used the
+suggestions in individual decisions.
 
-AI assistance was substantive. Earlier records attribute source investigation,
-alternative comparison, evaluator and test-runner implementation, provenance
-repair and documentation to Codex, and initial report and data-validation
-implementation assistance to Claude Code. Sindri ran the fine-tuning experiments
-and chose seed~8 on validation after AI initially suggested seed~7. The human
-choice and recorded peer reviews remain separate from the AI work.
+\subsection{Remaining delivery work}
 
-For the release/monitoring candidate, Codex implemented helpers, fixtures,
-workflow safeguards, monitoring consumers and scenario procedures under Dídac's
-direction, and helped examine retained local/runtime evidence. This draft used
-Codex to reconcile source/PR identities, write and revise prose, create editable
-diagrams/charts, prepare the build and inspect rendered outputs. Human final
-review, contribution assessment and acceptance of proposed decisions remain
-pending. The disclosure covers implementation, testing, evidence analysis and writing.
-Course-prescribed use of MLflow, DVC or Alibi is not itself an AI-use disclosure.
+After peer review we need to freeze the release commit, validate it, publish
+the image and check that another operator can start it with the selected
+model. Then we can measure the interruption and verify rollback on Virtech.
+Annex~B lists the checks and the evidence to retain. We also need to complete
+the final contribution assessment and rehearse the presentation.
 
-\subsection{Delivery status and next execution}
+For the annual seasonality check, DVC could not retrieve the two processed
+blocks. We reconstructed them from the pinned public archive and verified
+both stored checksums. Access from a reviewer account still needs checking.
 
-The implementation source is pinned and the report/presentation are rebuildable
-drafts. Required peer reviews and merges come first. A later authorized execution
-must validate the exact reviewed release in Actions, publish/check the private
-digest, prove independent selected-model startup, then perform target
-rollout/recovery with a verified published baseline and fresh monitoring. Work
-requiring UPC/VPN waits for the user. The final checklist is linked in Annex~B;
-none of those remaining steps is inferred from this report build.
-
-For this draft, an artifact-free source export installed the development
-environment successfully using the locked dependencies already cached on the Mac.
-Its focused API/scenario suite passed 113 tests; the actual-Alibi case was
-intentionally excluded from that main environment. The separate earlier Actions
-job supplies its own real synthetic-KS evidence. Repository lint passed with
-Pylint~9.74; documentation links and figure inputs were checked separately.
-
-A small synthetic Alibi evidence artifact was retrieved from the exact candidate's
-successful Actions run through Dídac's authenticated GitHub access. Its archive
-digest matched the API metadata. For the later seasonal comparison, a DVC pull
-could not retrieve the two processed blocks. Reconstructing them from the pinned
-public archive produced files matching both recorded DVC checksums. Independent
-reviewer access, private image retrieval and target checks remain open. Both
-document PDFs passed structural checks and page inspection. The 15-minute
-timings still need a rehearsal.
-
-\label{endmain}
+\zlabel{main-report-end}
 \clearpage\appendix
 \section{Engineering Decision Notebook status and sources}
 
@@ -601,19 +523,14 @@ validation, behavioural testing and fine-tuning choices. The
 \file{docs/edn/README.md}{formal EDN index} links their full decision, participant,
 AI-involvement, response and assessment fields.
 
-\pr{97} is an existing pending proposal at its own source and remains unchanged.
-Further decision drafts stay in ignored local text files for Dídac's review. This
-annex does not copy pending entry text, assign final numbers, fabricate human
-assessments or claim acceptance. Before submission, the user must approve the
-applicable decisions and final annex in the form required by the course.
+Entries EDN-013 through EDN-023 are under review. The team still needs to
+review the additional publication and rollback entries and confirm the final
+annex. \href{\repo/pull/97}{M4--M6 decision records}.
 
 The draft follows the supplied MLOps laboratory slides: report structure on
 slides~13--15, M4--M6 criteria on slides~28, 30 and~32, presentation/delivery
 instructions on slides~33--34 and practice weights/EDN/individual assessment on
-slides~36--41. The 30-page report limit excludes annexes. Available local
-repository/report review notes were read; no separate final instructor assessment
-was found or invented. The source corpus included the initial report's editable
-TeX and the supplied initial PDF presentation; originals were preserved.
+slides~36--41. The 30-page report limit excludes annexes.
 
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 Record & Direct source at the implementation candidate \\\midrule

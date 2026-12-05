@@ -5,7 +5,9 @@ These English sources are **DRAFT** material for #85. The
 They build on the earlier report's content, team metadata and course structure;
 the original report and PDF decks were read/copied without modification. The
 report follows Introduction, Methodology and Self-evaluation, with an EDN-status
-annex. It does not reproduce pending decision entries or a final team assessment.
+annex. The proposal is to use this `report.tex` for the final edit so the text
+and figures build together. This revision uses that file. The team still needs
+to agree on the hand-in source.
 
 The report uses pdfLaTeX. The 16:9 presentation uses Beamer with editable TikZ and
 pgfplots figures. This reuses the installed TeX workflow and needs no model,
@@ -40,8 +42,9 @@ and use the same command to rebuild. `git archive <reviewed-sha>` supplies the
 separate software snapshot when an authorized final package is prepared. Raw
 datasets, models, credentials and proposed EDNs are excluded.
 
-The builder checks PDF structure and extracted content, the report's conservative
-total page count (at most 30 including annexes), and exactly 16 slide pages.
+The builder checks PDF structure and extracted content, at most 30 report pages
+before the annexes, and exactly 16 slides. It counts the main report through
+the LaTeX page marker and records the annex pages separately in the manifest.
 Render all pages for visual inspection:
 
 ```sh

@@ -51,8 +51,10 @@ unobserved. First-publication bootstrap is explicit and 404 is not absence proof
 7. Recovery preserves the accepted baseline - 70 seconds
 Describe a candidate failure after stopping the baseline. The persistent lock,
 expected-current fence and pending record prevent stale/overlapping operators.
-Recovery must restore an actual forecast, not only update state. A recovered
-candidate failure stays failed. Final target rollout and recovery have not run.
+Both containers use the same port, so requests are interrupted during the swap.
+Recovery must restore an actual forecast. A recovered candidate failure stays
+failed. In the VM drill we still need to measure the interruption and confirm
+the baseline stops cleanly.
 [Sources] docs/deployment-release.md; src/deployment/rollout.py; pending PR #99.
 
 8. Green CI establishes a bounded source result - 45 seconds
@@ -77,6 +79,8 @@ hold did not change; isolated scrapes/evaluations were two seconds. Detection wa
 63.07 seconds after fault onset. This used a synthetic API in owned containers
 under local amd64 emulation. Prometheus evaluates the alerts for inspection.
 Notification routing remains unconfigured.
+The December attempt used a freshly built fixture image. The outage alert fired
+63.62 seconds after onset, cleared after restart and the forecast returned 200.
 Mention the retained stale-port recovery failure and verified binding-refresh fix.
 [Sources] monitoring/scenarios/local-evidence-2026-11-12.json, record
 docker-final-service-unavailable-01; docs/monitoring-scenarios.md.
