@@ -1,14 +1,10 @@
 # EDN-023: Measure serving with an isolated, supervised benchmark
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M4
-
-Activity / Topic: Serving performance (#76)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M4
+- **Activity / Topic:** Serving performance (#76)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 

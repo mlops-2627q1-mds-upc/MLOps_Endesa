@@ -1,14 +1,10 @@
 # EDN-019: Use SQLite for restartable historical replay
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M6
-
-Activity / Topic: Replay and delayed observations (#81)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M6
+- **Activity / Topic:** Replay and delayed observations (#81)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 
@@ -41,6 +37,7 @@ exposed a recovery case that the first implementation missed.
 
 ## Other Evidence
 
-[PR #89](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/89). The retained
-selected-model replay supports the downstream quality checks; it does not establish
-monitoring deployment.
+The replay can extend the cap for the first pending forecast after recorded
+transient failures while keeping its journal and recorded attempts. The
+retained selected-model replay supplied the joins used in the quality checks.
+[PR #89](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/89)

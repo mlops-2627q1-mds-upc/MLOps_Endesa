@@ -1,14 +1,10 @@
 # EDN-020: Keep drift assessment finite and separate from serving
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M6
-
-Activity / Topic: Demand drift (#82)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M6
+- **Activity / Topic:** Demand drift (#82)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 
@@ -42,6 +38,8 @@ establish forecast degradation.
 
 ## Other Evidence
 
-[PR #91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91). The shorter
-selected-model replay correctly returned insufficient_data. No final-test targets were
-used.
+The weekly template pools seasons. A follow-up centered the same features with
+a 52-week profile fitted on earlier training years. Alarms rose from 8 to 11 of
+30 state-windows. The causes of those alarms remain open. The shorter
+selected-model replay had too few observations for an eight-week test.
+[PR #91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91)

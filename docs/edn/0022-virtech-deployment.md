@@ -1,14 +1,10 @@
 # EDN-022: Fit the Virtech deployment to the account quota
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M4
-
-Activity / Topic: Deployment target (#75)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M4
+- **Activity / Topic:** Deployment target (#75)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 
@@ -41,5 +37,8 @@ recovery.
 
 ## Other Evidence
 
-[PR #94](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/94). The recorded
-deployment checks date to 2 November; they do not establish later live availability.
+The deployment checks date to 2 November. An operator must restart the API
+after a crash or guest reboot because the container uses `--restart=no`.
+Standard security maintenance for the Ubuntu 20.04 guest ended in May 2025.
+[PR #94](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/94) ·
+[Canonical's maintenance schedule](https://ubuntu.com/security/esm)

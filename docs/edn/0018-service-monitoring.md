@@ -1,14 +1,10 @@
 # EDN-018: Bounded metrics with explicit missing samples
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M6
-
-Activity / Topic: Service monitoring (#80)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M6
+- **Activity / Topic:** Service monitoring (#80)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 
@@ -40,5 +36,6 @@ host/container consumption needs separate measurement.
 
 ## Other Evidence
 
-[PR #90](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/90). Browser
-rendering and deployment of the monitoring stack on Virtech remain pending.
+The locally rendered Grafana dashboard showed normal traffic, missing telemetry
+during an outage and recovered data. Compose and the Prometheus rules passed
+their checks. Virtech monitoring is pending. [PR #90](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/90)

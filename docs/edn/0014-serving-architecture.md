@@ -1,14 +1,10 @@
 # EDN-014: Keep replay and monitoring outside the API
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M4
-
-Activity / Topic: Component responsibilities (#74)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M4
+- **Activity / Topic:** Component responsibilities (#74)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 

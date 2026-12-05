@@ -1,14 +1,10 @@
 # EDN-017: Separate release validation from fast PR checks
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M5
-
-Activity / Topic: Release-validation strategy (#77)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M5
+- **Activity / Topic:** Release-validation strategy (#77)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 

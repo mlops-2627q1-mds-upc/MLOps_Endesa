@@ -1,14 +1,10 @@
 # EDN-015: One model per API lifecycle
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M4
-
-Activity / Topic: API lifecycle (#49)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M4
+- **Activity / Topic:** API lifecycle (#49)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 

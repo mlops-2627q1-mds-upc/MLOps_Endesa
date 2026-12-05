@@ -34,6 +34,10 @@ Entries EDN-013 to EDN-023 are recorded under
 Their dates record when the entries were written; implementation evidence retains its
 own dates.
 
+Pablo Pérez Cano reviewed entries EDN-013 to EDN-023 on 5 December and requested
+evidence updates. The participants in each entry are the people who made the
+decision. [Review](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#issuecomment-7445033846)
+
 ## Adding an entry
 
 Use the [template](TEMPLATE.md) for a choice with meaningful consequences that

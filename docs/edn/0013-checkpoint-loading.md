@@ -1,14 +1,10 @@
 # EDN-013: Verified checkpoint loading
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M4
-
-Activity / Topic: Model loading (#48)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M4
+- **Activity / Topic:** Model loading (#48)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 

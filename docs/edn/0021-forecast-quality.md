@@ -1,14 +1,10 @@
 # EDN-021: Score only released observations and suppress stale quality values
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M6
-
-Activity / Topic: Forecast-quality monitoring (#83)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M6
+- **Activity / Topic:** Forecast-quality monitoring (#83)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 
@@ -40,6 +36,7 @@ coverage remains descriptive rather than becoming a coverage target.
 
 ## Other Evidence
 
-[PR #92](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/92). The subset had
-150 forecasts, with state-level p10-p90 coverage of 61.25-74.93%. Browser/Compose checks
-and Virtech monitoring deployment remain pending.
+The subset had 150 forecasts, with state-level p10-p90 coverage of 61.25-74.93%.
+Local Compose and browser checks confirmed that the dashboard hides stale and
+missing results and restores them after recovery. Virtech monitoring is pending.
+[PR #92](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/92)

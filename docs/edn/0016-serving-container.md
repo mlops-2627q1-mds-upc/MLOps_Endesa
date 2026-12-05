@@ -1,14 +1,10 @@
 # EDN-016: Separate the serving image from model provisioning
 
-Date: 2026-11-11 (recorded).
-
-Milestone: M5
-
-Activity / Topic: Container packaging (#50)
-
-Decision Participants: Dídac Cayuela
-
-Status: Recorded; peer review pending.
+- **Date:** 2026-11-11 (recorded).
+- **Milestone:** M5
+- **Activity / Topic:** Container packaging (#50)
+- **Decision Participants:** Dídac Cayuela
+- **Status:** Recorded; peer review pending.
 
 ## Decision
 
