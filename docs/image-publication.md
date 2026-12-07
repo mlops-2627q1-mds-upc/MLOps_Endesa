@@ -223,9 +223,10 @@ set -eu
 source_repo=mlops-2627q1-mds-upc/MLOps_Endesa
 archive_repo=mlops-2627q1-mds-upc/MLOps_Endesa-release-evidence
 archive_tag="${release_version}-${source_sha}"
-archive_dir="temporary/releases/${release_version}/archive"
+archive_root="temporary/releases/${release_version}/${source_sha}"
 test "$(gh repo view "$archive_repo" --json visibility --jq .visibility)" = PRIVATE
-mkdir -p "$archive_dir"
+mkdir -p "$archive_root"
+archive_dir=$(mktemp -d "$archive_root/archive-XXXXXXXX")
 cp "$validation_dir/validation-artifact.zip" "$archive_dir/validation-artifact.zip"
 cp "$manifest" "$archive_dir/manifest.json"
 gh api "repos/$source_repo/actions/artifacts/$publication_artifact_id/zip" \
