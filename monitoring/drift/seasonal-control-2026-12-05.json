@@ -1,0 +1,202 @@
+{
+  "annual_profile_fit_bounds": [
+    3360,
+    160608
+  ],
+  "annual_profile_years": 9,
+  "baseline_alarms": 8,
+  "configuration": {
+    "alpha_interpretation": "nominal allocation; autocorrelated cycle features are not iid",
+    "config_sha256": "94d3e70a884c40b17ce97e849a0112a9faf8e1376b69728f7b8d1904f0ba8c86",
+    "detector": {
+      "alternative": "two-sided",
+      "correction": "bonferroni",
+      "library": "alibi-detect",
+      "method": "KSDrift",
+      "update_x_ref": null,
+      "version": "0.13.0"
+    },
+    "excluded_validation_edges": [
+      [
+        195696,
+        195888
+      ],
+      [
+        212016,
+        213216
+      ]
+    ],
+    "nominal_feature_alpha": 0.0008333333333333334,
+    "nominal_state_window_alpha": 0.0016666666666666668,
+    "reference_bounds": [
+      160608,
+      195552
+    ],
+    "settings": {
+      "cycle_steps": 336,
+      "detector_version": "alibi-ks-0.13.0-v1",
+      "family_alpha": 0.05,
+      "feature_version": "weekly-residual-v1",
+      "max_windows": 6,
+      "reference_cycles": 104,
+      "states": [
+        "NSW",
+        "VIC",
+        "QLD",
+        "SA",
+        "TAS"
+      ],
+      "train_end": 195696,
+      "validation_end": 213216,
+      "window_cycles": 8
+    },
+    "windows": [
+      [
+        195888,
+        198576
+      ],
+      [
+        198576,
+        201264
+      ],
+      [
+        201264,
+        203952
+      ],
+      [
+        203952,
+        206640
+      ],
+      [
+        206640,
+        209328
+      ],
+      [
+        209328,
+        212016
+      ]
+    ]
+  },
+  "evidence_kind": "exploratory_annual_phase_control",
+  "reference_sha256": "9bfa30b8d0053cd28bdecf15bb1f2777279dcbab44aae159cf785236ce7398dd",
+  "schema_version": 1,
+  "seasonal_adjusted_alarms": 11,
+  "source": {
+    "file_hashes": {
+      "params.yaml": "a470aba4cedc7940052139315e4e03e5db5b26899d57d508ecfc693c6d79343c",
+      "train.parquet": "b5107a0823fec17b60c2005eaf5391de1b68d0be11a08ea2673d8a108394811c",
+      "validation.parquet": "9528f22f5235db3e2d1d7aa45203874f5d975d43b04d07a1a4ead3a103668ba1"
+    },
+    "kind": "dvc",
+    "raw_md5": "ab1300b4a36e9e1df9fabfeec15b0f90.dir",
+    "split_parameters": {
+      "data": {
+        "common_length": 230736,
+        "states": [
+          "NSW",
+          "VIC",
+          "QLD",
+          "SA",
+          "TAS"
+        ]
+      },
+      "forecast": {
+        "context_length": 512,
+        "horizon": 48,
+        "origin_stride": 48
+      },
+      "split": {
+        "train_end": 195696,
+        "validation_end": 213216
+      }
+    },
+    "split_sha256": "6df5429631a4b0be922d2451870e3d24ec63128807be1837628e0bc36d55f1a5",
+    "split_source_md5": "12cffbd11320d5d296fc24fddfcbb103",
+    "train_md5": "76fc8921b85ad9d35e98b9b2451c1c09",
+    "validation_md5": "7d3a853328e8e21438ef90a4a17fcf03"
+  },
+  "state_windows": 30,
+  "weeks_per_year": 52,
+  "windows": [
+    {
+      "baseline_alerts": [],
+      "bounds": [
+        195888,
+        198576
+      ],
+      "seasonal_adjusted_alerts": [],
+      "window": 1
+    },
+    {
+      "baseline_alerts": [],
+      "bounds": [
+        198576,
+        201264
+      ],
+      "seasonal_adjusted_alerts": [
+        "TAS"
+      ],
+      "window": 2
+    },
+    {
+      "baseline_alerts": [
+        "QLD",
+        "TAS"
+      ],
+      "bounds": [
+        201264,
+        203952
+      ],
+      "seasonal_adjusted_alerts": [
+        "NSW",
+        "VIC",
+        "QLD"
+      ],
+      "window": 3
+    },
+    {
+      "baseline_alerts": [
+        "NSW",
+        "QLD",
+        "SA"
+      ],
+      "bounds": [
+        203952,
+        206640
+      ],
+      "seasonal_adjusted_alerts": [
+        "VIC",
+        "QLD",
+        "SA"
+      ],
+      "window": 4
+    },
+    {
+      "baseline_alerts": [
+        "NSW",
+        "VIC",
+        "SA"
+      ],
+      "bounds": [
+        206640,
+        209328
+      ],
+      "seasonal_adjusted_alerts": [
+        "NSW",
+        "VIC",
+        "QLD",
+        "SA"
+      ],
+      "window": 5
+    },
+    {
+      "baseline_alerts": [],
+      "bounds": [
+        209328,
+        212016
+      ],
+      "seasonal_adjusted_alerts": [],
+      "window": 6
+    }
+  ]
+}
