@@ -119,7 +119,7 @@ needed for the CLI's backward-clock guard during that migration.
 ## Annual seasonality check
 
 The historical control compared each eight-week window with a reference pooled
-across seasons. To check Pablo's seasonality hypothesis, the paired comparison
+across seasons. To check whether annual seasonality explains the alarms, the paired comparison
 keeps the existing weekly template, all six validation windows, the 104-week
 reference size, the two KS features and the nominal alpha. It centers the weekly
 residual mean and standard deviation by their average at the corresponding
