@@ -17,26 +17,28 @@ part, and how AI contributed where applicable.
 | [EDN-010: Forecast invariance](0010-forecast-invariance.md) | 2026-10-14 | M3 | Base-model cases reviewed in PR #59; local-checkpoint extension included in approved and merged PR #69 |
 | [EDN-011: Directional expectations](0011-directional-expectations.md) | 2026-10-14 | M3 | Base-model cases reviewed in PR #58; local-checkpoint extension included in approved and merged PR #69 |
 | [EDN-012: Bounded fine-tuning](0012-chronos-fine-tuning.md) | 2026-10-12 | M2/M3 | Experiment records, integration and provenance repair included in approved and merged PR #69 |
-| [EDN-013: Verified checkpoint loading](0013-checkpoint-loading.md) | 2026-11-11 | M4 | Peer review pending |
-| [EDN-014: Keep replay and monitoring outside the API](0014-serving-architecture.md) | 2026-11-11 | M4 | Peer review pending |
-| [EDN-015: One model per API lifecycle](0015-api-model-lifecycle.md) | 2026-11-11 | M4 | Peer review pending |
-| [EDN-016: Separate the serving image from model provisioning](0016-serving-container.md) | 2026-11-11 | M5 | Peer review pending |
-| [EDN-017: Separate release validation from fast PR checks](0017-release-validation.md) | 2026-11-11 | M5 | Peer review pending |
-| [EDN-018: Bounded metrics with explicit missing samples](0018-service-monitoring.md) | 2026-11-11 | M6 | Peer review pending |
-| [EDN-019: Use SQLite for restartable historical replay](0019-replay-journal.md) | 2026-11-11 | M6 | Peer review pending |
-| [EDN-020: Keep drift assessment finite and separate from serving](0020-demand-drift.md) | 2026-11-11 | M6 | Peer review pending |
-| [EDN-021: Score only released observations and suppress stale quality values](0021-forecast-quality.md) | 2026-11-11 | M6 | Peer review pending |
-| [EDN-022: Fit the Virtech deployment to the account quota](0022-virtech-deployment.md) | 2026-11-11 | M4 | Peer review pending |
-| [EDN-023: Measure serving with an isolated, supervised benchmark](0023-serving-benchmark.md) | 2026-11-11 | M4 | Peer review pending |
+| [EDN-013: Verified checkpoint loading](0013-checkpoint-loading.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-014: Keep replay and monitoring outside the API](0014-serving-architecture.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-015: One model per API lifecycle](0015-api-model-lifecycle.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-016: Separate the serving image from model provisioning](0016-serving-container.md) | 2026-11-11 | M5 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-017: Separate release validation from fast PR checks](0017-release-validation.md) | 2026-11-11 | M5 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-018: Bounded metrics with explicit missing samples](0018-service-monitoring.md) | 2026-11-11 | M6 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-019: Use SQLite for restartable historical replay](0019-replay-journal.md) | 2026-11-11 | M6 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-020: Keep drift assessment finite and separate from serving](0020-demand-drift.md) | 2026-11-11 | M6 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-021: Score only released observations and suppress stale quality values](0021-forecast-quality.md) | 2026-11-11 | M6 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-022: Fit the Virtech deployment to the account quota](0022-virtech-deployment.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-023: Measure serving with an isolated, supervised benchmark](0023-serving-benchmark.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-024: Private image publication](0024-private-image-publication.md) | 2026-12-07 | M5 | Proposed. Team agreement on bootstrap pending ([#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)). |
+| [EDN-025: Target-local rollout and rollback](0025-target-local-release-rollback.md) | 2026-12-07 | M5 | Proposed. Team assessment and Virtech drill pending ([#103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103)). |
 
 Entries EDN-013 to EDN-023 are recorded under
 [issue #96](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/96).
 Their dates record when the entries were written; implementation evidence retains its
 own dates.
 
-Pablo Pérez Cano reviewed entries EDN-013 to EDN-023 on 5 December and requested
-evidence updates. The participants in each entry are the people who made the
-decision. [Review](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#issuecomment-7445033846)
+Pablo Pérez Cano reviewed EDN-013 to EDN-023 on 5 December and approved the
+updated notebook on 7 December. Each entry names its decision participants.
+[Review](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493)
 
 ## Adding an entry
 
