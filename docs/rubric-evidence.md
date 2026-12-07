@@ -1,37 +1,36 @@
 # Course evidence
 
-This register links the M1-M3 practices to implementation and verification
-evidence, with the remaining work recorded for each practice.
+This register links all six milestones to implementation and verification
+evidence, with remaining work recorded for each practice. The
+[delivery ledger](final-delivery.md) records the merged implementation and the
+scope of the historical model, VM and local scenario observations.
 The points below are course rubric weights, not awarded marks.
 
 | Milestone / practice | Points | Evidence and verification | Remaining work |
 | --- | ---: | --- | --- |
 | M1: Problem and requirements | 6 | [Problem and protocol](problem-definition.md), [requirements](requirements.md), [dataset card](DATASET_CARD.md) and [model card](MODEL_CARD.md). Initial cards were reviewed in PR #8; source limits accepted in PR #40; requirements approved and merged in PR #30. The trained-model card was included in [PR #69](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/69), approved by Toni and merged on 17 October 2026. | Physical-unit and civil-clock limits remain documented; interval coverage and deployment thresholds remain open items. |
-| M1: Coordination | 4 | [Working agreement](../CONTRIBUTING.md), [Project](https://github.com/orgs/mlops-2627q1-mds-upc/projects/3), [EDN](edn/README.md), issue-linked branches and peer reviews. PR #4 is merged. [Repository controls](project-setup.md) require both CI jobs and a peer approval, including for administrators. | [#2](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/2) still needs linked confirmation of Project access for all contributors and lecturers. Delivery contribution consensus/CATME is a human team assessment. |
+| M1: Coordination | 4 | [Working agreement](../CONTRIBUTING.md), [Project](https://github.com/orgs/mlops-2627q1-mds-upc/projects/3), [EDN](edn/README.md), issue-linked branches and peer reviews. PR #4 is merged. [Repository controls](project-setup.md) require both CI jobs and a peer approval, including for administrators. | Confirm delivery reviewer access under the reviewers' own accounts. Final contribution consensus/CATME remains a human assessment; the first-delivery agreement is not carried forward. |
 | M2: Project structure | 5 | [Setup](setup.md) explains the CCDS adaptations, locked uv environment and Windows limitation. Sindri's clean-checkout check and correction were reviewed in PR #14. Toni reviewed the template cleanup and approved PR #69, merged on 17 October 2026; the notebook's optional external cache is preserved. | The Windows application-control limitation remains documented in the setup guide. |
 | M2: Code and data versioning | 15 | GitHub Flow with merge commits; raw DVC data from PR #16; chronological blocks and origins from PR #27. [Data versions](DATASET_CARD.md#current-dvc-version-and-storage); [selected checkpoint reference](../models/chronos-t5-small-fine-tuned.dvc) and [weight-bound lineage](../models/chronos-t5-small-fine-tuned.provenance.json). [Replication guide](replication.md) identifies artifact checks and expected deterministic baseline results. | Pin the final reviewed submission commit in the report and verify that reviewers can retrieve private artifacts under their own accounts. |
 | M2: Experiment tracking | 5 | [MLflow helper](mlflow.md) and EDN-002 merged in PR #26. [Experiment 001](experiments/001-baseline-chronos.md) records comparable validation runs and Windows reproduction; PR #28 is merged. [Experiment 004](experiments/004-chronos-fine-tuning.md) links training, validation and predeclared test runs. Fine-tuning and the metadata repair were included in approved and merged PR #69. | Reviewer access to shared runs remains a delivery check; historical evaluations retain their original execution records. |
 | M3: Energy awareness | 5 | [Experiment 002](experiments/002-energy-measurement.md) and [EDN-005](edn/0005-energy-measurement.md); CodeCarbon changes merged in PR #41. Experiment 004 separates training from evaluation, records retained failed/slow attempts and the avoidable GPU-memory cost. Its 1.126 kWh total covers measured runs; one timeout has no energy record. | Review the training/accuracy trade-off. Serving energy remains unmeasured. |
-| M3: Quality assurance | 10 | CI runs Ruff, notebook lint, Pylint (at least 9.0 and no errors), pytest and statement/branch coverage; no coverage threshold has been set. [Data validation](data-validation.md) reports 118 aggregate checks. [Ingestion fixtures](../tests/test_dataset.py) cover archive integrity and complete-series validation. [Minimum functionality](experiments/005-minimum-functionality.md), [invariance](experiments/006-forecast-invariance.md) and [directional checks](experiments/007-directional-expectations.md) retain the pinned-base outcomes and declared limits. [Selected-checkpoint results](experiments/008-selected-checkpoint-behaviour.md) separately retain 10 minimum-functionality cases, 70 invariance pairs and 12 directional cases plus the unchanged control passing their declared limits, with weights identity and the interrupted resource adjustment. The combined implementation and evidence were approved and merged in PR #69. | Real data/model checks are distinct from the fast synthetic CI suite. General robustness and interval coverage remain unmeasured. |
+| M3: Quality assurance | 10 | CI runs Ruff, notebook lint, Pylint (at least 9.0 and no errors), pytest and statement/branch coverage; no coverage threshold has been set. [Data validation](data-validation.md) reports 118 aggregate checks. [Ingestion fixtures](../tests/test_dataset.py) cover archive integrity and complete-series validation. [Minimum functionality](experiments/005-minimum-functionality.md), [invariance](experiments/006-forecast-invariance.md) and [directional checks](experiments/007-directional-expectations.md) retain the pinned-base outcomes and declared limits. [Selected-checkpoint results](experiments/008-selected-checkpoint-behaviour.md) separately retain 10 minimum-functionality cases, 70 invariance pairs and 12 directional cases plus the unchanged control passing their declared limits, with weights identity and the interrupted resource adjustment. The combined implementation and evidence were approved and merged in PR #69. | Real data/model checks remain distinct from fast synthetic CI. The historical validation coverage subset is limited; general robustness and complete-block calibration remain unverified. |
 | **First-delivery total** | **50** | M1-M3 practices. | Report, slides, EDN annex and reviewed replication version must agree. |
 
-M4-M6 cover the remaining 50 points: system design (15), APIs (10), containers
-(5), CI/CD for ML (10), resource monitoring (5), and model monitoring (5).
-They remain later work. Existing PR CI is not evidence of a deployed system.
+| Milestone / practice | Points | Evidence and verification | Remaining work |
+| --- | ---: | --- | --- |
+| M4: ML system design | 15 | Merged inference and API. [Virtech helpers](virtech-deployment.md) and [release transactions](deployment-release.md) are merged. The [VM benchmark](experiments/009-serving-benchmark.md) records 94 HTTP outcomes. [EDN-014](edn/0014-serving-architecture.md), [EDN-022](edn/0022-virtech-deployment.md), [EDN-023](edn/0023-serving-benchmark.md). | Verify the final release on Virtech, including clean stop and recovery. The benchmark stops returned exit 137 with no OOM recorded. |
+| M4: APIs for ML | 10 | [API contract](api.md), strict input and output tests, fail-fast model loading and a historical selected-model HTTP test. [EDN-013](edn/0013-checkpoint-loading.md), [EDN-015](edn/0015-api-model-lifecycle.md). | Confirm the released image with an independent client. Authentication policy remains open. |
+| M5: Container and orchestration | 5 | [Digest-pinned CPU container](container.md) with a read-only model mount. Native amd64 CI checks startup with a synthetic predictor and missing-weight refusal. [EDN-016](edn/0016-serving-container.md). | Publish an immutable digest and verify an independent startup with the selected model. |
+| M5: CI/CD for ML | 10 | [Release validation](release-validation.md) ran in Actions with the selected model. [Private publication](image-publication.md) and [rollout/recovery](deployment-release.md) are merged. [EDN-017](edn/0017-release-validation.md). | Freeze the reviewed source, validate and publish that commit, then repeat deployment and rollback on Virtech. |
+| M6: Resource monitoring | 5 | [Service monitoring](monitoring-service.md) has local Compose, Prometheus and browser checks. The [synthetic Docker outage test](monitoring-scenarios.md) fired and cleared an alert and recovered HTTP 200 on the fresh build. The slow-request test showed latency in the histogram. [EDN-018](edn/0018-service-monitoring.md). | Check scrapes and dashboards on Virtech. Notification routing and latency alerts are unconfigured. |
+| M6: Model performance monitoring | 5 | [Replay](replay.md), [Alibi drift](drift.md) and [forecast quality](forecast-quality.md) checks use synthetic scenarios for the control, shift and recovery. Historical coverage was 61.25-74.93% on 30 origins per state. The historical drift control flagged 8 of 30 state-windows and 11 after annual phase adjustment. [EDN-019](edn/0019-replay-journal.md), [EDN-020](edn/0020-demand-drift.md), [EDN-021](edn/0021-forecast-quality.md). | Assess drift usefulness and full validation calibration. Verify replay and monitoring on the released stack. |
+| **All practices total** | **100** | Rubric weights from the supplied lab slides; no awarded marks or milestone completion is inferred. | [Final delivery gates](final-delivery.md#remaining-delivery-checklist). |
+
+The report and presentation sources are [editable drafts](delivery/README.md).
+EDN-001 through EDN-023 are merged and included in the draft report annex.
+The publication and rollback entries are tracked in [#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104).
 
 Sources: supplied course lab slides, pages 18, 21-26 and 34-41. See the current
 [Project](https://github.com/orgs/mlops-2627q1-mds-upc/projects/3) for operational
 progress; its status fields are updated manually after checks and review.
-
-## Engineering decisions for M4-M6
-
-* System design and APIs. [Checkpoint loading](edn/0013-checkpoint-loading.md),
-  [component boundaries](edn/0014-serving-architecture.md),
-  [API lifecycle](edn/0015-api-model-lifecycle.md),
-  [Virtech deployment](edn/0022-virtech-deployment.md) and
-  [serving benchmark](edn/0023-serving-benchmark.md).
-* Packaging and CI/CD. [Serving container](edn/0016-serving-container.md) and
-  [release validation](edn/0017-release-validation.md).
-* Monitoring. [Service metrics](edn/0018-service-monitoring.md),
-  [replay journal](edn/0019-replay-journal.md), [demand drift](edn/0020-demand-drift.md)
-  and [forecast quality](edn/0021-forecast-quality.md).

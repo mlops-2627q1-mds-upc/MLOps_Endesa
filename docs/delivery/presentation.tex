@@ -1,0 +1,260 @@
+\documentclass[aspectratio=169,12pt]{beamer}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,booktabs,tabularx,tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{202722}\definecolor{accent}{HTML}{426B52}
+\definecolor{paper}{HTML}{FAFAF6}
+\setbeamercolor{normal text}{fg=ink,bg=paper}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small\raise.15ex\hbox{\textbullet}}
+\setbeamersize{text margin left=.8cm,text margin right=.8cm}
+\setbeamerfont{frametitle}{size=\fontsize{23}{26},series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{.38cm}\insertframetitle\par\vspace{.12cm}}
+\setbeamertemplate{footline}{\hspace{.8cm}\raisebox{.23cm}{\scriptsize MLOps Endesa | M4--M6 | DRAFT}\hfill\raisebox{.23cm}{\scriptsize\insertframenumber/16}\hspace{.8cm}}
+\newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
+\newcommand{\chartheight}{4.4cm}
+\newcommand{\source}[2]{\par\vspace{.15cm}{\scriptsize Source: \href{\repo/blob/\MainSource/#1}{#2}\par}}
+\newcommand{\bigfact}[1]{{\fontsize{36}{39}\selectfont\bfseries #1}}
+\input{data-values.tex}
+\title{From a selected model to a reviewable release}
+\author{Team MLOps Endesa}\date{Final presentation draft | 7 December 2026}
+\begin{document}
+\begin{frame}[plain]
+{\large UPC MDS | MLOps | Milestones 4--6}\par\vspace{.65cm}
+{\fontsize{31}{35}\selectfont\bfseries From a selected model\\to a reviewable release\par}
+\vspace{.4cm}
+Deployment, CI/CD and monitoring\par\vspace{.4cm}
+{\small Sindri Másson | Dídac Cayuela | Pablo Pérez\\Pau Adal | Antoni Lopera}\par\vspace{.35cm}
+{\small DRAFT | \href{\repo/tree/\MainSource}{Reviewed implementation on \texttt{main}}}\par
+{\small The release and Virtech drill are pending.}
+\end{frame}
+
+\begin{frame}{One forecast contract connects every layer}
+\begin{columns}[T]
+\begin{column}{.56\textwidth}
+\bigfact{512 $\rightarrow$ 48}\par\vspace{.3cm}
+Past demand positions become next-day forecasts for five states.
+\end{column}
+\begin{column}{.38\textwidth}
+Selected model test MASE\par\vspace{.18cm}\bigfact{0.5571}\par
+{\small Held-out historical comparison.}
+\end{column}
+\end{columns}
+\vspace{.5cm}
+We forecast on nominal half-hour positions. The civil-clock alignment is unresolved.
+\source{docs/MODEL_CARD.md}{Model card and Experiment 004}
+\end{frame}
+
+\begin{frame}{Inference, replay and service signals stay separate}
+\vspace{.4cm}
+\input{architecture.tex}
+\vspace{.3cm}
+{\small Replay writes delayed observations to a journal. Prometheus reads service metrics.}
+\source{docs/monitoring-scenarios.md}{Integrated monitoring scenario runbook}
+\end{frame}
+
+\begin{frame}{A healthy process is only one check}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{lX}
+\textbf{200 /health} & Process responds.\\
+\textbf{200 /ready} & Verified predictor is loaded.\\
+\textbf{200 /forecast} & 48 finite, ordered quantiles and actual model/settings.\\
+\textbf{422 invalid input} & Strict state, numeric type and history-length contract.\\
+\end{tabularx}
+\vspace{.3cm}
+Missing weights abort startup. Prediction failure returns 503.\par
+The service has no model fallback or training endpoint.
+\source{docs/api.md}{Merged API PR \#86; historical model smoke is separate}
+\end{frame}
+
+\begin{frame}{The image runs with a read-only model mount}
+\begin{columns}[T]
+\begin{column}{.48\textwidth}
+{\large\bfseries Immutable runtime}\par\vspace{.2cm}
+Pinned base images\par
+Locked CPU serving group\par
+UID 10001, one worker\par
+No data, weights or credentials
+\end{column}
+\begin{column}{.44\textwidth}
+{\large\bfseries Verified model slot}\par\vspace{.2cm}
+Read-only checkpoint + params\par
+Weight-bound training provenance\par
+Two numerical threads\par
+Mismatch fails startup
+\end{column}
+\end{columns}
+\vspace{.5cm}
+Native-amd64 CI uses a synthetic factory.\par
+Independent selected-model image startup remains pending.
+\source{docs/container.md}{Container contract and fixture workflow}
+\end{frame}
+
+\begin{frame}{Release evidence must match the exact source}
+\vspace{.2cm}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Stealth]
+\draw[->,thick] (2.5,0)--(3.1,0);
+\draw[->,thick] (6.2,0)--(6.8,0);
+\draw[->,thick] (9.9,0)--(10.5,0);
+\node[draw,align=center,minimum height=1.6cm,text width=2.5cm] at (1.15,0){Reviewed\\source SHA};
+\node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (4.65,0){Actions validation\\run / attempt\\artifact digest};
+\node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (8.35,0){Private GHCR\\image digest\\manifest};
+\node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (12.05,0){Independent\\selected-model\\startup};
+\end{tikzpicture}
+\par
+\vspace{.5cm}
+We validate the exact commit before publishing from it.\par
+The first push requires an explicit bootstrap request.
+\source{docs/image-publication.md}{Private publication runbook}
+\end{frame}
+
+\begin{frame}{Recovery preserves the accepted baseline}
+\begin{enumerate}
+\item Lock the persistent state; check expected-current identity.
+\item Verify the baseline forecast; persist pending release identities.
+\item Require a clean stop, then start and check the candidate.
+\item On failure, restore the baseline and observe another forecast.
+\end{enumerate}
+\vspace{.3cm}
+{\large Candidate failure stays a failed attempt, even after recovery.}\par
+\vspace{.2cm}
+{\small The API is unavailable while we stop the baseline and start the candidate.\par
+The final target rollback drill is pending.}
+\source{docs/deployment-release.md}{Deployment and recovery runbook}
+\end{frame}
+
+\begin{frame}{The merged implementation passed CI}
+\begin{columns}[T]
+\begin{column}{.42\textwidth}
+\bigfact{\MainCIPassed{}}\par
+Tests passed\par\vspace{.25cm}
+\MainCISkipped{} skipped | \MainCICoverage{}\% coverage
+\end{column}
+\begin{column}{.52\textwidth}
+Required lint/test\par
+Workflow semantics\par
+Native-amd64 container fixture\par
+Service/promtool checks\par
+Synthetic Alibi scenario
+\end{column}
+\end{columns}
+\vspace{.5cm}
+{\small These checks used synthetic or fixture inputs. The release validation uses the selected checkpoint.}\par
+\vspace{.15cm}
+{\scriptsize \href{\repo/actions/runs/\MainCIRun}{GitHub Actions run on the merged commit}}
+\end{frame}
+
+\begin{frame}{Warm p95 rose at concurrency two}
+\begin{columns}[c]
+\begin{column}{.66\textwidth}
+\input{latency-chart.tex}
+\end{column}
+\begin{column}{.29\textwidth}
+\bigfact{94}\par
+47 + 47 forecasts across two runs\par
+Zero HTTP errors\par\vspace{.2cm}
+{\small About 0.22 requests/s.\par
+20 warm requests per phase; one VM/input.}
+\end{column}
+\end{columns}
+{\small Historical 2 November benchmark. The published image needs its own startup check.}
+\source{docs/experiments/009-serving-benchmark.md}{Discovery and confirmation runs}
+\end{frame}
+
+\begin{frame}{An isolated outage fired and cleared a real alert}
+\input{outage-chart.tex}
+\OutageDelay{} seconds from fault onset to firing.\par
+{\small The local synthetic rerun fired after \ReproductionDelay{} s and recovered HTTP 200.\par
+Prometheus evaluates alerts locally. The slow-request test had no latency alert.}
+\par\vspace{.15cm}
+{\scriptsize \href{\repo/blob/\MainSource/monitoring/scenarios/local-evidence-2026-11-12.json}{November run}
+and \href{\repo/blob/\MainSource/monitoring/scenarios/docker-outage-reproduction-2026-12-06.json}{December reproduction}.}
+\end{frame}
+
+\begin{frame}{Delayed truth must remain visibly pending}
+\begin{columns}[T]
+\begin{column}{.45\textwidth}
+{\large Replay clock 516}\par\vspace{.2cm}
+\bigfact{6 / 186}\par
+Matched / pending steps
+\end{column}
+\begin{column}{.45\textwidth}
+{\large Replay clock 563}\par\vspace{.2cm}
+\bigfact{192 / 0}\par
+Matched / pending steps
+\end{column}
+\end{columns}
+\vspace{.5cm}
+Default minimum-30 horizon groups still lack enough samples.\par
+{\small Synthetic display minimum: two. Missing truth never becomes zero error.}
+\source{docs/monitoring-scenarios.md}{Fresh public journal/quality/exporter scenario}
+\end{frame}
+
+\begin{frame}{The sampled 80\% interval was under-covered}
+\begin{columns}[c]
+\begin{column}{.66\textwidth}
+\input{coverage-chart.tex}
+\end{column}
+\begin{column}{.29\textwidth}
+\bigfact{30}\par
+Validation origins / state\par\vspace{.25cm}
+{\small 150 forecasts\par 7,200 matched steps\par
+Lower MASE than lag-48 in all five states.}
+\end{column}
+\end{columns}
+\source{monitoring/quality/validation-subset.json}{Historical selected-checkpoint validation subset}
+\end{frame}
+
+\begin{frame}{Fresh KS detects the declared synthetic shift}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabularx}{\linewidth}{lXX}
+\textbf{37,632} & Control & No drift, five states\\
+\textbf{40,320} & Fixed level shift & Drift, five states\\
+\textbf{43,008} & Restored distribution & No drift, five states\\
+\end{tabularx}
+\vspace{.3cm}
+{\large Each comparison needs 2,688 positional steps: 56 nominal days.}\par
+\vspace{.2cm}
+{\small The synthetic clock advances between scheduled windows. The waiting time in use is set by the incoming observations.}
+\source{docs/monitoring-scenarios.md}{Synthetic Alibi 0.13.0 scenario}
+\end{frame}
+
+\begin{frame}{Retained limitations change what we can claim}
+\begin{tabularx}{\linewidth}{lX}
+\textbf{\UnadjustedAlarms{} / \DriftWindows{}} & Historical drift control alarms.
+Annual phase adjustment raised this to \textbf{\SeasonalAlarms{} / \DriftWindows{}}.\\[.25cm]
+\textbf{56--112 days} & Historical first shift detections, with missed windows.\\[.3cm]
+\textbf{Exit 137} & Both benchmark stops returned 137. The target drill checks graceful shutdown.\\[.3cm]
+\textbf{Two failed runs} & Local scenario failures retained before corrected reruns.\\
+\end{tabularx}
+\vspace{.3cm}
+Drift and low coverage prompt manual investigation.\par
+\vspace{.15cm}
+{\scriptsize \href{\repo/blob/\MainSource/docs/drift.md}{Original drift experiments}
+and \href{\repo/blob/\MainSource/monitoring/drift/seasonal-control-2026-12-05.json}{Seasonal comparison}.}
+\end{frame}
+
+\begin{frame}{How we used AI}
+We used Codex for release and monitoring code, tests and scenario execution.
+It also helped check evidence, revise the report and produce figures.\par\vspace{.4cm}
+We used Claude Code in data validation and the initial report.\par\vspace{.4cm}
+The notebook records how we responded to suggestions and assessed them.
+\source{docs/edn/README.md}{Merged decision notebook}
+\end{frame}
+
+\begin{frame}{What we still need for delivery}
+\begin{enumerate}
+\item Agree on the evidence archive and freeze the release commit.
+\item Validate the selected model and publish the private image.
+\item Check that another operator can start it from the published image.
+\item Run deployment, rollback and monitoring on Virtech.
+\end{enumerate}
+\vspace{.3cm}
+{\small Confirm the hand-in source and access, finish the team assessment,
+and rehearse the presentation.\par
+The course schedule lists the report on 14 December and the talk on 15 December.}
+\end{frame}
+\end{document}

@@ -1,0 +1,77 @@
+# Final delivery and release evidence
+
+**Draft, checked 7 December 2026.** The reviewed implementation is on
+[`main` at `1f10222`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/1f10222105a88f40be98ffe0f0c097376fa86c66).
+The report and presentation use that commit as their implementation reference.
+[PR #101](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/101) holds the editable delivery draft. The build
+manifest records its document source separately. The team still needs to agree
+on one hand-in source and the release freeze.
+
+## Reviewed implementation
+
+| Area | Merged pull requests |
+| --- | --- |
+| Forecast API and CPU container | [#86](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/86), [#88](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/88) |
+| Release validation and publication | [#87](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/87), [#98](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/98) |
+| Virtech serving, benchmark and rollback | [#94](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/94), [#93](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/93), [#99](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/99) |
+| Replay, monitoring and scenario evidence | [#89](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/89), [#90](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/90), [#91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91), [#92](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/92), [#100](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/100) |
+| Engineering Decision Notebook | [#97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97), EDN-013–023 |
+
+The [CI run on `main`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/47864901526) recorded
+1,044 passed, 109 skipped and 82% rounded coverage. The same commit passed
+[container smoke](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/47864901735),
+[monitoring configuration](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/47864901722),
+[workflow semantics](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/47864901757) and the
+[synthetic Alibi scenario](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/47864901631).
+These jobs used fixture and synthetic inputs. Release validation runs separately
+with the selected model.
+
+## Runtime evidence
+
+| Check | Observation | Remaining evidence |
+| --- | --- | --- |
+| Serving | The historical [VM benchmark](experiments/009-serving-benchmark.md) completed 47 forecasts in each of two runs with zero HTTP errors. Both benchmark stops returned exit 137 with no OOM recorded. | Startup by an independent reader and clean stop, rollout and rollback on Virtech with the published image. |
+| Service monitoring | The [December Docker outage rerun](../monitoring/scenarios/docker-outage-reproduction-2026-12-06.json) used a fresh synthetic fixture locally. The alert fired after 63.62 seconds, cleared after restart and the forecast returned HTTP 200. | Live target scrapes and monitoring. Alert evaluation is local. The slow-request scenario has a histogram observation and no latency alert. |
+| Forecast quality | The [historical subset](../monitoring/quality/validation-subset.json) recorded 61.25–74.93% coverage for the nominal 80% interval, over 30 origins per state. | Full-block calibration and agreed quality policy. |
+| Drift | The [annual phase comparison](../monitoring/drift/seasonal-control-2026-12-05.json) raised historical control alarms from 8 to 11 of 30 state-windows. First detections of declared historical shifts took 56–112 nominal days and some windows were missed. | Investigate the control alarms and assess the detector on a longer replay. |
+
+The [original local scenario records](../monitoring/scenarios/local-evidence-2026-11-12.json)
+include a failed recovery with a stale Docker port and a slow-request attempt that
+returned 503. They also retain the corrected reruns.
+
+## Replication and review
+
+Use the pinned implementation and the exact head of the report PR. The
+[replication guide](replication.md) gives local checks and artifact retrieval.
+The [artifact build guide](delivery/README.md) rebuilds the report, slides and
+source ZIP offline. The PDF includes the tracked EDN entries, and the build
+counts the pages before the annexes separately.
+
+Verify access from the reviewers' own accounts for GitHub/Project, DagsHub
+DVC/MLflow and private GHCR. A second operator needs both the image and the
+selected checkpoint. The seasonal comparison reconstructed the two processed
+blocks from the pinned archive and checked their DVC hashes after remote
+retrieval failed.
+
+## Remaining delivery checklist
+
+1. Agree on the hand-in source and the freeze for the reviewed release commit.
+   Agree on a durable, team-only evidence archive in
+   [#102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102) before publication. Agree on the
+   first-publication policy and update the EDN through
+   [#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104).
+2. Run [bounded validation](release-validation.md) on the frozen `main` commit
+   with authenticated DVC retrieval and the selected-model checks. Keep the
+   successful run attempt and artifact identity. Revalidate if the commit moves.
+3. [Publish](image-publication.md) the private GHCR digest under the release
+   procedure. Verify private metadata, the manifest and evidence, and native
+   Linux amd64 startup by an independent reader.
+4. With authorized UPC/VPN access, follow the [Virtech runbook](virtech-deployment.md)
+   and [transaction runbook](deployment-release.md) for
+   [#103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103). Adopt a verified baseline, record the clean
+   stop and interruption, run the controlled failure and keep the restored
+   forecast and target monitoring receipts.
+5. Complete the EDN and final team contribution assessment. Review the rebuilt
+   files and rehearse the 15-minute talk. Confirm instructor access and the dates
+   in Atenea. The supplied schedule lists 14 December at 23:55 for the report
+   and 15 December for the presentation.

@@ -1,0 +1,141 @@
+MLOps Endesa final presentation DRAFT
+16 slides; planned speaking time 900 seconds / 15 minutes.
+This is a timing/script plan, not a completed human rehearsal.
+Do not replace recorded evidence with a live model/target demonstration without
+the separate reviewed prerequisites and concrete execution authorization.
+
+1. From a selected model to a reviewable release - 30 seconds
+Open with the delivery question: can another person identify, start and diagnose
+the exact selected model? The first model comparison is recorded; this talk
+explains the implemented delivery chain and the remaining observations.
+[Sources] docs/final-delivery.md; reviewed implementation on main at 1f10222.
+
+2. One forecast contract connects every layer - 45 seconds
+Keep M1-M3 context concise. Explain 512 historical values, 48 future positions,
+five states and the historical selected model. The state is a label, not a model
+feature. Do not read the 0.5571 result as a fresh execution or general superiority.
+Mention source-scale/clock limits before the architecture uses replay positions.
+[Sources] docs/MODEL_CARD.md; docs/DATASET_CARD.md; Experiment 004.
+
+3. Inference, replay and service signals stay separate - 65 seconds
+Follow the bidirectional request/response arrow, then the journal and scrape paths.
+The API is stateless. Replay records its own traffic and releases actuals later.
+Quality/drift consume released evidence; Prometheus reads service metrics.
+Explain that this is implemented topology, not proof of final target deployment.
+[Sources] docs/api.md; docs/replay.md; docs/forecast-quality.md; docs/drift.md;
+docs/monitoring-service.md. Diagram is original editable TikZ from those interfaces.
+
+4. A healthy process is only one check - 60 seconds
+Use one failed startup example: missing weights abort rather than falling back.
+Walk through 200/200/200/422, distinguishing process, loaded model, actual forecast
+and rejected input. Actual weight/run identity and sampling settings accompany
+the forecast. Explain prediction 503 separately from invalid model output 500.
+[Sources] docs/api.md; tests/test_api.py; merged PR #86.
+
+5. The image runs with a read-only model mount - 50 seconds
+Explain why weights/credentials do not enter the image or context. The read-only
+model slot is independently hash-verified. One worker avoids duplicate model loads;
+two numerical threads define the compute setting. Container CI's synthetic
+factory is a mounted test harness, with no production environment switch.
+[Sources] Dockerfile; .dockerignore; docs/container.md; merged PR #88.
+
+6. Release evidence must match the exact source - 75 seconds
+Follow the sequence. Validation retrieves and verifies identities and runs existing
+bounded synthetic model cases. Publication authenticates the producer run/attempt
+and archive digest, then creates an immutable image/manifest. Explain why a similar
+tree or historical successful run cannot authorize a different source commit.
+The private GHCR destination is chosen, but visibility/access/publication are
+unobserved. First-publication bootstrap is explicit and 404 is not absence proof.
+[Sources] docs/release-validation.md; docs/image-publication.md; src/ghcr_privacy.py.
+
+7. Recovery preserves the accepted baseline - 70 seconds
+Describe a candidate failure after stopping the baseline. The persistent lock,
+expected-current fence and pending record prevent stale/overlapping operators.
+Both containers use the same port, so requests are interrupted during the swap.
+Recovery must restore an actual forecast. A recovered candidate failure stays
+failed. In the VM drill we still need to measure the interruption and confirm
+the baseline stops cleanly.
+[Sources] docs/deployment-release.md; src/deployment/rollout.py; merged PR #99.
+
+8. The merged implementation passed CI - 45 seconds
+Report 1,044 passed, 109 skipped and 82 percent rounded coverage from main.
+The separate Alibi job runs KS on synthetic inputs. Release validation runs
+the checks that need the selected checkpoint.
+[Sources] Actions run 47864901526 on main at 1f10222; docs/final-delivery.md.
+
+9. Warm p95 rose at concurrency two - 70 seconds
+Read discovery and confirmation as distinct historical small experiments. Each
+warm phase has 20 requests. Across the two runs we made 47 + 47 forecasts.
+At c2, p95 nearly doubles and throughput stays near
+0.22 requests/s. The one-CPU target and retained synthetic TAS history limit the
+interpretation. It is not an SLO or a final-release capacity qualification.
+[Sources] docs/evidence/serving-benchmark-2026-11-02.json;
+docs/experiments/009-serving-benchmark.md. Chart reads the versioned JSON.
+
+10. An isolated outage fired and cleared a real alert - 70 seconds
+Point to fault onset, actual firing, clearing and restored HTTP. The one-minute
+hold did not change; isolated scrapes/evaluations were two seconds. Detection was
+63.07 seconds after fault onset. This used a synthetic API in owned containers
+under local amd64 emulation. Prometheus evaluates the alerts for inspection.
+Notification routing remains unconfigured. The slow-request scenario shows up in
+the latency histogram, with no latency alert configured.
+The December attempt used a freshly built fixture image. The outage alert fired
+63.62 seconds after onset, cleared after restart and the forecast returned 200.
+Mention the retained stale-port recovery failure and verified binding-refresh fix.
+[Sources] monitoring/scenarios/local-evidence-2026-11-12.json, record
+docker-final-service-unavailable-01; docs/monitoring-scenarios.md.
+
+11. Delayed truth must remain visibly pending - 60 seconds
+Explain the two replay clocks, not wall-clock seconds. Four overlapping forecasts
+produce 192 steps, but unique state/targets are a different denominator. The
+display minimum two exercises transitions; default minimum30 horizon groups still
+have insufficient samples. Missing or unreleased truth cannot be scored as zero.
+[Sources] docs/replay.md; docs/forecast-quality.md; fresh #84 delayed fixture.
+
+12. The sampled 80 percent interval was under-covered - 60 seconds
+Each bar is measured coverage on the first 30 validation origins per state.
+The model beats lag-48 MASE in every state on these same rows. Coverage ranges
+from 61 to 75 percent, below the dashed nominal 80 percent line. Full-block
+calibration and numerical quality alert thresholds remain open.
+[Sources] monitoring/quality/validation-subset.json; 150 forecasts, 7,200 steps.
+Chart values are generated from the versioned JSON.
+
+13. Fresh KS detects the declared synthetic shift - 65 seconds
+Walk control, fixed level shift and restored distribution. All five states behaved
+as declared in this synthetic run. Explain eight weekly cycles per comparison:
+2,688 half-hours / 56 nominal days. The synthetic clock advances through the
+scheduled windows. Real observations arrive over the full comparison period.
+[Sources] docs/monitoring-scenarios.md; monitoring/drift/config.json;
+monitoring/scenarios/local-evidence-2026-11-12.json, alibi-shift-02.
+
+14. Retained limitations change what we can claim - 60 seconds
+In historical validation, the original control flagged 8 of 30 state-windows.
+Centering by a training-derived annual phase raised that to 11 of 30. The
+alarm causes remain unresolved. Mention 56-112 nominal days to first detection
+and that SA and VIC missed windows. The shorter 30-origin model replay could
+not fill the first eight-week window. Historical container exits and both failed
+local procedures are recorded with their actual outcomes.
+[Sources] docs/drift.md; monitoring/drift/seasonal-control-2026-12-05.json;
+docs/experiments/009-serving-benchmark.md; docs/monitoring-scenarios.md.
+
+15. How we used AI - 50 seconds
+Explain where we used Codex for code, tests, scenarios and evidence review.
+Mention Claude Code's contribution to the data validation and initial report.
+Use the decision notebook to give one example of a suggestion and our response.
+[Sources] decision notebook and the AI assistance section of the report.
+
+16. What we still need for delivery - 25 seconds
+Agree on the evidence archive, freeze the commit, validate it and publish the
+private image. Explain that another operator should be able to start it before the
+Virtech drill. Confirm instructor access and check the dates in Atenea.
+[Sources] docs/final-delivery.md; supplied MLOps-lab.pdf slides33-34.
+
+Rehearsal/recorded-demo procedure
+Open the final local PDF and advance all16 pages using the PDF viewer's keyboard
+controls. Spend the planned900seconds including chart explanations; record actual
+elapsed time and speaker assignments after a human rehearsal. The guide does
+not assign teammates without their agreement. Use the recorded figures/artifact
+as the default demonstration; do not contact a target or load a model for slides.
+For a separately authorized no-model live example, use the scenario guide's
+in-process normal/delayed commands with fresh output paths and the locked local
+environment. Real deployment/recovery needs the delivery checklist and later GO.

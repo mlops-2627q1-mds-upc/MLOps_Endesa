@@ -82,14 +82,16 @@ demand-test accuracy or energy measurements.
 
 On test, the selected model's mean worst-5%-of-origins error share is 0.183,
 against 0.147 for the control. Its remaining errors are more concentrated in
-the worst origins. Interval coverage, a civil-calendar holiday breakdown and
-operational robustness are not established by these point-error results.
+the worst origins. These point-error results do not establish interval coverage,
+a civil-calendar holiday breakdown or operational robustness.
 
-On the [first 30 validation origins](forecast-quality.md#bounded-selected-model-observation),
-the selected model had lower MASE than lag-48 in all five states on the same
-7,200 released forecast steps. Empirical p10–p90 coverage ranged from 61.25% to
-74.93% across states, below the nominal 80% in each state. Full-block calibration
-remains unmeasured.
+The [historical validation replay subset](forecast-quality.md#bounded-selected-model-observation)
+records the first 30 origins per state (150 forecasts, 7,200 matched steps).
+The selected model had lower MASE than lag-48 in all five states on the same
+matched steps. Empirical p10-p90 coverage was 74.93% NSW, 71.25% VIC, 62.22% QLD,
+63.13% SA and 61.25% TAS, below the nominal 80% in each state. These dependent
+forecast observations describe a small subset. Full-block calibration remains
+unmeasured.
 
 ## Resources, inference and deployment
 
@@ -102,8 +104,13 @@ CodeCarbon/NVML figures are estimates, not wattmeter measurements.
 Install the locked `forecast` extra to load the checkpoint. Its DVC directory
 is approximately 176 MiB. [Replication instructions](replication.md) separate
 fast checks, data validation, optional synthetic inference and historical results.
-The checkpoint is selected for later serving; no deployed forecasting API or
-serving latency/energy claim is made for this first delivery.
+The merged [API](api.md) verifies the selected weights and training run at startup
+and reuses one predictor. A historical local HTTP smoke and
+[2 November VM benchmark](experiments/009-serving-benchmark.md) are recorded at
+their actual sources. The container, release and monitoring changes are merged
+on [`main`](final-delivery.md). Final-source native-amd64
+selected-model startup, private image publication and target rollout/recovery
+remain unexecuted. Serving energy is unmeasured, and no latency target is adopted.
 
 ## Limitations and licensing
 
