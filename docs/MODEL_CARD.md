@@ -85,6 +85,12 @@ against 0.147 for the control. Its remaining errors are more concentrated in
 the worst origins. Interval coverage, a civil-calendar holiday breakdown and
 operational robustness are not established by these point-error results.
 
+On the [first 30 validation origins](forecast-quality.md#bounded-selected-model-observation),
+the selected model had lower MASE than lag-48 in all five states on the same
+7,200 released forecast steps. Empirical p10–p90 coverage ranged from 61.25% to
+74.93% across states, below the nominal 80% in each state. Full-block calibration
+remains unmeasured.
+
 ## Resources, inference and deployment
 
 The selected training run measured about 678 seconds and 0.0276 kWh on an
@@ -107,8 +113,8 @@ serving latency/energy claim is made for this first delivery.
   dataset. That disclosure is not an independent audit of pretraining exposure.
 - Hardware changes can change sampled forecasts even with an identical seed.
   The observed validation seed spread is not a general uncertainty bound.
-- Twenty trajectories give coarse p10/p90 estimates; an 80% interval's actual
-  coverage remains to be measured before a coverage target is claimed.
+- Twenty trajectories give coarse p10/p90 estimates. The bounded replay showed
+  undercoverage in every state, and a coverage target remains open.
 - The base model is [Apache 2.0](https://huggingface.co/amazon/chronos-t5-small/tree/a971ba21945c4f1796b17a91fe69214b5f4ad472).
   The dataset is CC BY 4.0; retain both attributions when reusing artifacts.
 
