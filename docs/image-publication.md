@@ -198,6 +198,82 @@ Obtain the bundle from the trusted Actions run and independently check its actua
 conclusion, source SHA and attempt before using the manifest. JSON hashes detect
 later changes; they do not sign or authenticate the original producer.
 
+## Retain release evidence
+
+Issue [#102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102)
+proposes one private evidence repository,
+`mlops-2627q1-mds-upc/MLOps_Endesa-release-evidence`, with a GitHub Release per
+published version and source SHA. The project repository is public. Before
+the first publication, agree on the archive with the team, have an
+organization maintainer initialize the private repository, and check the
+team's read and upload access. Agree on the `main` freeze before dispatching
+validation.
+
+Both Actions workflows retain artifacts for 14 days. After checking both runs
+and verifying the publication manifest and validation directory below, archive
+the original validation and publication ZIPs, the manifest and the two run
+receipts. Set the version, source, run IDs and attempts, and publication
+artifact ID from the verified release. Run these commands on the operator's
+Linux checkout with `gh` authenticated as the operator. Inspect both Actions
+archives before uploading them. The archive is for evidence and contains no model
+weights, raw data or credentials.
+
+```sh
+set -eu
+source_repo=mlops-2627q1-mds-upc/MLOps_Endesa
+archive_repo=mlops-2627q1-mds-upc/MLOps_Endesa-release-evidence
+archive_tag="${release_version}-${source_sha}"
+archive_root="temporary/releases/${release_version}/${source_sha}"
+test "$(gh repo view "$archive_repo" --json visibility --jq .visibility)" = PRIVATE
+mkdir -p "$archive_root"
+archive_dir=$(mktemp -d "$archive_root/archive-XXXXXXXX")
+cp "$validation_dir/validation-artifact.zip" "$archive_dir/validation-artifact.zip"
+cp "$manifest" "$archive_dir/manifest.json"
+gh api "repos/$source_repo/actions/artifacts/$publication_artifact_id/zip" \
+  > "$archive_dir/publication-artifact.zip"
+gh run view "$validation_run_id" --attempt "$validation_attempt" --repo "$source_repo" \
+  --json headSha,attempt,status,conclusion,url > "$archive_dir/validation-run.json"
+gh run view "$publication_run_id" --attempt "$publication_attempt" --repo "$source_repo" \
+  --json headSha,attempt,status,conclusion,url > "$archive_dir/publication-run.json"
+(
+  cd "$archive_dir"
+  sha256sum validation-artifact.zip publication-artifact.zip manifest.json \
+    validation-run.json publication-run.json > SHA256SUMS
+)
+gh release create "$archive_tag" --repo "$archive_repo" --title "$archive_tag" \
+  --notes "Evidence for $source_repo at $source_sha" \
+  "$archive_dir/validation-artifact.zip" "$archive_dir/publication-artifact.zip" \
+  "$archive_dir/manifest.json" "$archive_dir/validation-run.json" \
+  "$archive_dir/publication-run.json" "$archive_dir/SHA256SUMS"
+```
+
+Save sanitized startup and deployment receipts with this release using
+`gh release upload` after those checks run.
+
+Before the Actions copies expire, a second teammate should use their own account
+to download the release to a fresh directory, check the hashes, then run the
+[manifest verification](#manifest-v1-and-read-only-verification) with the
+release's manifest and the retained validation directory. Record the archive URL
+and verification result
+in the release issue.
+
+```sh
+set -eu
+test "$(gh repo view "$archive_repo" --json visibility --jq .visibility)" = PRIVATE
+mkdir -p temporary
+retrieval_dir=$(mktemp -d "$(pwd)/temporary/release-archive-XXXXXXXX")
+gh release download "$archive_tag" --repo "$archive_repo" --dir "$retrieval_dir"
+(cd "$retrieval_dir" && sha256sum --check SHA256SUMS)
+unzip -q "$retrieval_dir/publication-artifact.zip" -d "$retrieval_dir/publication"
+manifest="$retrieval_dir/manifest.json"
+validation_dir="$retrieval_dir/publication/release-validation/$validation_run_id"
+cmp "$retrieval_dir/validation-artifact.zip" "$validation_dir/validation-artifact.zip"
+cmp "$manifest" "$retrieval_dir/publication/image-publication/manifest.json"
+```
+
+See the GitHub CLI manuals for [creating a release](https://cli.github.com/manual/gh_release_create)
+and [downloading release assets](https://cli.github.com/manual/gh_release_download).
+
 ## Independent pull and real-model startup
 
 Run this later in another authorized Linux amd64 environment with Docker and
@@ -210,13 +286,7 @@ identities and cannot supply this evidence.
    `completed`/`success`, the intended source and the selected attempt. Download
    `image-publication-RUN_ID-ATTEMPT` into an ignored release directory with
    `gh run download RUN_ID --name image-publication-RUN_ID-ATTEMPT --dir RELEASE_DIR`.
-   Both workflows retain artifacts for 14 days. Before either expires, save the
-   validation ZIP, publication bundle and run URLs under an ignored
-   `temporary/releases/<version>/` directory. Put the reviewed manifest and
-   sanitized operator receipts in the team's release evidence record and keep
-   the full bundles in team-controlled storage with the same reader restrictions.
-   Verify that a teammate can retrieve and check the bundle before the Actions
-   copy expires.
+   Put the verified evidence in the team's [release archive](#retain-release-evidence).
 2. Use a separate clean checkout at the manifest's exact `source.git_commit`.
    Install `uv sync --locked --dev`, set the paths below to the downloaded files,
    read the expected digest from the trusted manifest, then run `verify` above.
