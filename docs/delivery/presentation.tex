@@ -15,13 +15,12 @@
 \setbeamertemplate{frametitle}{\vspace{.38cm}\insertframetitle\par\vspace{.12cm}}
 \setbeamertemplate{footline}{\hspace{.8cm}\raisebox{.23cm}{\scriptsize MLOps Endesa | M4--M6 | DRAFT}\hfill\raisebox{.23cm}{\scriptsize\insertframenumber/16}\hspace{.8cm}}
 \newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
-\newcommand{\candidate}{f9b5896af998331494175733c557e8dc5dd12cc7}
 \newcommand{\chartheight}{4.4cm}
-\newcommand{\source}[2]{\par\vspace{.15cm}{\scriptsize Source: \href{\repo/blob/\candidate/#1}{#2}\par}}
+\newcommand{\source}[2]{\par\vspace{.15cm}{\scriptsize Source: \href{\repo/blob/\MainSource/#1}{#2}\par}}
 \newcommand{\bigfact}[1]{{\fontsize{36}{39}\selectfont\bfseries #1}}
 \input{data-values.tex}
 \title{From a selected model to a reviewable release}
-\author{Team MLOps Endesa}\date{Final presentation draft | 6 December 2026}
+\author{Team MLOps Endesa}\date{Final presentation draft | 7 December 2026}
 \begin{document}
 \begin{frame}[plain]
 {\large UPC MDS | MLOps | Milestones 4--6}\par\vspace{.65cm}
@@ -29,8 +28,8 @@
 \vspace{.4cm}
 Deployment, CI/CD and monitoring\par\vspace{.4cm}
 {\small Sindri Másson | Dídac Cayuela | Pablo Pérez\\Pau Adal | Antoni Lopera}\par\vspace{.35cm}
-{\small DRAFT | Integrated candidate \href{\repo/pull/100}{PR \#100}, open}\par
-{\small Human review and final release execution remain pending.}
+{\small DRAFT | \href{\repo/tree/\MainSource}{Reviewed implementation on \texttt{main}}}\par
+{\small The release and Virtech drill are pending.}
 \end{frame}
 
 \begin{frame}{One forecast contract connects every layer}
@@ -41,21 +40,20 @@ Past demand positions become next-day forecasts for five states.
 \end{column}
 \begin{column}{.38\textwidth}
 Selected model test MASE\par\vspace{.18cm}\bigfact{0.5571}\par
-{\small Historical comparison; test block consumed.}
+{\small Held-out historical comparison.}
 \end{column}
 \end{columns}
 \vspace{.5cm}
-Source scale and positional time remain explicit.\par
-No verified civil-clock mapping or operational-grid claim.
-\source{docs/MODEL_CARD.md}{Model and dataset cards; Experiment 004}
+We forecast on nominal half-hour positions. The civil-clock alignment is unresolved.
+\source{docs/MODEL_CARD.md}{Model card and Experiment 004}
 \end{frame}
 
 \begin{frame}{Inference, replay and service signals stay separate}
 \vspace{.4cm}
 \input{architecture.tex}
 \vspace{.3cm}
-{\small Implemented architecture in the candidate; final target execution is pending.}
-\source{docs/monitoring-scenarios.md}{API, replay, quality, drift and service contracts}
+{\small Replay writes delayed observations to a journal. Prometheus reads service metrics.}
+\source{docs/monitoring-scenarios.md}{Integrated monitoring scenario runbook}
 \end{frame}
 
 \begin{frame}{A healthy process is only one check}
@@ -72,7 +70,7 @@ The service has no model fallback or training endpoint.
 \source{docs/api.md}{Merged API PR \#86; historical model smoke is separate}
 \end{frame}
 
-\begin{frame}{The image carries code; the mount carries weights}
+\begin{frame}{The image runs with a read-only model mount}
 \begin{columns}[T]
 \begin{column}{.48\textwidth}
 {\large\bfseries Immutable runtime}\par\vspace{.2cm}
@@ -92,7 +90,7 @@ Mismatch fails startup
 \vspace{.5cm}
 Native-amd64 CI uses a synthetic factory.\par
 Independent selected-model image startup remains pending.
-\source{docs/container.md}{Pending PR \#88; fixture-only container workflow}
+\source{docs/container.md}{Container contract and fixture workflow}
 \end{frame}
 
 \begin{frame}{Release evidence must match the exact source}
@@ -108,9 +106,9 @@ Independent selected-model image startup remains pending.
 \end{tikzpicture}
 \par
 \vspace{.5cm}
-A changed commit requires matching validation.\par
-First publication is explicit and default-off; 404 is UNOBSERVED.
-\source{docs/image-publication.md}{PRs \#87/\#98; no publication executed}
+We validate the exact commit before publishing from it.\par
+The first push requires an explicit bootstrap request.
+\source{docs/image-publication.md}{Private publication runbook}
 \end{frame}
 
 \begin{frame}{Recovery preserves the accepted baseline}
@@ -125,55 +123,55 @@ First publication is explicit and default-off; 404 is UNOBSERVED.
 \vspace{.2cm}
 {\small The API is unavailable while we stop the baseline and start the candidate.\par
 The final target rollback drill is pending.}
-\source{docs/deployment-release.md}{PR \#99; recorded status alone is not target health}
+\source{docs/deployment-release.md}{Deployment and recovery runbook}
 \end{frame}
 
-\begin{frame}{Green CI establishes a bounded source result}
+\begin{frame}{The merged implementation passed CI}
 \begin{columns}[T]
 \begin{column}{.42\textwidth}
-\bigfact{1,037}\par
+\bigfact{\MainCIPassed{}}\par
 Tests passed\par\vspace{.25cm}
-109 skipped | 82\% coverage
+\MainCISkipped{} skipped | \MainCICoverage{}\% coverage
 \end{column}
 \begin{column}{.52\textwidth}
 Required lint/test\par
 Workflow semantics\par
 Native-amd64 container fixture\par
 Service/promtool checks\par
-Separate actual synthetic Alibi
+Synthetic Alibi scenario
 \end{column}
 \end{columns}
 \vspace{.5cm}
-{\small All seven applicable checks passed for the November candidate.\par
-GitHub's generated merge checkout is a separate recorded identity.\par
-This result does not establish publication, peer approval or deployment.}
-\source{docs/release-validation.md}{\#100 Actions records, linked in the final source ledger}
+{\small These checks used synthetic or fixture inputs. The release validation uses the selected checkpoint.}\par
+\vspace{.15cm}
+{\scriptsize \href{\repo/actions/runs/\MainCIRun}{GitHub Actions run on the merged commit}}
 \end{frame}
 
-\begin{frame}{More concurrency increased delay, not throughput}
+\begin{frame}{Warm p95 rose at concurrency two}
 \begin{columns}[c]
 \begin{column}{.66\textwidth}
 \input{latency-chart.tex}
 \end{column}
 \begin{column}{.29\textwidth}
 \bigfact{94}\par
-Forecasts, zero HTTP errors\par\vspace{.2cm}
+47 + 47 forecasts across two runs\par
+Zero HTTP errors\par\vspace{.2cm}
 {\small About 0.22 requests/s.\par
 20 warm requests per phase; one VM/input.}
 \end{column}
 \end{columns}
-{\small Historical 2 November experiment. No adopted latency SLO; final image pending.}
-\source{docs/experiments/009-serving-benchmark.md}{Recorded discovery and confirmation; PR \#93}
+{\small Historical 2 November benchmark. The published image needs its own startup check.}
+\source{docs/experiments/009-serving-benchmark.md}{Discovery and confirmation runs}
 \end{frame}
 
 \begin{frame}{An isolated outage fired and cleared a real alert}
 \input{outage-chart.tex}
 \OutageDelay{} seconds from fault onset to firing.\par
-{\small The fresh fixture fired after \ReproductionDelay{} s and recovered HTTP 200.\par
-Prometheus evaluates alerts locally. Notification routing remains unconfigured.}
+{\small The local synthetic rerun fired after \ReproductionDelay{} s and recovered HTTP 200.\par
+Prometheus evaluates alerts locally. The slow-request test had no latency alert.}
 \par\vspace{.15cm}
-{\scriptsize \href{\repo/blob/\candidate/monitoring/scenarios/local-evidence-2026-11-12.json}{November run}
-and \href{\repo/pull/100}{December reproduction}.}
+{\scriptsize \href{\repo/blob/\MainSource/monitoring/scenarios/local-evidence-2026-11-12.json}{November run}
+and \href{\repo/blob/\MainSource/monitoring/scenarios/docker-outage-reproduction-2026-12-06.json}{December reproduction}.}
 \end{frame}
 
 \begin{frame}{Delayed truth must remain visibly pending}
@@ -207,7 +205,7 @@ Validation origins / state\par\vspace{.25cm}
 Lower MASE than lag-48 in all five states.}
 \end{column}
 \end{columns}
-\source{monitoring/quality/validation-subset.json}{Historical selected-model subset; pending PR \#92}
+\source{monitoring/quality/validation-subset.json}{Historical selected-checkpoint validation subset}
 \end{frame}
 
 \begin{frame}{Fresh KS detects the declared synthetic shift}
@@ -220,9 +218,8 @@ Lower MASE than lag-48 in all five states.}
 \vspace{.3cm}
 {\large Each comparison needs 2,688 positional steps: 56 nominal days.}\par
 \vspace{.2cm}
-{\small Compressed execution time is not live detection latency.\par
-The next statistical result is not notification delivery or an operational reset.}
-\source{docs/monitoring-scenarios.md}{Actual fresh Alibi 0.13.0; separate from historical playback}
+{\small The synthetic clock advances between scheduled windows. The waiting time in use is set by the incoming observations.}
+\source{docs/monitoring-scenarios.md}{Synthetic Alibi 0.13.0 scenario}
 \end{frame}
 
 \begin{frame}{Retained limitations change what we can claim}
@@ -230,15 +227,14 @@ The next statistical result is not notification delivery or an operational reset
 \textbf{\UnadjustedAlarms{} / \DriftWindows{}} & Historical drift control alarms.
 Annual phase adjustment raised this to \textbf{\SeasonalAlarms{} / \DriftWindows{}}.\\[.25cm]
 \textbf{56--112 days} & Historical first shift detections, with missed windows.\\[.3cm]
-\textbf{Exit 137} & Historical stops had no recorded OOM; graceful stop unproven.\\[.3cm]
+\textbf{Exit 137} & Both benchmark stops returned 137. The target drill checks graceful shutdown.\\[.3cm]
 \textbf{Two failed runs} & Local scenario failures retained before corrected reruns.\\
 \end{tabularx}
 \vspace{.3cm}
-Numerical operating policies need human decisions.\par
-No automatic retraining or further tuning on the consumed test block.\par
+Drift and low coverage prompt manual investigation.\par
 \vspace{.15cm}
-{\scriptsize \href{\repo/blob/\candidate/docs/drift.md}{Original drift experiments}
-and \href{\repo/pull/91}{PR \#91 seasonal comparison}.}
+{\scriptsize \href{\repo/blob/\MainSource/docs/drift.md}{Original drift experiments}
+and \href{\repo/blob/\MainSource/monitoring/drift/seasonal-control-2026-12-05.json}{Seasonal comparison}.}
 \end{frame}
 
 \begin{frame}{How we used AI}
@@ -251,13 +247,13 @@ The notebook records how we responded to suggestions and assessed them.
 
 \begin{frame}{What we still need for delivery}
 \begin{enumerate}
-\item Complete peer review and freeze the release commit.
+\item Agree on the evidence archive and freeze the release commit.
 \item Validate the selected model and publish the private image.
 \item Check that another operator can start it from the published image.
 \item Run deployment, rollback and monitoring on Virtech.
 \end{enumerate}
 \vspace{.3cm}
-{\small Confirm instructor access, finish the EDN annex and team assessment,
+{\small Confirm the hand-in source and access, finish the team assessment,
 and rehearse the presentation.\par
 The course schedule lists the report on 14 December and the talk on 15 December.}
 \end{frame}

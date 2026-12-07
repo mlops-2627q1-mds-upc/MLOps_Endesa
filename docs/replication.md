@@ -1,15 +1,9 @@
 # Replication and release evidence
 
-The [final delivery checklist](final-delivery.md) pins the integrated
-implementation candidate and distinguishes pending PRs from merged `main`.
-The [editable report/presentation sources](delivery/README.md) remain DRAFT while
-human review and runtime gates are open. Use the fast route below for source
-checks; the later release route is a separately authorized execution.
-
-Use the exact candidate or reviewed commit linked from the report cover. `main` and task
-branches can move; record `git rev-parse HEAD` before running anything. The
-submission tag is created only after review, merge and explicit authorization. The report and slides
-must identify the same version.
+The [final delivery checklist](final-delivery.md) pins the reviewed source on
+`main`. Start with the fast route below, then follow the separate release procedure
+when the commit is frozen. The [report and slides](delivery/README.md) identify
+the same source. Record `git rev-parse HEAD` before reproducing a check.
 
 The [17 October verification record](evidence/submission-replication-2026-10-17.json)
 identifies the exact executed commits, successful repeated DVC reproduction,
@@ -127,13 +121,13 @@ API, or write to the shared experiment store.
 The [scenario guide](monitoring-scenarios.md#local-execution) provides bounded
 in-process controls that load no checkpoint. Use a fresh output directory for
 each run. Fresh Alibi uses the separate locked drift environment; Docker scenarios
-require an inspected compatible cached image and unique owned target identity.
+use a fixture image built from the pinned source and a unique owned target.
 Recorded compact local results are in
 [`monitoring/scenarios/local-evidence-2026-11-12.json`](../monitoring/scenarios/local-evidence-2026-11-12.json).
 The selected-model, registry and target checks are separate:
 
-1. Obtain human peer review and merge the applicable dependency PRs, then pin the
-   exact clean integrated source. A changed commit needs matching release evidence.
+1. Freeze a reviewed `main` commit and record its full SHA. A change to that commit
+   requires matching release evidence.
 2. With separate execution authorization, run
    [bounded release validation](release-validation.md#manual-github-workflow)
    on that source and retain the authenticated run ID, attempt, artifact ID/digest

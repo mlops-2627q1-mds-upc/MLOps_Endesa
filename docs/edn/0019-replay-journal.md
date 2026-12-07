@@ -4,7 +4,7 @@
 - **Milestone:** M6
 - **Activity / Topic:** Replay and delayed observations (#81)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Recorded; peer review pending.
+- **Status:** Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 

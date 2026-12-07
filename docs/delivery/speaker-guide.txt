@@ -8,7 +8,7 @@ the separate reviewed prerequisites and concrete execution authorization.
 Open with the delivery question: can another person identify, start and diagnose
 the exact selected model? The first model comparison is recorded; this talk
 explains the implemented delivery chain and the remaining observations.
-[Sources] docs/final-delivery.md; PR #100 at f9b5896af998331494175733c557e8dc5dd12cc7.
+[Sources] docs/final-delivery.md; reviewed implementation on main at 1f10222.
 
 2. One forecast contract connects every layer - 45 seconds
 Keep M1-M3 context concise. Explain 512 historical values, 48 future positions,
@@ -32,12 +32,12 @@ and rejected input. Actual weight/run identity and sampling settings accompany
 the forecast. Explain prediction 503 separately from invalid model output 500.
 [Sources] docs/api.md; tests/test_api.py; merged PR #86.
 
-5. The image carries code; the mount carries weights - 50 seconds
+5. The image runs with a read-only model mount - 50 seconds
 Explain why weights/credentials do not enter the image or context. The read-only
 model slot is independently hash-verified. One worker avoids duplicate model loads;
 two numerical threads define the compute setting. Container CI's synthetic
 factory is a mounted test harness, with no production environment switch.
-[Sources] Dockerfile; .dockerignore; docs/container.md; pending PR #88.
+[Sources] Dockerfile; .dockerignore; docs/container.md; merged PR #88.
 
 6. Release evidence must match the exact source - 75 seconds
 Follow the sequence. Validation retrieves and verifies identities and runs existing
@@ -55,19 +55,18 @@ Both containers use the same port, so requests are interrupted during the swap.
 Recovery must restore an actual forecast. A recovered candidate failure stays
 failed. In the VM drill we still need to measure the interruption and confirm
 the baseline stops cleanly.
-[Sources] docs/deployment-release.md; src/deployment/rollout.py; pending PR #99.
+[Sources] docs/deployment-release.md; src/deployment/rollout.py; merged PR #99.
 
-8. Green CI establishes a bounded source result - 45 seconds
-Give the exact-head scope: 1,037 passed, 109 skipped, 82 percent rounded coverage
-for PR100, with its generated merge checkout recorded. The separate Alibi job
-actually runs KS on synthetic inputs. A skipped artifact/model test is not a pass.
-No source/fixture check establishes peer approval, publication or target operation.
-[Sources] Actions runs 43240322449, 43240322406, 43240322410, 43240322457,
-43240322420 and 43240322493, all PR head f9b5896; docs/final-delivery.md.
+8. The merged implementation passed CI - 45 seconds
+Report 1,044 passed, 109 skipped and 82 percent rounded coverage from main.
+The separate Alibi job runs KS on synthetic inputs. Release validation runs
+the checks that need the selected checkpoint.
+[Sources] Actions run 47864901526 on main at 1f10222; docs/final-delivery.md.
 
-9. More concurrency increased delay, not throughput - 70 seconds
+9. Warm p95 rose at concurrency two - 70 seconds
 Read discovery and confirmation as distinct historical small experiments. Each
-warm phase has 20 requests. At c2, p95 nearly doubles and throughput stays near
+warm phase has 20 requests. Across the two runs we made 47 + 47 forecasts.
+At c2, p95 nearly doubles and throughput stays near
 0.22 requests/s. The one-CPU target and retained synthetic TAS history limit the
 interpretation. It is not an SLO or a final-release capacity qualification.
 [Sources] docs/evidence/serving-benchmark-2026-11-02.json;
@@ -78,7 +77,8 @@ Point to fault onset, actual firing, clearing and restored HTTP. The one-minute
 hold did not change; isolated scrapes/evaluations were two seconds. Detection was
 63.07 seconds after fault onset. This used a synthetic API in owned containers
 under local amd64 emulation. Prometheus evaluates the alerts for inspection.
-Notification routing remains unconfigured.
+Notification routing remains unconfigured. The slow-request scenario shows up in
+the latency histogram, with no latency alert configured.
 The December attempt used a freshly built fixture image. The outage alert fired
 63.62 seconds after onset, cleared after restart and the forecast returned 200.
 Mention the retained stale-port recovery failure and verified binding-refresh fix.
@@ -103,8 +103,8 @@ Chart values are generated from the versioned JSON.
 13. Fresh KS detects the declared synthetic shift - 65 seconds
 Walk control, fixed level shift and restored distribution. All five states behaved
 as declared in this synthetic run. Explain eight weekly cycles per comparison:
-2,688 half-hours / 56 nominal days. Three seconds of compressed execution is not
-live detection latency. The next KS result is not operational alert delivery.
+2,688 half-hours / 56 nominal days. The synthetic clock advances through the
+scheduled windows. Real observations arrive over the full comparison period.
 [Sources] docs/monitoring-scenarios.md; monitoring/drift/config.json;
 monitoring/scenarios/local-evidence-2026-11-12.json, alibi-shift-02.
 
@@ -125,8 +125,8 @@ Use the decision notebook to give one example of a suggestion and our response.
 [Sources] decision notebook and the AI assistance section of the report.
 
 16. What we still need for delivery - 25 seconds
-Complete peer review, freeze the commit, validate it and publish the private
-image. Explain that another operator should be able to start it before the
+Agree on the evidence archive, freeze the commit, validate it and publish the
+private image. Explain that another operator should be able to start it before the
 Virtech drill. Confirm instructor access and check the dates in Atenea.
 [Sources] docs/final-delivery.md; supplied MLOps-lab.pdf slides33-34.
 

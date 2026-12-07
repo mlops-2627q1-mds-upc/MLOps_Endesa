@@ -11,11 +11,14 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from urllib.parse import urljoin
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "docs" / "delivery"
-CANDIDATE = "f9b5896af998331494175733c557e8dc5dd12cc7"
+REPO_URL = "https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa"
+MAIN_SOURCE = "1f10222105a88f40be98ffe0f0c097376fa86c66"
+MAIN_CI_RUN = "47864901526"
 EVIDENCE = (
     "monitoring/quality/validation-subset.json",
     "docs/evidence/serving-benchmark-2026-11-02.json",
@@ -32,6 +35,7 @@ DOCUMENTS = (
     "docs/DATASET_CARD.md",
     "docs/MODEL_CARD.md",
     "docs/rubric-evidence.md",
+    "docs/edn/README.md",
     "docs/api.md",
     "docs/container.md",
     "docs/release-validation.md",
@@ -93,6 +97,11 @@ def write_chart_data(output: Path) -> None:
     if reproduction["status"] != "passed" or reproduction["recovered_http_status"] != 200:
         raise ValueError("Outage reproduction requires a verified recovery")
     values = {
+        "MainSource": MAIN_SOURCE,
+        "MainCIRun": MAIN_CI_RUN,
+        "MainCIPassed": "1,044",
+        "MainCISkipped": 109,
+        "MainCICoverage": 82,
         "OutageStart": f"{start:.2f}",
         "OutageFire": f"{firing:.2f}",
         "OutageClear": f"{clearing:.2f}",
@@ -108,15 +117,77 @@ def write_chart_data(output: Path) -> None:
     )
 
 
-def package_sources(output: Path) -> Path:
-    """Package only editable documents and compact versioned figure inputs."""
-    paths = sorted(
-        set(SOURCE.glob("*.tex"))
-        | set(SOURCE.glob("*.py"))
-        | set(SOURCE.glob("*.txt"))
-        | set(SOURCE.glob("*.md"))
-        | {ROOT / name for name in (*EVIDENCE, *DOCUMENTS)}
-    )
+TEX_ESCAPES = str.maketrans(
+    {
+        "\\": r"\textbackslash{}",
+        "&": r"\&",
+        "%": r"\%",
+        "$": r"\$",
+        "#": r"\#",
+        "_": r"\_",
+        "{": r"\{",
+        "}": r"\}",
+        "~": r"\textasciitilde{}",
+        "^": r"\textasciicircum{}",
+        "⁻": r"\textsuperscript{-}",
+        "⁴": r"\textsuperscript{4}",
+    }
+)
+EDN_INLINE = re.compile(
+    r"`(?P<code>[^`]+)`|\*\*(?P<bold>[^*]+)\*\*|\*(?P<italic>[^*]+)\*"
+    r"|\[(?P<label>[^\]]+)\]\((?P<target>[^\s)]+)\)"
+)
+
+
+def edn_inline(line: str, source_url: str) -> str:
+    """Render the links and emphasis used in the decision notebook template."""
+    line = " ".join(line.split())
+    fragments = []
+    end = 0
+    for match in EDN_INLINE.finditer(line):
+        fragments.append(line[end : match.start()].translate(TEX_ESCAPES))
+        if code := match["code"]:
+            fragments.append(rf"\nolinkurl{{{code}}}")
+        elif bold := match["bold"]:
+            fragments.append(rf"\textbf{{{bold.translate(TEX_ESCAPES)}}}")
+        elif italic := match["italic"]:
+            fragments.append(rf"\emph{{{italic.translate(TEX_ESCAPES)}}}")
+        else:
+            url = urljoin(source_url, match["target"])
+            label = match["label"].translate(TEX_ESCAPES)
+            fragments.append(rf"\href{{{url}}}{{{label}}}")
+        end = match.end()
+    fragments.append(line[end:].translate(TEX_ESCAPES))
+    return "".join(fragments)
+
+
+def write_edn_annex(output: Path, entries: list[Path]) -> None:
+    """Typeset the numbered Markdown entries without maintaining a second copy."""
+    lines = []
+    for path in entries:
+        source_url = f"{REPO_URL}/blob/{MAIN_SOURCE}/{path.relative_to(ROOT).as_posix()}"
+        source = path.read_text(encoding="utf-8").strip()
+        for block in re.split(r"\n[ \t]*\n+", source):
+            if block.startswith(("- ", "* ")):
+                items = re.split(r"\n[-*] ", block[2:])
+                lines.append(r"\begin{itemize}")
+                for item in items:
+                    lines.append(r"\item " + edn_inline(item, source_url))
+                lines.append(r"\end{itemize}")
+            elif block.startswith("## "):
+                lines.append(r"\needspace{3\baselineskip}")
+                lines.append(r"\paragraph*{" + edn_inline(block[3:], source_url) + "}")
+            elif block.startswith("# "):
+                lines.append(r"\needspace{7\baselineskip}")
+                lines.append(r"\subsection*{" + edn_inline(block[2:], source_url) + "}")
+            else:
+                lines.append(edn_inline(block, source_url))
+            lines.append("")
+    (output / "edn-annex.tex").write_text("\n".join(lines), encoding="utf-8")
+
+
+def package_sources(output: Path, paths: list[Path]) -> Path:
+    """Package editable documents, notebook entries and versioned figure inputs."""
     target = output / "endesa-delivery-sources-DRAFT.zip"
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in paths:
@@ -136,8 +207,14 @@ def build(output: Path) -> dict:
     for tool in ("pdflatex", "pdfinfo", "pdftotext", "qpdf"):
         if shutil.which(tool) is None:
             raise RuntimeError(f"Required installed tool is unavailable: {tool}")
+    entries = sorted((ROOT / "docs" / "edn").glob("[0-9][0-9][0-9][0-9]-*.md"))
+    if len(entries) < 23 or [int(path.name[:4]) for path in entries] != list(
+        range(1, len(entries) + 1)
+    ):
+        raise ValueError("The report requires consecutive EDN entries, starting with 001–023")
     output.mkdir(parents=True, exist_ok=True)
     write_chart_data(output)
+    write_edn_annex(output, entries)
     env = os.environ.copy()
     env["TEXINPUTS"] = str(SOURCE) + os.pathsep + str(output) + os.pathsep
     env["SOURCE_DATE_EPOCH"] = "1794484800"
@@ -167,7 +244,10 @@ def build(output: Path) -> dict:
                 )
         pdf = output / (stem + ".pdf")
         final_log = (output / f"{stem}-pass-2.txt").read_text()
-        if any(marker in final_log for marker in ("Overfull", "undefined references")):
+        if any(
+            marker in final_log
+            for marker in ("Overfull", "undefined references", "undefined citations")
+        ):
             raise ValueError(f"Unresolved layout/reference diagnostic: {pdf.name}")
         structure = command(["qpdf", "--check", str(pdf)])
         info = command(["pdfinfo", str(pdf)])
@@ -204,25 +284,29 @@ def build(output: Path) -> dict:
                 "pdfinfo": info,
             }
         )
-    archive = package_sources(output)
     source_commit = None
     dirty = None
     if (ROOT / ".git").exists():
         source_commit = command(["git", "rev-parse", "HEAD"])
         dirty = command(["git", "status", "--porcelain"]).splitlines()
-    source_paths = [
-        *SOURCE.glob("*.tex"),
-        *SOURCE.glob("*.py"),
-        *SOURCE.glob("*.txt"),
-        *SOURCE.glob("*.md"),
-        *(ROOT / name for name in (*EVIDENCE, *DOCUMENTS)),
-    ]
+    source_paths = sorted(
+        {
+            *SOURCE.glob("*.tex"),
+            *SOURCE.glob("*.py"),
+            *SOURCE.glob("*.txt"),
+            *SOURCE.glob("*.md"),
+            *entries,
+            *(ROOT / name for name in (*EVIDENCE, *DOCUMENTS)),
+        }
+    )
+    archive = package_sources(output, source_paths)
     manifest = {
         "status": "DRAFT",
-        "implementation_candidate": CANDIDATE,
+        "implementation_source": MAIN_SOURCE,
+        "implementation_ci_run": MAIN_CI_RUN,
         "document_source_commit": source_commit,
         "document_source_dirty": dirty,
-        "inputs_sha256": {str(p.relative_to(ROOT)): digest(p) for p in sorted(source_paths)},
+        "inputs_sha256": {str(p.relative_to(ROOT)): digest(p) for p in source_paths},
         "pdfs": checked,
         "source_archive": {"file": archive.name, "sha256": digest(archive)},
         "limits": [

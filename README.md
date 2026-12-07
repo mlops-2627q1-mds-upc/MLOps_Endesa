@@ -4,14 +4,11 @@ MLOps course project comparing seasonal baselines, pretrained Chronos-T5-small
 and a fine-tuned checkpoint on five Australian electricity-demand series.
 Each forecast uses the previous 512 values to predict the next 48 positions.
 
-The reviewed first delivery and local FastAPI implementation are merged on
-`main`. This candidate branch integrates the pending container, release,
-deployment and monitoring implementations, including the
-[local monitoring scenarios](docs/monitoring-scenarios.md). Their source checks,
-historical model experiments and local synthetic runtime results have different
-scopes. Human peer review, exact-source release validation in Actions, private
-image publication, independent selected-model startup and final target rollout
-remain pending. See the [delivery status and checklist](docs/final-delivery.md).
+The reviewed API, container, release and monitoring implementations are on
+`main`. We tested the [monitoring scenarios](docs/monitoring-scenarios.md) locally
+with synthetic inputs and measured serving separately on the course VM. Release
+validation, private image publication, independent startup and the Virtech
+rollback drill remain open. See the [delivery checklist](docs/final-delivery.md).
 
 ## Dataset and model
 
@@ -37,7 +34,7 @@ Use a task branch and a reviewed PR for changes to `main`.
 - [Development setup](docs/setup.md): environment installation, directory layout, and adaptations from the CCDS template.
 - [Replication](docs/replication.md): fast setup, artifact identities, historical reproduction and release gates.
 - [Final delivery drafts](docs/delivery/README.md): editable report, PDF presentation, speaker guide and local build instructions.
-- [Final execution checklist](docs/final-delivery.md): candidate source, dependency PRs, reviewer access and remaining acceptance evidence.
+- [Final execution checklist](docs/final-delivery.md): reviewed source, verification and the remaining release steps.
 - [API](docs/api.md), [container](docs/container.md) and [release validation](docs/release-validation.md): separate interface, fixture and selected-model checks.
 - [Private image publication](docs/image-publication.md) and [deployment/recovery](docs/deployment-release.md): reviewed prerequisites and later execution procedures.
 - [Service monitoring](docs/monitoring-service.md), [chronological replay](docs/replay.md), [drift](docs/drift.md) and [forecast quality](docs/forecast-quality.md): signals, sample sufficiency and response procedures.

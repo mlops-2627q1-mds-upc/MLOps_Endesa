@@ -2,8 +2,8 @@
 
 This register links all six milestones to implementation and verification
 evidence, with remaining work recorded for each practice. The
-[12 November candidate ledger](final-delivery.md) separates merged `main`,
-pending integrated PRs, historical model/VM observations and fresh local scenarios.
+[delivery ledger](final-delivery.md) records the merged implementation and the
+scope of the historical model, VM and local scenario observations.
 The points below are course rubric weights, not awarded marks.
 
 | Milestone / practice | Points | Evidence and verification | Remaining work |
@@ -19,31 +19,18 @@ The points below are course rubric weights, not awarded marks.
 
 | Milestone / practice | Points | Evidence and verification | Remaining work |
 | --- | ---: | --- | --- |
-| M4: ML system design | 15 | Merged inference and API. [Virtech design](virtech-deployment.md) and [release transactions](deployment-release.md) are under review. The [VM benchmark](experiments/009-serving-benchmark.md) records 94 HTTP outcomes. [EDN-014](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0014-serving-architecture.md), [EDN-022](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0022-virtech-deployment.md), [EDN-023](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0023-serving-benchmark.md). | Verify the final release on Virtech, including clean stop and recovery. The benchmark stops returned exit 137 with no OOM recorded. |
-| M4: APIs for ML | 10 | [API contract](api.md), strict input and output tests, fail-fast model loading and a historical selected-model HTTP test. [EDN-013](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0013-checkpoint-loading.md), [EDN-015](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0015-api-model-lifecycle.md). | Confirm the released image with an independent client. Authentication policy remains open. |
-| M5: Container and orchestration | 5 | [Digest-pinned CPU container](container.md) with a read-only model mount. Native amd64 CI checks startup with a synthetic predictor and missing-weight refusal. [EDN-016](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0016-serving-container.md). | Publish an immutable digest and verify an independent startup with the selected model. |
-| M5: CI/CD for ML | 10 | [Release validation](release-validation.md) ran in Actions with the selected model. [Private publication](image-publication.md) and [rollout/recovery](deployment-release.md) are in review. [EDN-017](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0017-release-validation.md). | Freeze the reviewed source, validate and publish that commit, then repeat deployment and rollback on Virtech. |
-| M6: Resource monitoring | 5 | [Service monitoring](monitoring-service.md) has local Compose, Prometheus and browser checks. The [synthetic Docker outage test](monitoring-scenarios.md) fired and cleared an alert and recovered HTTP 200 on the fresh build. The slow-request test showed latency in the histogram. [EDN-018](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0018-service-monitoring.md). | Check scrapes and dashboards on Virtech. Notification routing and latency alerts are unconfigured. |
-| M6: Model performance monitoring | 5 | [Replay](replay.md), [Alibi drift](drift.md) and [forecast quality](forecast-quality.md) checks use synthetic scenarios for the control, shift and recovery. Historical coverage was 61.25-74.93% on 30 origins per state. The historical drift control flagged 8 of 30 state-windows and 11 after annual phase adjustment. [EDN-019](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0019-replay-journal.md), [EDN-020](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0020-demand-drift.md), [EDN-021](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1591abf9a51a00c9f1d1f999ec003ddd7b876441/docs/edn/0021-forecast-quality.md). | Assess drift usefulness and full validation calibration. Verify replay and monitoring on the released stack. |
+| M4: ML system design | 15 | Merged inference and API. [Virtech helpers](virtech-deployment.md) and [release transactions](deployment-release.md) are merged. The [VM benchmark](experiments/009-serving-benchmark.md) records 94 HTTP outcomes. [EDN-014](edn/0014-serving-architecture.md), [EDN-022](edn/0022-virtech-deployment.md), [EDN-023](edn/0023-serving-benchmark.md). | Verify the final release on Virtech, including clean stop and recovery. The benchmark stops returned exit 137 with no OOM recorded. |
+| M4: APIs for ML | 10 | [API contract](api.md), strict input and output tests, fail-fast model loading and a historical selected-model HTTP test. [EDN-013](edn/0013-checkpoint-loading.md), [EDN-015](edn/0015-api-model-lifecycle.md). | Confirm the released image with an independent client. Authentication policy remains open. |
+| M5: Container and orchestration | 5 | [Digest-pinned CPU container](container.md) with a read-only model mount. Native amd64 CI checks startup with a synthetic predictor and missing-weight refusal. [EDN-016](edn/0016-serving-container.md). | Publish an immutable digest and verify an independent startup with the selected model. |
+| M5: CI/CD for ML | 10 | [Release validation](release-validation.md) ran in Actions with the selected model. [Private publication](image-publication.md) and [rollout/recovery](deployment-release.md) are merged. [EDN-017](edn/0017-release-validation.md). | Freeze the reviewed source, validate and publish that commit, then repeat deployment and rollback on Virtech. |
+| M6: Resource monitoring | 5 | [Service monitoring](monitoring-service.md) has local Compose, Prometheus and browser checks. The [synthetic Docker outage test](monitoring-scenarios.md) fired and cleared an alert and recovered HTTP 200 on the fresh build. The slow-request test showed latency in the histogram. [EDN-018](edn/0018-service-monitoring.md). | Check scrapes and dashboards on Virtech. Notification routing and latency alerts are unconfigured. |
+| M6: Model performance monitoring | 5 | [Replay](replay.md), [Alibi drift](drift.md) and [forecast quality](forecast-quality.md) checks use synthetic scenarios for the control, shift and recovery. Historical coverage was 61.25-74.93% on 30 origins per state. The historical drift control flagged 8 of 30 state-windows and 11 after annual phase adjustment. [EDN-019](edn/0019-replay-journal.md), [EDN-020](edn/0020-demand-drift.md), [EDN-021](edn/0021-forecast-quality.md). | Assess drift usefulness and full validation calibration. Verify replay and monitoring on the released stack. |
 | **All practices total** | **100** | Rubric weights from the supplied lab slides; no awarded marks or milestone completion is inferred. | [Final delivery gates](final-delivery.md#remaining-delivery-checklist). |
 
 The report and presentation sources are [editable drafts](delivery/README.md).
-EDN-001 through EDN-012 are merged. The linked M4-M6 entries are under review.
-The team still needs to confirm the final EDN annex and contribution assessment.
+EDN-001 through EDN-023 are merged and included in the draft report annex.
+The publication and rollback entries are tracked in [#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104).
 
 Sources: supplied course lab slides, pages 18, 21-26 and 34-41. See the current
 [Project](https://github.com/orgs/mlops-2627q1-mds-upc/projects/3) for operational
 progress; its status fields are updated manually after checks and review.
-
-## Engineering decisions for M4-M6
-
-* System design and APIs. [Checkpoint loading](edn/0013-checkpoint-loading.md),
-  [component boundaries](edn/0014-serving-architecture.md),
-  [API lifecycle](edn/0015-api-model-lifecycle.md),
-  [Virtech deployment](edn/0022-virtech-deployment.md) and
-  [serving benchmark](edn/0023-serving-benchmark.md).
-* Packaging and CI/CD. [Serving container](edn/0016-serving-container.md) and
-  [release validation](edn/0017-release-validation.md).
-* Monitoring. [Service metrics](edn/0018-service-monitoring.md),
-  [replay journal](edn/0019-replay-journal.md), [demand drift](edn/0020-demand-drift.md)
-  and [forecast quality](edn/0021-forecast-quality.md).

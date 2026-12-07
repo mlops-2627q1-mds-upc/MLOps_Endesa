@@ -107,8 +107,8 @@ fast checks, data validation, optional synthetic inference and historical result
 The merged [API](api.md) verifies the selected weights and training run at startup
 and reuses one predictor. A historical local HTTP smoke and
 [2 November VM benchmark](experiments/009-serving-benchmark.md) are recorded at
-their actual sources. The pending container/release/monitoring PRs are integrated
-in the [delivery candidate](final-delivery.md). Final-source native-amd64
+their actual sources. The container, release and monitoring changes are merged
+on [`main`](final-delivery.md). Final-source native-amd64
 selected-model startup, private image publication and target rollout/recovery
 remain unexecuted. Serving energy is unmeasured, and no latency target is adopted.
 

@@ -108,7 +108,7 @@ configurations on validation, and keep final test targets out of model selection
 
 ## Considerations for using the data
 
-The pending [replay](replay.md) and [drift](drift.md) implementations retain these
+The merged [replay](replay.md) and [drift](drift.md) implementations retain these
 positional semantics. Truth is available only after the declared release clock;
 quality uses released journal observations and training-only MASE scales. The
 [fresh local scenario](monitoring-scenarios.md) uses synthetic demand, while the

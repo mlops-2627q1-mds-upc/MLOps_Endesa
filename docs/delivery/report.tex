@@ -6,10 +6,11 @@
 \usepackage{tikz,pgfplots}
 \usetikzlibrary{arrows.meta,positioning,fit}
 \pgfplotsset{compat=1.18}
-\usepackage{enumitem}
+\usepackage{enumitem,needspace}
 \usepackage{xcolor}
 \definecolor{ink}{HTML}{202722}
 \definecolor{accent}{HTML}{426B52}
+\usepackage{xurl}
 \usepackage[colorlinks=true,allcolors=accent,breaklinks=true]{hyperref}
 \usepackage[user,abspage]{zref}
 \usepackage{fancyhdr}
@@ -23,11 +24,9 @@
 \setlist{nosep,leftmargin=1.4em}
 \setcounter{tocdepth}{2}
 \newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
-\newcommand{\candidate}{f9b5896af998331494175733c557e8dc5dd12cc7}
-\newcommand{\revisionsource}{1cc3a751854292f29a92a48c5160d861ea0b3aec}
 \newcommand{\chartheight}{5.2cm}
 \newcommand{\pr}[1]{\href{\repo/pull/#1}{PR~\##1}}
-\newcommand{\file}[2]{\href{\repo/blob/\revisionsource/#1}{#2}}
+\newcommand{\file}[2]{\href{\repo/blob/\MainSource/#1}{#2}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \input{data-values.tex}
 \hypersetup{pdftitle={MLOps Endesa: final delivery draft},pdfauthor={Team MLOps Endesa}}
@@ -41,7 +40,7 @@
 {\Large Electricity demand with Chronos: development, delivery and monitoring\par}
 \vspace{0.8cm}
 {\Large Final report | Milestones 1--6 | DRAFT\par}
-6 December 2026
+7 December 2026
 \vspace{0.6cm}
 
 This draft describes our forecasting component, the release procedure and the
@@ -51,8 +50,8 @@ Virtech are pending.
 \vspace{0.4cm}
 \begin{tabularx}{\linewidth}{@{}lY@{}}
 Repository & \href{\repo}{mlops-2627q1-mds-upc/MLOps\_Endesa} \\
-November evidence & \href{\repo/tree/\candidate}{Implementation candidate f9b5896}, \pr{100} \\
-Merged source & \href{\repo/tree/72db02fe7e67f6117cfafc5400a134b695bbb4c5}{main at 72db02f}, with API, validation and benchmark \\
+Implementation & \href{\repo/tree/\MainSource}{Reviewed source on \texttt{main}} \\
+Source checks & \href{\repo/actions/runs/\MainCIRun}{CI on the same commit} \\
 Planning & \href{https://github.com/orgs/mlops-2627q1-mds-upc/projects/3}{Organization Project 3} \\
 Data and runs & \href{https://dagshub.com/pauadal03/MLOps_Endesa}{DagsHub: DVC and MLflow} \\
 Team contact & \href{mailto:pau.adal@estudiantat.upc.edu,didac.cayuela@estudiantat.upc.edu,antoni.lopera@estudiantat.upc.edu,sindri.masson@estudiantat.upc.edu,pablo.perez.cano@estudiantat.upc.edu}{Email all five members below} \\
@@ -68,20 +67,20 @@ Másson & Sindri & sindri.masson@estudiantat.upc.edu & sindrimasson-upc \\
 Pérez Cano & Pablo & pablo.perez.cano@estudiantat.upc.edu & PabloPerezCano \\\bottomrule
 \end{tabularx}}
 \vfill
-The supplied schedule states 14 December 2026, 23:55 for the final report and
-15 December for the presentation. Atenea changes and instructor access have not
-been checked for this draft.
+The course schedule lists the report on 14 December 2026 and the presentation
+on 15 December~\cite{course-lab}.
 \end{titlepage}
 \tableofcontents
 \clearpage
 \section{Introduction}
 
 The project compares seasonal baselines, pretrained Chronos-T5-small and a
-fine-tuned checkpoint on five Australian electricity-demand series. The component
+fine-tuned checkpoint on five Australian electricity-demand series~\cite{chronos,monash}.
+The component
 takes the 512 most recent observations for one state and forecasts 48 half-hourly
 positions. The selected checkpoint is exposed through a stateless FastAPI service.
-The delivery candidate adds container packaging, evidence-bound release
-procedures, transactional recovery and monitoring of both service and forecasts.
+The service has a CPU container, a release workflow tied to validation evidence,
+a rollback procedure, and monitoring of service and forecast behaviour.
 
 We wanted another team member to reproduce a forecast from its code, data,
 model and settings, then diagnose a failure from the monitoring signals. We
@@ -115,8 +114,8 @@ The experiment records and reviews document individual contributions.
 \section{Methodology}
 \subsection{M1: Problem, requirements and source limits}
 
-The data are the Australian Electricity Demand configuration of the Monash Time
-Series Forecasting Archive. Five aggregate state series represent NSW, VIC, QLD,
+We use the Australian Electricity Demand configuration of the Monash archive~\cite{aus-elec}.
+Five aggregate state series represent NSW, VIC, QLD,
 SA and TAS. The pinned archive and DVC metadata identify the exact inputs. The
 source code \texttt{QUN} is mapped to \texttt{QLD}. Each processed value remains
 in the stored source scale and each row has an integer position.
@@ -148,15 +147,14 @@ short-lived branches, automated checks and peer review. The reviewer checks
 the current changes before they enter the shared branch. We keep deployment
 tasks open until the target checks are complete.
 
-The shared branch contains the first-delivery work, inference API, release
-validation and serving benchmark. The container, release and monitoring changes
-are together in a candidate under review. The Engineering Decision Notebook
-records the choices and who took part.
+The shared branch includes the reviewed container, release procedure, deployment
+helpers and monitoring implementation. The Engineering Decision Notebook in
+Annex~A records the choices and who took part.
 
 \subsection{M2: Project structure}
 
-The repository adapts Cookiecutter Data Science: source modules, tests, notebooks,
-documentation, data and model references have separate roles. Raw data and model
+The repository adapts Cookiecutter Data Science~\cite{ccds}. Source code, tests,
+notebooks, documentation, and artifact references each have their own location. Raw data and model
 weights are outside Git; DVC references, dependency locks and provenance sidecars
 are tracked. Generated reports, local evidence and environments are ignored.
 Python~3.11 and \texttt{uv.lock} describe the main development environment.
@@ -169,8 +167,8 @@ version explicit instead of silently changing the forecasting environment.
 
 \subsection{M2: Code and data versioning}
 
-Git identifies source and configuration. DVC identifies raw data, chronological
-blocks and the selected model directory. The selected artifact has a versioned
+Git identifies the source and configuration. DVC identifies the raw data,
+chronological blocks and selected model directory~\cite{dvc}. The selected artifact has a versioned
 weight-bound provenance sidecar that records its actual training run. A matching
 directory name alone cannot establish lineage. A weights/provenance mismatch
 fails loading.
@@ -187,8 +185,8 @@ reviewer can access the artifacts with their own account.
 
 \subsection{M2: Experiment tracking and model selection}
 
-MLflow records source commit/dirty state, data and model versions, parameters,
-seed, settings, metrics and artifacts. Forecast evaluation uses the same 365
+MLflow records the source commit, local edits, data and model versions,
+parameters, seeds, metrics and artifacts~\cite{mlflow}. Forecast evaluation uses the same 365
 origins per state: 1,825 origins and 87,600 targets per block. Origins are spaced
 48 positions apart; contexts end before the origin. The lag-336 MASE denominator
 is estimated from training only. State scores receive equal weight.
@@ -219,8 +217,7 @@ against 0.147 for the control. The lower mean does not remove that limitation.
 
 \subsection{M3: Energy efficiency awareness}
 
-CodeCarbon and GPU NVML power samples estimate energy; these are not wattmeter
-measurements. The selected training run took about 678 seconds and 0.0276~kWh
+We estimated energy with CodeCarbon and GPU NVML power samples~\cite{codecarbon}. The selected training run took about 678 seconds and 0.0276~kWh
 on an RTX~4060 with 8~GB. Across 37 measured training/evaluation runs, the total
 was 1.126~kWh and about 196~g CO\textsubscript{2}eq. One timed-out evaluation had
 no energy record and is excluded from that total.
@@ -233,11 +230,13 @@ time on a different machine cannot be substituted for a serving-energy result.
 \subsection{M3: Static analysis and data/model testing}
 
 CI runs Ruff, notebook checks, Pylint and pytest with statement and branch
-coverage. The November candidate passed 1,037 tests, with 109 skips and 82\%
-rounded coverage. The skips include tests that need optional data, models or
-backends. We ran the selected-model behaviour checks separately.
+coverage. The \href{\repo/actions/runs/\MainCIRun}{run on \texttt{main}}
+recorded \MainCIPassed{} tests passed, \MainCISkipped{} skipped and
+\MainCICoverage{}\% coverage. Tests that need optional data, models or backends
+can be skipped. We ran the selected-model behaviour checks separately.
 
-Data validation combines 74 Great Expectations expectations with 44 Python checks,
+Data validation combines 74 Great Expectations expectations~\cite{gx} with
+44 Python checks,
 118 aggregate checks in total. It checks schema, complete indexes, origin grids,
 finite values and the documented TAS negatives. Training-derived ranges avoid
 fitting bounds to validation or test. The held-out structure can be inspected
@@ -260,7 +259,7 @@ forecast requests and progressively released observations in SQLite.
 
 \begin{figure}[ht]\centering
 \input{architecture.tex}
-\caption{Implemented interfaces in the candidate. Solid arrows are forecast,
+\caption{Implemented interfaces. Solid arrows are forecast,
 scrape or journal data flows. The release controller prepares/verifies the API
 slot separately. The diagram describes source structure, not a verified final
 target deployment.}\label{fig:architecture}
@@ -475,7 +474,8 @@ The selected checkpoint improved mean error. Interval calibration and the
 concentration of error at the worst origins are the next questions for the
 model. We left holiday errors out because we could not establish the archive's
 civil clock. We also learned how much data the drift monitor needs before it
-can say anything. A 56-day window makes it slow for responding to a shift.
+can score a window. The first comparison needs 56 nominal days of released
+observations, which limits how early it can detect a change.
 
 We would agree on release evidence and reviewer access earlier next time.
 A restarted container can get a different port, so we check its binding
@@ -483,19 +483,21 @@ before testing recovery. We also added separate workflow validation after
 YAML checks missed an Actions expression error. The original failures and
 their reruns are in the evidence record.
 
-\begin{samepage}
-The project used chronological evaluation, distribution testing and
-transactional persistence. We still need to record the specific connections
-to prior courses for the final report.\par
-\end{samepage}
+The training, validation and test split applies model selection and held-out
+evaluation from the master's Machine Learning course. We used the two-sample
+testing ideas from Statistical Inference and Modeling to compare demand windows
+against a training reference~\cite{mds-curriculum}. The MLOps course added the
+engineering work needed to reproduce those comparisons, serve the selected model
+and recover it after a failed deployment~\cite{course-lab}.
 
 \subsection{AI assistance}
 
 We used Codex to investigate the data and compare alternatives, implement
 parts of the evaluator and test runner, and repair model provenance. Claude
-Code helped with data validation and the initial report. We ran the
-fine-tuning experiments and selected seed~8 on validation after AI suggested
-seed~7.
+Code helped with data validation and the initial report. It suggested taking
+the checkpoint trained with seed~7 to the test set because that seed had been
+fixed in advance. We selected the checkpoint trained with seed~8 because it
+scored best on validation. The forecast sampler kept seed~7 for every comparison.
 
 We used Codex to develop parts of the release and monitoring code, write
 tests and run controlled scenarios. It also helped check the evidence,
@@ -504,82 +506,89 @@ suggestions in individual decisions.
 
 \subsection{Remaining delivery work}
 
-After peer review we need to freeze the release commit, validate it, publish
-the image and check that another operator can start it with the selected
-model. Then we can measure the interruption and verify rollback on Virtech.
-Annex~B lists the checks and the evidence to retain. We also need to complete
-the final contribution assessment and rehearse the presentation.
+We need to agree on the release freeze and the archive for the evidence from
+Actions. Once the source is frozen, we can validate it, publish the image and
+ask another operator to start it with the selected model. The Virtech drill then
+measures the interruption and checks that rollback restores a forecast.
+Annex~C lists the remaining checks.
 
 For the annual seasonality check, DVC could not retrieve the two processed
 blocks. We reconstructed them from the pinned public archive and verified
 both stored checksums. Access from a reviewer account still needs checking.
 
+\input{references.tex}
 \zlabel{main-report-end}
 \clearpage\appendix
-\section{Engineering Decision Notebook status and sources}
+\section{Engineering Decision Notebook}
 
-The formal merged notebook contains EDN-001 through EDN-012. It records workflow,
-tracking, bounded comparison, source limits, energy, CI, archive integrity, data
-validation, behavioural testing and fine-tuning choices. The
-\file{docs/edn/README.md}{formal EDN index} links their full decision, participant,
-AI-involvement, response and assessment fields.
+These entries reproduce the tracked
+\file{docs/edn/README.md}{Engineering Decision Notebook}. Each entry records
+the decision and rationale, the people involved, and the response to AI where
+applicable. The publication and rollback entries are tracked separately for
+team review.
 
-Entries EDN-013 through EDN-023 are under review. The team still needs to
-review the additional publication and rollback entries and confirm the final
-annex. \href{\repo/pull/97}{M4--M6 decision records}.
+{\small
+\input{edn-annex.tex}
+}
 
-The draft follows the supplied MLOps laboratory slides: report structure on
-slides~13--15, M4--M6 criteria on slides~28, 30 and~32, presentation/delivery
-instructions on slides~33--34 and practice weights/EDN/individual assessment on
-slides~36--41. The 30-page report limit excludes annexes.
+\clearpage
+\section{Requirements and supporting evidence}
 
-\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
-Record & Direct source at the implementation candidate \\\midrule
-Problem, units and model & \file{docs/requirements.md}{Requirements},
-\file{docs/DATASET_CARD.md}{dataset card}, \file{docs/MODEL_CARD.md}{model card} \\
-Training and testing & \file{docs/experiments/004-chronos-fine-tuning.md}{Experiment 004},
-\file{docs/experiments/008-selected-checkpoint-behaviour.md}{Experiment 008} \\
-Serving and release & \file{docs/api.md}{API}, \file{docs/container.md}{container},
-\file{docs/release-validation.md}{release validation},
-\file{docs/image-publication.md}{publication},
-\file{docs/deployment-release.md}{transactions} \\
-Monitoring and observations & \file{docs/experiments/009-serving-benchmark.md}{VM benchmark},
-\file{docs/replay.md}{replay}, \file{docs/drift.md}{drift},
-\file{docs/forecast-quality.md}{quality},
-\file{docs/monitoring-scenarios.md}{local scenarios} \\
-Primary references & \href{https://arxiv.org/abs/2403.07815}{Ansari et al. (2024), Chronos};
-\href{https://arxiv.org/abs/2105.06643}{Godahewa et al. (2021), Monash archive};
-\href{https://zenodo.org/records/4659727}{Australian electricity archive} \\\bottomrule
+The \file{docs/requirements.md}{requirements register} gives the individual
+functional and non-functional requirements, their sources and verification.
+Table~\ref{tab:annex-requirements} links the checks that support the requirements
+used in this report.
+
+\begin{table}[ht]\centering
+\caption{Requirement groups and their evidence.}
+\label{tab:annex-requirements}
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+Requirements & What was checked & Remaining evidence \\\midrule
+FR-1--4, NFR-13--14 & Pinned archive, parser, splits and data checks.
+& Independent retrieval from the DVC remote. \\
+FR-5--10, NFR-1--3, NFR-15 & Baselines, held-out MASE and training provenance.
+& Release validation with the frozen source. \\
+FR-11--13, NFR-4, NFR-7--10, NFR-12 & API contract, CPU container and historical
+serving benchmark. & Published-image startup, target rollback and agreed
+operating thresholds. \\
+FR-14--16, NFR-16--17 & Delayed replay, drift, sampled coverage and model
+behaviour. & Monitoring on the released stack and calibration on the full
+validation block. \\
+NFR-5--6, NFR-11 & CI checks, training/evaluation energy estimates and
+attribution. & Serving energy measurement. \\\bottomrule
 \end{tabularx}
+\end{table}
+
+The \file{docs/DATASET_CARD.md}{dataset card} records the exploratory findings
+and the limits on interpreting positions as civil time.
+\file{docs/experiments/004-chronos-fine-tuning.md}{Experiment 004} keeps the
+model comparisons. The \href{https://github.com/orgs/mlops-2627q1-mds-upc/projects/3}{Project board}
+and \file{CONTRIBUTING.md}{working agreement} document task tracking and how
+the team coordinates reviews.
 
 \clearpage
 \section{Replication and reviewer checklist}
 
-The tracked \href{\repo/tree/docs/85-final-delivery/docs/delivery}{delivery sources}
-contain a local build script and a 900-second speaker guide. The script reads
-versioned figure data, builds both PDFs sequentially and writes an output/source
-manifest. The report and deck identify the implementation candidate separately
-from their documentation source. Generated PDFs/ZIPs and unreviewed decision
-notes stay ignored and local.
+The \href{\repo/tree/docs/85-final-delivery/docs/delivery}{delivery sources}
+contain the build script, versioned figure inputs and 15-minute speaker guide.
+The build manifest records the document snapshot and its implementation
+reference. The \href{\repo/actions/runs/\MainCIRun}{linked CI run} checks the
+same merged implementation used throughout the report.
 
 \begin{enumerate}
-\item Read the immutable candidate and focused documentation diff. Confirm human
-peer review and actual merged state; the source ledger lists every dependency.
-\item Follow \file{docs/replication.md}{replication} for locked setup, fast checks,
-data/model identities and the separate optional model route. A populated cache
-does not prove remote artifact access.
-\item Confirm reviewer GitHub/Project, DagsHub DVC/MLflow and future private GHCR
-rights from the reviewers' own accounts; share no credentials. Access from one
-author's account cannot establish instructor access.
-\item Obtain a clean exact-source Actions validation with fresh authenticated
-retrieval, then a trusted successful publication manifest/digest and independent
-native-amd64 selected-model startup. Historical runs and small synthetic evidence
-downloads do not satisfy these gates.
+\item Agree on one report source and a freeze for the release commit. Confirm
+reviewer access to GitHub, the Project, DagsHub and the release evidence
+from the reviewers' own accounts.
+\item Follow \file{docs/replication.md}{the replication guide} for locked setup,
+the quick checks and data/model retrieval.
+\item Run release validation on the frozen source. Retain the successful
+Actions run and artifact, publication manifest and image digest. An
+independent Linux amd64 operator should verify startup and forecast with the
+selected model.
 \item Confirm UPC/VPN access and the target identity. Adopt a verified baseline,
-then run the deployment and rollback drill. Retain the restored forecast and
-fresh monitoring results. Use one worker and two model threads.
-\item Complete the team contribution assessment and EDN annex. Record the
-course connections, rebuild the PDFs and rehearse the 15-minute talk.
-Confirm the dates in Atenea and check instructor access before submission.
+then measure the deployment interruption and verify the restored forecast after
+a controlled failure. Use one worker and two model threads.
+\item Confirm the final contribution assessment, complete the EDN annex and
+rehearse the talk. Verify the dates and hand-in access in Atenea before submission.
 \end{enumerate}
 \end{document}

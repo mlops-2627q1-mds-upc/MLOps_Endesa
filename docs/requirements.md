@@ -35,9 +35,9 @@ Sources:
 
 ## Scope
 
-The [12 November delivery reconciliation](final-delivery.md) records the
-implementation candidate and its pending PRs. Implementation status below does
-not adopt an open threshold or replace required human review and runtime checks.
+The [delivery ledger](final-delivery.md) identifies the merged implementation and
+what remains to be verified on the released image. Open operating thresholds still
+need a team decision.
 
 The system builds, evaluates, serves, and monitors one ML component: given past
 half-hourly demand for one of five Australian states, it forecasts the next 48
@@ -137,13 +137,13 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 - **FR-14 Prediction logging.** Log requests and predictions, and compute forecast
   error once the observed values arrive.
   *Source:* Course M6. *Verify:* [replay](replay.md) and
-  [forecast-quality](forecast-quality.md) public interfaces in pending PRs
-  #89/#92; synthetic delayed-truth joins and the bounded historical validation
+  [forecast-quality](forecast-quality.md) public interfaces merged in #89 and
+  #92. The synthetic delayed-truth joins and bounded historical validation
   subset are recorded. The stateless API does not automatically journal arbitrary
   client traffic. Final target replay/dashboard checks remain pending.
 - **FR-15 Drift detection.** Detect drift in the input distribution relative to
   the training data.
-  *Source:* Course M6. *Verify:* pending PR #91 and
+  *Source:* Course M6. *Verify:* merged PR #91 and
   [fresh synthetic Alibi scenarios](monitoring-scenarios.md#recorded-local-results-12-november-2026).
   Historical validation raised 8/30 control alarms and took 56-112 nominal days
   for first shift detection, with missed windows retained. No operational
