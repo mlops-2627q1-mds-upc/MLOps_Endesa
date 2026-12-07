@@ -4,7 +4,7 @@
 - **Milestone:** M5
 - **Activity / Topic:** Release-validation strategy (#77)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Recorded; peer review pending.
+- **Status:** Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
