@@ -1,0 +1,56 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam nodesep 26
+skinparam ranksep 32
+skinparam ArrowColor #43566B
+skinparam defaultTextAlignment left
+skinparam linetype polyline
+
+title Deployment view
+
+node "Developer or reviewer" as laptop {
+  artifact "Repository checkout" as checkout
+  component "SSH client" as ssh
+}
+
+rectangle "GitHub" as github #F5F7FA {
+  node "GitHub Actions\nCI and release workflows" as actions
+  artifact "Actions artifacts\nRelease evidence" as evidence
+  artifact "Private GHCR image\nPublication pending (#78)" as ghcr #F3F4F6;line:8B95A1;line.dashed
+}
+
+database "DagsHub DVC remote\nData and checkpoint" as dvc #F5F7FA
+
+rectangle "Virtech VM 2245" as vm #FFFFFF {
+  node "Docker Engine" #F5F7FA {
+    node "Forecast API\nLocal image · 1 worker · 2 threads\n127.0.0.1:18075 to container :8000" as api #E0EDFC
+    node "Prometheus\n:9090 · pending on VM" as prom #F3F4F6;line:8B95A1;line.dashed
+    node "Grafana\n:3000 · pending on VM" as grafana #F3F4F6;line:8B95A1;line.dashed
+    grafana -[#8B95A1,dashed]left-> prom : PromQL
+    prom -[#8B95A1,dashed]left-> api : scrape /metrics\non release image
+  }
+  artifact "Selected checkpoint\nRead-only mount" as checkpoint
+  component "Deploy / recover CLI\nVirtech drill pending (#103)" as rollout #F3F4F6;line:8B95A1;line.dashed
+  checkpoint -down-> api : bind mount
+  rollout -[#8B95A1,dashed]down-> api : start and verify
+}
+
+checkout -right-> actions : Git push / PR
+actions -right-> dvc : validation inputs
+actions -down-> evidence : upload
+actions -[#8B95A1,dashed]down-> ghcr : push
+ghcr -[#8B95A1,dashed]-> rollout : pre-pull by digest
+evidence -[#8B95A1,dashed]-> rollout : prepare release slots
+dvc -down-> checkpoint : provision weights
+ssh -down-> api : SSH tunnel\nUPC network / VPN
+
+legend bottom
+Grey dashed boxes and arrows show steps still to run in GHCR or on Virtech.
+The API box shows the local build already running on the VM.
+endlegend
+@enduml

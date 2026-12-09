@@ -1,0 +1,69 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 32
+skinparam ranksep 32
+skinparam linetype polyline
+skinparam ArrowColor #43566B
+skinparam componentBorderColor #43566B
+skinparam componentBackgroundColor #FFFFFF
+
+title Forecasting system components
+
+actor "API client" as client
+
+rectangle "Serving" #EDF4FC {
+  component "FastAPI\n/forecast · /health · /ready" as api
+  component "Request and response\nschemas" as schema
+  component "Chronos predictor\nOne verified checkpoint" as predictor
+  component "Service metrics\n/metrics" as metrics
+  api -down-> schema : validate
+  api -down-> predictor : forecast(history)
+  api -right-> metrics : record HTTP results
+}
+
+rectangle "Monitoring" #EFF7F2 {
+  component "Historical replay\nand SQLite journal" as replay
+  component "Forecast quality" as quality
+  component "Quality exporter" as exporter
+  component "Demand drift\nAlibi Detect KS" as drift
+  component "Prometheus" as prom
+  component "Grafana" as grafana
+  replay --> quality : forecasts and\nreleased actuals
+  quality --> exporter : quality report
+  replay --> drift : unique released\nobservations
+  grafana --> prom : query
+  prom --> exporter : scrape
+}
+
+rectangle "Release" #FBF4E7 {
+  component "Release validation" as validation
+  component "Image publication" as publication
+  component "Deploy / recover CLI" as rollout
+  validation ..> publication : passed validation bundle
+}
+
+database "DVC remote\nData and checkpoint" as dvc
+artifact "Release evidence\nGitHub Actions artifacts" as evidence
+cloud "Private GHCR" as ghcr
+
+client --> api : POST /forecast
+replay --> api : POST /forecast
+prom -down-> metrics : scrape
+dvc ..> validation : data and checkpoint
+publication ..> ghcr : push image
+publication ..> evidence : manifest and receipts
+ghcr ..> rollout : image pulled before deploy
+evidence ..> rollout : verified release bundle
+rollout ..> api : deploy
+
+legend bottom
+Solid arrows show calls or data used at runtime.
+Dashed arrows show build and release steps.
+endlegend
+@enduml
