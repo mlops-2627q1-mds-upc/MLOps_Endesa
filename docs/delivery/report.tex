@@ -1,63 +1,88 @@
 \documentclass[a4paper,11pt]{article}
-\usepackage[margin=2.1cm]{geometry}
+\usepackage[margin=2.2cm,top=2.45cm,bottom=2.25cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern,microtype,graphicx,booktabs,tabularx,array,amsmath}
+\usepackage[scale=1.02]{sourcesanspro}
+\usepackage[scaled=.96]{zi4}
 \usepackage{tikz,pgfplots}
 \usetikzlibrary{arrows.meta,positioning,fit}
 \pgfplotsset{compat=1.18}
-\usepackage{enumitem,needspace}
+\usepgfplotslibrary{fillbetween}
+\usepackage{enumitem,needspace,titlesec,caption,fvextra}
 \usepackage{xcolor}
-\definecolor{ink}{HTML}{202722}
-\definecolor{accent}{HTML}{426B52}
+\definecolor{ink}{HTML}{183342}
+\definecolor{accent}{HTML}{00685D}
+\definecolor{rust}{HTML}{A44523}
+\definecolor{muted}{HTML}{435860}
 \usepackage{xurl}
-\usepackage[colorlinks=true,allcolors=accent,breaklinks=true]{hyperref}
+\usepackage[colorlinks=true,allcolors=accent,linktoc=all,breaklinks=true]{hyperref}
 \usepackage[user,abspage]{zref}
 \usepackage{fancyhdr}
 \pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small MLOps Endesa | Final report draft}
-\fancyhead[R]{\small M1--M6}
-\fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{0pt}
-\setlength{\headheight}{14pt}
-\setlength{\parindent}{0pt}\setlength{\parskip}{0.5em}
+\newcommand{\running}{Final report}
+\fancyhead[L]{\small\sffamily\bfseries\color{accent}MLOps Endesa\quad\textnormal{\sffamily\color{muted}FIB / UPC}}
+\fancyhead[R]{\small\sffamily\color{muted}\running}
+\fancyfoot[L]{\small\sffamily\color{muted}Final report draft\quad / \quad December 2026}
+\fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\setlength{\headheight}{15pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.46em}
+\setlength{\emergencystretch}{1.2em}
 \setlist{nosep,leftmargin=1.4em}
-\setcounter{tocdepth}{2}
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+\titleformat{\section}{\sffamily\LARGE\bfseries\color{ink}}{\color{accent}\thesection}{.65em}{}
+\titleformat{\subsection}{\sffamily\Large\bfseries\color{ink}}{\color{accent}\thesubsection}{.7em}{}
+\titleformat{\subsubsection}{\sffamily\large\bfseries\color{accent}}{\thesubsubsection}{.7em}{}
+\titlespacing*{\section}{0pt}{1em}{.35em}
+\titlespacing*{\subsection}{0pt}{.9em}{.24em}
+\titlespacing*{\subsubsection}{0pt}{.85em}{.16em}
+\captionsetup{hypcap=false,font={small,sf},labelfont={bf,color=accent},labelsep=period,
+  justification=raggedright,singlelinecheck=false,skip=5pt}
+\newcommand{\topic}[1]{\clearpage\renewcommand{\running}{#1}}
+\newcommand{\lead}[1]{{\sffamily\large\color{ink}#1\par}}
+\newcommand{\kicker}[1]{{\sffamily\small\bfseries\color{accent}#1\par}}
 \newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
-\newcommand{\chartheight}{5.2cm}
+\newcommand{\docpin}{d7f7ef57b4cf2c800b894f143c9fc5566022c55b}
+\newcommand{\chartheight}{5.55cm}
 \newcommand{\pr}[1]{\href{\repo/pull/#1}{PR~\##1}}
+\newcommand{\issue}[1]{\href{\repo/issues/#1}{issue~\##1}}
 \newcommand{\file}[2]{\href{\repo/blob/\MainSource/#1}{#2}}
+\newcommand{\docfile}[2]{\href{\repo/blob/\docpin/docs/#1}{#2}}
+\newcommand{\runlink}[2]{\href{https://dagshub.com/pauadal03/MLOps_Endesa.mlflow/\#/experiments/1/runs/#1}{#2}}
+\newcommand{\experiment}{\file{docs/experiments/004-chronos-fine-tuning.md}{Experiment~004}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{exhibit}{\par\medskip\begingroup\centering\small\sffamily
+  \renewcommand{\arraystretch}{1.17}\setlength{\tabcolsep}{6pt}}{\par\endgroup\medskip}
 \input{data-values.tex}
-\hypersetup{pdftitle={MLOps Endesa: final delivery draft},pdfauthor={Team MLOps Endesa}}
+\input{replay-values.tex}
+\input{replay-table.tex}
+\hypersetup{pdftitle={MLOps Endesa | Forecasting electricity demand with Chronos},
+pdfauthor={Team Endesa},pdfsubject={Final report draft, milestones 1 to 6}}
 \begin{document}
-\begin{titlepage}
+\renewcommand{\arraystretch}{1.05}
 \thispagestyle{empty}
-{\large UPC | Master in Data Science | Machine Learning Systems in Production\par}
-\vspace{1.3cm}
-{\Huge\bfseries A traceable forecasting service\par}
-\vspace{0.4cm}
-{\Large Electricity demand with Chronos: development, delivery and monitoring\par}
-\vspace{0.8cm}
-{\Large Final report | Milestones 1--6 | DRAFT\par}
-7 December 2026
-\vspace{0.6cm}
-
-This draft describes our forecasting component, the release procedure and the
-monitoring results. Final publication, independent startup and verification on
-Virtech are pending.
-
-\vspace{0.4cm}
-\begin{tabularx}{\linewidth}{@{}lY@{}}
-Repository & \href{\repo}{mlops-2627q1-mds-upc/MLOps\_Endesa} \\
-Implementation & \href{\repo/tree/\MainSource}{Reviewed source on \texttt{main}} \\
-Source checks & \href{\repo/actions/runs/\MainCIRun}{CI on the same commit} \\
-Planning & \href{https://github.com/orgs/mlops-2627q1-mds-upc/projects/3}{Organization Project 3} \\
-Data and runs & \href{https://dagshub.com/pauadal03/MLOps_Endesa}{DagsHub: DVC and MLflow} \\
-Team contact & \href{mailto:pau.adal@estudiantat.upc.edu,didac.cayuela@estudiantat.upc.edu,antoni.lopera@estudiantat.upc.edu,sindri.masson@estudiantat.upc.edu,pablo.perez.cano@estudiantat.upc.edu}{Email all five members below} \\
-\end{tabularx}
-\vspace{0.5cm}
-{\small
+{\sffamily\color{ink}
+{\large\bfseries FIB / UPC \quad Master in Data Science\par}
+{\large Machine Learning Systems in Production \hfill 2026--27\par}
+\vspace{1.15cm}
+\kicker{MLOps\_Endesa \quad / \quad FINAL REPORT \quad / \quad M1--M6 \quad / \quad DRAFT}
+\vspace{.15cm}
+{\fontsize{31}{34}\selectfont\bfseries Forecasting electricity demand\\with Chronos\par}
+\vspace{.18cm}
+{\Large Model selection, deployment and monitoring across five Australian states\par}
+\vspace{.65cm}
+\input{cover-forecast.tex}
+{\small\color{muted}One response from the \file{docs/api.md}{23 October API check}. The line shows the median of 20 sampled
+trajectories and the band spans p10 to p90. The input is a synthetic Tasmanian series.\par}
+\vspace{.7cm}
+\lead{Fine-tuning reduced mean scaled error by 31.9\% against untuned Chronos on the test block.
+In a separate validation replay, the nominal 80\% interval covered only \Empirical\% of observations.}
+\vspace{.7cm}
+\kicker{Team Endesa \hfill 11 December 2026}
+\begin{exhibit}
 \begin{tabularx}{\linewidth}{@{}llYl@{}}\toprule
 Surname & Name & UPC email & GitHub \\\midrule
 Adal & Pau & pau.adal@estudiantat.upc.edu & pauadal03 \\
@@ -65,530 +90,1149 @@ Cayuela & Dídac & didac.cayuela@estudiantat.upc.edu & didicayu \\
 Lopera & Antoni & antoni.lopera@estudiantat.upc.edu & toni646 \\
 Másson & Sindri & sindri.masson@estudiantat.upc.edu & sindrimasson-upc \\
 Pérez Cano & Pablo & pablo.perez.cano@estudiantat.upc.edu & PabloPerezCano \\\bottomrule
-\end{tabularx}}
+\end{tabularx}
+\end{exhibit}
+\href{mailto:pau.adal@estudiantat.upc.edu,didac.cayuela@estudiantat.upc.edu,antoni.lopera@estudiantat.upc.edu,sindri.masson@estudiantat.upc.edu,pablo.perez.cano@estudiantat.upc.edu}{Email all five team members}
 \vfill
-The course schedule lists the report on 14 December 2026 and the presentation
-on 15 December~\cite{course-lab}.
-\end{titlepage}
-\tableofcontents
-\clearpage
+\kicker{Project resources}
+\href{\repo}{GitHub repository} \quad / \quad
+\href{\repo/tree/\MainSource}{Implementation at 1f10222} \quad / \quad
+\href{\repo/actions/runs/\MainCIRun}{CI results} \quad / \quad
+\href{https://github.com/orgs/mlops-2627q1-mds-upc/projects/3}{Project board}\\
+\href{https://dagshub.com/pauadal03/MLOps_Endesa}{DagsHub data and runs} \quad / \quad
+\docfile{replication.md}{Replication guide} \quad / \quad
+\docfile{final-delivery.md}{Delivery record}
+\par}
+\topic{Contents}
+{\sffamily\small\setlength{\parskip}{.35pt}\tableofcontents}
+\topic{Project goals and requirements}
 \section{Introduction}
-
-The project compares seasonal baselines, pretrained Chronos-T5-small and a
-fine-tuned checkpoint on five Australian electricity-demand series~\cite{chronos,monash}.
-The component
-takes the 512 most recent observations for one state and forecasts 48 half-hourly
-positions. The selected checkpoint is exposed through a stateless FastAPI service.
-The service has a CPU container, a release workflow tied to validation evidence,
-a rollback procedure, and monitoring of service and forecast behaviour.
-
-We wanted another team member to reproduce a forecast from its code, data,
-model and settings, then diagnose a failure from the monitoring signals. We
-evaluated the model on the historical split and tested the delivery procedures
-and monitoring locally. The integrated release still needs a run on Virtech.
-
 \subsection{Goal and success criteria}
+Can a trained model beat a forecast that simply repeats yesterday's
+electricity demand? Every half-hour, the daily rule copies one number.
+A weekly rule can also account for differences between weekdays and weekends.
+We chose the five Australian series in the Monash archive because we could
+compare both rules against Chronos across a full year of daily
+forecasts~\cite{monash,aus-elec}.
 
-The forecasting goal was to improve equally weighted mean MASE over the untuned
-model and seasonal baselines under a decision rule fixed before opening the test
-block. The selected checkpoint met that historical rule: test mean MASE was
-0.5571 against 0.8175 for the untuned control, 0.9885 for lag~48 and 0.9617 for
-lag~336. This result concerns one selected checkpoint and one historical period;
-the consumed test block is not used for further tuning.
+Ansari et al.\ reported mean absolute scaled error
+(MASE) of 1.399 for zero-shot Chronos-T5-small and 1.253 for the seasonal naive
+forecast on Australian Electricity~\cite[Tables 3 and 10]{chronos}. Lower is better.
+They used the final 48 observations of each series. We asked how the ranking
+would change across 365 forecast origins per state and whether adapting the
+model to earlier demand would justify serving it.
 
-For delivery, success means another person can retrieve the pinned artifacts,
-start the selected model, send valid and invalid requests, and observe a
-controlled failure and recovery. The release procedure links each of those
-observations to the same source, image and model.
-
-We measured latency on the course VM and interval coverage on a validation
-subset. Numerical targets remain open. The service is intended for coursework
-and historical research.
+\begin{exhibit}
+\captionof{table}{What we required and what we could verify.}\label{tab:goals}
+\begin{tabularx}{\linewidth}{@{}L{2.35cm}YY@{}}\toprule
+Question & Criterion & Result \\\midrule
+Which model should we serve? &
+Beat untuned Chronos and both seasonal rules by more than 0.0091 mean test MASE.
+We fixed this margin before test evaluation. &
+The selected checkpoint scored 0.5571. Its smallest advantage was 0.2604, against untuned Chronos (Section~\ref{sec:selection}). \\[3pt]
+Can a reviewer reproduce a result? &
+Recover the same data and targets on another machine and verify the model's training identity. &
+The weekly baseline matched on Windows. The loader also checks the weights against their training record (Section~\ref{sec:versions}). \\[3pt]
+Can we recover a service? &
+Start a published image independently, induce a failed update and verify a forecast after rollback on Virtech. &
+An earlier build served forecasts on Virtech. The published-image drill remains open (Section~\ref{sec:release}). \\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
 \subsection{Team contribution assessment}
+For the final delivery, all five of us agree on the course statement~\cite{course-lab}.
 
-We recorded an equal-contribution agreement for the first delivery. We still
-need to record the final team agreement or complete the CATME assessment.
-The experiment records and reviews document individual contributions.
+{\small\itshape
+"All team members agree that they had an equal contribution to this delivery and
+project: completing a fair share of the team's work with acceptable/high quality,
+keeping commitments, and completing assignments on time, helping teammates who
+are having difficulty when it is easy or important".\par}
 
 \section{Methodology}
-\subsection{M1: Problem, requirements and source limits}
+\subsection{M1. Problem and requirements}
+\subsubsection{Requirements engineering}
+We separated what the system must do (FR) from how we check its quality (NFR).
+The \docfile{requirements.md}{requirements register} records the source and check
+for each item, using ISO/IEC 25010 and 25059 characteristics where applicable.
+For example, FR-11 requires 48 forecast positions. NFR-17 asks how often the
+reported interval contains the observation. A valid response can still miss a
+peak. Annex~\ref{sec:req} maps the requirements to evidence and open questions.
 
-We use the Australian Electricity Demand configuration of the Monash archive~\cite{aus-elec}.
-Five aggregate state series represent NSW, VIC, QLD,
-SA and TAS. The pinned archive and DVC metadata identify the exact inputs. The
-source code \texttt{QUN} is mapped to \texttt{QLD}. Each processed value remains
-in the stored source scale and each row has an integer position.
+\topic{M1 \enspace / \enspace Data, model and team}
+\subsubsection{Dataset card}
+The \docfile{DATASET_CARD.md}{dataset card} extends the Monash record for one
+numeric forecasting task. Each record in the source archive contains a series
+ID, state code, start string and a sequence of values. We mapped Queensland's
+\texttt{QUN} to \texttt{QLD} and stored one \texttt{float32} column per state,
+indexed by position. The five training prefixes exactly matched the
+\texttt{OperationalLessIndustrial} field after conversion to that precision.
+The series therefore exclude the separately reported industrial load.
 
-The extraction package supports MW, but a specification independently confirming
-the archive's physical unit has not been located. More importantly, the source
-preparation places period~1 at 00:30 while TSF gives a 00:00 start string. The
-project therefore uses nominal half-hourly positions. Civil-hour, DST and holiday
-joins remain deferred. A general market-time convention cannot resolve the exact
-archive alignment.
+\begin{exhibit}
+\captionof{table}{The common prefix keeps the same positions for every state.
+We retain Tasmania's 22 negative observations at their original positions.}
+\begin{tabularx}{\linewidth}{@{}Ylrrr@{}}\toprule
+State & Code & Source rows & Rows excluded at end & Negative values \\\midrule
+New South Wales & NSW & 230,736 & 0 & 0\\
+Victoria & VIC & 230,736 & 0 & 0\\
+Queensland & QLD & 232,272 & 1,536 & 0\\
+South Australia & SA & 230,784 & 48 & 0\\
+Tasmania & TAS & 230,736 & 0 & 22\\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
-The common prefix contains 230,736 positions per state. Training ends at 195,696;
-validation ends at 213,216; the test block ends at 230,736. QLD's additional 1,536
-values and SA's additional 48 are outside that common prefix. Tasmania has 22
-documented negative values, which are preserved. MAE and MASE avoid the
-interpretation problems of percentage errors near zero or negative demand.
+A blanket ban on negative demand would discard valid source rows. We preserve
+them and use absolute errors because percentages become hard to interpret near
+zero. We also keep the source scale. The extraction package supports MW, but
+the archive omits the unit. Its start string says 00:00 where the preparation
+script puts period 1 at 00:30. Until we resolve that discrepancy, a step means
+a nominal half-hour. We deferred holiday and daylight-saving comparisons.
 
-The requirements retain stable FR/NFR identifiers. The input/output contract,
-artifact identity, causal contexts and training-only scaling are testable.
-Requirements whose thresholds need a decision remain open. The report does not
-promote measured values into policy. The dataset and model cards record
-provenance, licensing, point-error results and the narrower monitoring evidence.
-Data are attributed under CC BY~4.0 and Chronos under Apache~2.0.
+The Monash curators drew these aggregate series from \texttt{tsibbledata}.
+They contain no household identifiers or language fields. State totals obscure
+local peaks and the industrial exclusion limits what a planner could infer about
+total load. We use the historical series for research and credit the dataset
+under CC BY 4.0~\cite{aus-elec}.
 
-\subsection{M1: Project coordination and communication}
+\subsubsection{Model card}
+Our \docfile{MODEL_CARD.md}{model card} traces the selected checkpoint to
+Amazon's \href{https://huggingface.co/amazon/chronos-t5-small/tree/a971ba21945c4f1796b17a91fe69214b5f4ad472}{Chronos-T5-small}
+(Apache 2.0, about 46 million parameters). The model forecasts one series at a
+time using demand alone. The paper lists this dataset in its zero-shot benchmark.
+We have no independent audit of pretraining exposure.
 
-We give each task an owner and group the work by milestone. Changes go through
-short-lived branches, automated checks and peer review. The reviewer checks
-the current changes before they enter the shared branch. We keep deployment
-tasks open until the target checks are complete.
+A reviewer can use the \hyperref[sec:api]{worked request} to inspect a forecast
+or replay validation origins to study error. The model has no weather input and
+the intervals missed more observations than expected in every state. We would
+exclude grid dispatch and reserve sizing from its uses. Our project cards extend the upstream records.
+The \hyperref[sec:cards]{card supplement in Annex B} collects their metadata and usage guidance.
 
-The shared branch includes the reviewed container, release procedure, deployment
-helpers and monitoring implementation. The Engineering Decision Notebook in
-Annex~A records the choices and who took part.
+\subsubsection{Project coordination and communication}
+We kept one \href{https://github.com/orgs/mlops-2627q1-mds-upc/projects/3}{GitHub Project}
+card per issue. The owner recorded scope and blockers there, while the pull
+request held the code and review. For example, Pau requested a real-model
+Actions run on \pr{87}. The \href{\repo/pull/87\#issuecomment-6913851586}{follow-up}
+links the result so a reviewer can check what ran after merge.
 
-\subsection{M2: Project structure}
+\topic{M2 \enspace / \enspace Reproducibility}
+\subsection{M2. Reproducing a forecast}
+\subsubsection{Project structure}
+We adapted Cookiecutter Data Science~\cite{ccds} so the same functions run
+in experiments and in the service. The notebook explores demand, while
+\file{src/splits.py}{\texttt{src/splits.py}} defines the time boundaries and
+\file{src/evaluation.py}{\texttt{src/evaluation.py}} computes the error scale
+that monitoring reuses. Tests sit outside the importable package.
+The \file{pyproject.toml}{serving dependency group} leaves notebook and training
+tools out of the CPU image. Alibi Detect 0.13.0 needs NumPy below 2, so the
+drift monitor has a separate lock. That costs us a second environment to test.
 
-The repository adapts Cookiecutter Data Science~\cite{ccds}. Source code, tests,
-notebooks, documentation, and artifact references each have their own location. Raw data and model
-weights are outside Git; DVC references, dependency locks and provenance sidecars
-are tracked. Generated reports, local evidence and environments are ignored.
-Python~3.11 and \texttt{uv.lock} describe the main development environment.
+\subsubsection{Code versioning and peer review}\label{sec:versions}
+We used GitHub Flow with one shared branch. A branch name such as
+\texttt{docs/85-final-delivery} connects the change to its issue. Our
+\file{CONTRIBUTING.md}{working agreement} requires a peer approval, passing lint
+and tests, and resolution of review comments. Merge commits preserve the
+individual commits. The cost of this choice is that a release needs an explicit
+source pin as other work continues on \texttt{main}.
 
-The serving dependency group excludes notebook, DVC, MLflow and fine-tuning tools,
-while preserving the imports needed by inference. Alibi Detect uses a separate
-locked environment because its compatibility requirements differ from the main
-project. This adds a second lock to maintain, but makes the executed detector
-version explicit instead of silently changing the forecasting environment.
+On Windows, Sindri reproduced the weekly baseline's score but got a different
+target hash. Git had converted text files to CRLF, and the CSV writer also
+used platform-specific line endings. We fixed checkout and serialization
+separately. On 8 October his \href{\repo/pull/28\#pullrequestreview-5455692753}{clean-clone review}
+matched the DVC version, the hash of all 87,600 validation targets and the
+original mean MASE of 1.201975.
 
-\subsection{M2: Code and data versioning}
+\subsubsection{Data versioning and the DVC graph}
+Git tracks the parser, parameters and DVC references. DVC stores the raw
+files and processed blocks alongside a separate reference to the selected
+checkpoint~\cite{dvc}. Before writing any state file, the
+\file{src/dataset.py}{parser} verifies the archive SHA-256 and requires each
+series ID exactly once. The DVC graph starts with those raw files.
 
-Git identifies the source and configuration. DVC identifies the raw data,
-chronological blocks and selected model directory~\cite{dvc}. The selected artifact has a versioned
-weight-bound provenance sidecar that records its actual training run. A matching
-directory name alone cannot establish lineage. A weights/provenance mismatch
-fails loading.
+\begin{exhibit}
+\resizebox{.98\linewidth}{!}{\input{data-flow.tex}}
+\captionof{figure}{Data and parameter dependencies in \file{dvc.yaml}{\texttt{dvc.yaml}}.
+Green boxes are DVC stages. The split and suite setup can run independently.
+Validation reads the raw files as well as both stages' outputs.}\label{fig:dag}
+\end{exhibit}
 
-The selected directory's DVC MD5 is
-\texttt{0377ee21f89c25da36b95db59841c3d4.dir}. Full weights, training-run and data
-identities are in the linked model card and replication guide, rather than being
-copied into each result table. The validation handoff later binds those artifact
-identities to source, parameters and dependency locks.
+We kept training and evaluation outside \texttt{dvc repro}. A teammate
+rebuilding a split should be able to check it without starting a GPU run or
+scoring the reserved test block. A separate command selects the experiment
+and records its inputs in MLflow. The trade-off is that reproducing the DVC
+graph alone stops at the data checks. Annex~\ref{sec:replicate} gives the
+additional commands for a deterministic comparison.
 
-We retrieved the recorded DVC artifacts from a fresh cache on 2 November.
-We still need to repeat retrieval at the release commit and confirm that a
-reviewer can access the artifacts with their own account.
+\topic{M2 \enspace / \enspace Experiment design}
+\subsubsection{Experiment tracking and the evaluation protocol}
+A score by itself could not tell us whether we had evaluated the right file.
+We used an explicit MLflow client~\cite{mlflow} so scripts and notebooks can
+log to a named run without changing another active run. Each record includes
+the Git revision and any local changes, the dependency lock, data and model
+versions, and the settings used to produce the predictions.
 
-\subsection{M2: Experiment tracking and model selection}
+\begin{exhibit}
+\captionof{table}{How to trace the selected checkpoint. The links open the
+recorded runs on DagsHub. Git and file identifiers appear as prefixes.}
+\begin{tabularx}{\linewidth}{@{}L{3.0cm}lY@{}}\toprule
+Stage & MLflow run & Evidence to match \\\midrule
+Training & \runlink{639eba4cc7e74de08ffab64beee715db}{\texttt{639eba4c}} &
+Code \texttt{ccddc8c}, training seed 8, weights SHA-256 \texttt{746f9c3a9b61}.\\
+Validation & \runlink{94c5bee1bec54b0a9d65d0df3d98abb6}{\texttt{94c5bee1}} &
+Same weights, target hash \texttt{f1aa58b74bba}, MASE 0.5649.\\
+Test & \runlink{afb1ac0b57644101a3331b903588a4a2}{\texttt{afb1ac0b}} &
+Code \texttt{0874b45}, target hash \texttt{dd5945ccd812}, MASE 0.5571.\\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
-MLflow records the source commit, local edits, data and model versions,
-parameters, seeds, metrics and artifacts~\cite{mlflow}. Forecast evaluation uses the same 365
-origins per state: 1,825 origins and 87,600 targets per block. Origins are spaced
-48 positions apart; contexts end before the origin. The lag-336 MASE denominator
-is estimated from training only. State scores receive equal weight.
+The \file{models/chronos-t5-small-fine-tuned.provenance.json}{provenance file}
+pairs the training run with the full weights digest. Moving the checkpoint
+directory leaves this identity intact. Replacing the weights breaks the match
+and stops startup. This check also explains why the API returns two identifiers.
+One identifies the bytes, the other lets us inspect how we obtained them.
 
-Chronos returns 20 sampled trajectories. The point forecast is their median;
-evaluation uses sampling seed~7. Training seed and forecast-sampling seed are
-separate. Fine-tuning used training windows with 512 context positions and 64
-labels, all ending before the training boundary; evaluation retained its 48-step
-horizon. Option~1 used 1,000 steps, AdamW and learning rate 0.001 decaying to zero.
-It was selected on validation, with seed~8 selected as its checkpoint.
+\kicker{What the model could see}
+We split the first 230,736 positions of each state in time order. Training
+used $[0,195696)$, validation $[195696,213216)$ and test $[213216,230736)$.
+Each range excludes its right endpoint. A forecast origin is the
+first position we predict.
 
-\begin{table}[ht]\centering
-\caption{Recorded Experiment~004 comparison. Lower mean MASE is better. These
-are historical measurements, not runs performed for this draft.}
-\begin{tabular}{lrr}\toprule
-Method & Validation & Test \\\midrule
-Selected fine-tuned, option~1 / seed~8 & 0.5649 & 0.5571 \\
-Untuned Chronos control, GPU & 0.8737 & 0.8175 \\
-Seasonal naive, lag~48 & 1.0422 & 0.9885 \\
-Seasonal naive, lag~336 & 1.2020 & 0.9617 \\\bottomrule
-\end{tabular}\end{table}
+\begin{exhibit}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+\fill[ink!10] (0,0) rectangle (9.5,.85);
+\fill[accent!16] (9.5,0) rectangle (12.2,.85);
+\fill[rust!13] (12.2,0) rectangle (15.25,.85);
+\node at (4.75,.43){Training \quad 195,696 observations};
+\node at (10.85,.43){Validation};
+\node at (13.72,.43){Test};
+\foreach \a/\b in {0/0,9.5/{195,696},12.2/{213,216},15.25/{230,736}}{
+  \draw[ink!65] (\a,0)--(\a,-.12);
+  \node[below] at (\a,-.12){\b};}
+\draw[accent,thick,<-] (9.5,.88)--(9.5,1.43) node[left] {First validation origin};
+\end{tikzpicture}
+\captionof{figure}{Positional split, drawn schematically. At the first validation
+origin the model reads positions 195,184 through 195,695 and predicts 195,696
+through 195,743. Both held-out blocks contain 365 one-day windows per state.}
+\end{exhibit}
 
-The decision margin, 0.0091, was fixed before opening test. It is option~1's
-validation seed range, not a confidence interval or significance threshold. The
-selected model's test MASE is 31.9\% below the GPU control and 43.6\% below lag~48.
-Its error is more concentrated in the worst origins: worst-5\% error share 0.183,
-against 0.147 for the control. The lower mean does not remove that limitation.
+Each subsequent window advances 48 steps. Its 512 observations can include
+earlier targets once they have occurred. Training windows end before the
+training boundary, including their 64 labels. We score only 48 steps at each
+of 1,825 origins per block, always against the same targets for all methods.
 
-\subsection{M3: Energy efficiency awareness}
+\kicker{Why the state scores carry equal weight}
+A unit of error has a different meaning in Tasmania and New South Wales.
+For state $s$, we divide mean absolute error by the weekly persistence error
+over its $T=195696$ training observations $y_{s,t}$.
+\[
+ d_s=\frac{1}{T-336}\sum_{t=336}^{T-1}|y_{s,t}-y_{s,t-336}|,\qquad
+ \mathrm{MASE}_{s}=\frac{\mathrm{MAE}_{s}}{d_s}.
+\]
+We average the five ratios equally. The denominator stays fixed even when
+the daily baseline wins on validation.
 
-We estimated energy with CodeCarbon and GPU NVML power samples~\cite{codecarbon}. The selected training run took about 678 seconds and 0.0276~kWh
-on an RTX~4060 with 8~GB. Across 37 measured training/evaluation runs, the total
-was 1.126~kWh and about 196~g CO\textsubscript{2}eq. One timed-out evaluation had
-no energy record and is excluded from that total.
+\topic{M2 \enspace / \enspace Model selection}
+\subsubsection{Checkpoint selection and held-out results}\label{sec:selection}
+Pablo proposed five training options for \issue{13}. Sindri ran each with three
+training seeds. The reference used AdamW with a learning rate that fell linearly to zero.
+Two micro-batches of 16 gave an effective batch of 32 within 8~GB.
+We kept the untuned control on the same GPU and loaded it
+through the same checkpoint path. All Chronos forecasts used the median of
+20 sampled trajectories with sampling seed 7. The identical weights gave
+slightly different validation scores on CPU and GPU (0.8722 and 0.8737),
+so we kept the GPU result as the control.
 
-About 0.51~kWh of the measured cost was avoidable GPU-memory-related evaluation
-overhead. Failed and slow attempts remain in Experiment~004 rather than being
-removed from the accounting. Serving energy is still unmeasured. Lower compute
-time on a different machine cannot be substituted for a serving-energy result.
+\begin{exhibit}
+\captionof{table}{Validation MASE in \experiment. Each alternative changes one
+part of the reference schedule. Lower scores mean smaller errors.}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+Training option & Seed 7 & Seed 8 & Seed 9 & Mean \\\midrule
+Full model, 1,000 steps, learning rate 0.001 & 0.5720 & 0.5649 & 0.5740 & \textbf{0.5703}\\
+Lower learning rate of 0.0001 & 0.6195 & 0.6193 & 0.6213 & 0.6200\\
+Shorter schedule of 300 steps & 0.6159 & 0.6033 & 0.6128 & 0.6107\\
+Only the last three training years & 0.5740 & 0.5774 & 0.5849 & 0.5788\\
+Rank-8 LoRA adapters, base weights frozen & 0.6325 & 0.6383 & 0.6326 & 0.6345\\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
-\subsection{M3: Static analysis and data/model testing}
+Full fine-tuning had the lowest mean. The recent-data option came close,
+and their seed ranges met at 0.5740. We chose the best validation checkpoint
+of the winning schedule, seed 8. LoRA ranked last at this learning rate,
+so we stopped before trying AdaLoRA. The comparison says little about what
+other adapter settings might achieve.
 
-CI runs Ruff, notebook checks, Pylint and pytest with statement and branch
-coverage. The \href{\repo/actions/runs/\MainCIRun}{run on \texttt{main}}
-recorded \MainCIPassed{} tests passed, \MainCISkipped{} skipped and
-\MainCICoverage{}\% coverage. Tests that need optional data, models or backends
-can be skipped. We ran the selected-model behaviour checks separately.
+Before opening the test block we \href{\repo/commit/903f7c4b1f98f38e4fdc18a863c1ad3b7a1b53b0}{fixed a decision rule}.
+The selected checkpoint had to beat each comparator by more than
+$0.5740-0.5649=0.0091$ mean MASE. This margin describes the observed variation
+across training seeds. Three seeds cannot establish a confidence bound.
 
-Data validation combines 74 Great Expectations expectations~\cite{gx} with
-44 Python checks,
-118 aggregate checks in total. It checks schema, complete indexes, origin grids,
-finite values and the documented TAS negatives. Training-derived ranges avoid
-fitting bounds to validation or test. The held-out structure can be inspected
-without scoring or tuning the model on its targets.
+\begin{exhibit}
+\captionof{table}{MASE on the same origins. The first row shows what we knew
+at selection time. The remaining rows use the single held-out comparison.}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+Block or state & Fine-tuned & Untuned & Daily (48) & Weekly (336) \\\midrule
+Validation mean & 0.5649 & 0.8737 & 1.0422 & 1.2020\\\midrule
+Test, NSW & 0.4566 & 0.7669 & 0.9066 & 0.8490\\
+Test, VIC & 0.6110 & 0.9383 & 1.1868 & 1.0456\\
+Test, QLD & 0.5690 & 0.8888 & 1.1021 & 1.0794\\
+Test, SA & 0.6487 & 0.8444 & 0.9343 & 0.9692\\
+Test, TAS & 0.5000 & 0.6489 & 0.8128 & 0.8654\\\midrule
+\textbf{Test mean} & \textbf{0.5571} & 0.8175 & 0.9885 & 0.9617\\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
-Behaviour cases fix their expected patterns and limits before inference. The
-selected checkpoint's separate October record contains 10/10 minimum-functionality
-cases, 70/70 invariance pairs and 12/12 directional cases plus an unchanged control
-passing the declared limits. An interrupted four-thread attempt was retained,
-then a two-thread configuration was used. These bounded synthetic and
-training/validation tests do not establish arbitrary-input robustness.
+The weekly rule overtook the daily rule on test. We kept the daily rule as the
+primary baseline because it won on validation. Fine-tuning reduced test MASE
+by 43.6\% against that baseline and by 31.9\% against untuned Chronos. Even the
+untuned model beat both seasonal rules here. The paper's ranking on a single
+window need not hold over a rolling year.
 
-\subsection{M4: System design and serving environment}
+We also scored training seeds 7 and 9 for sensitivity (0.5618 and 0.5669).
+Neither could change the selection.
 
-The architecture separates online inference, release control and offline replay
-(Figure~\ref{fig:architecture}). FastAPI loads one verified predictor at startup.
-There is no training endpoint, automatic model reload or base-model fallback.
-The API has no persistent request history; the replay client records its own
-forecast requests and progressively released observations in SQLite.
+For each method and state we took
+its 19 worst origins out of 365. They accounted for 18.3\% of the selected
+model's error on average, against 14.7\% for the control. That share measures
+concentration. It cannot tell us which method made the larger error on any
+given day.
 
-\begin{figure}[ht]\centering
-\input{architecture.tex}
-\caption{Implemented interfaces. Solid arrows are forecast,
-scrape or journal data flows. The release controller prepares/verifies the API
-slot separately. The diagram describes source structure, not a verified final
-target deployment.}\label{fig:architecture}
-\end{figure}
+\topic{M3 \enspace / \enspace Energy and quality assurance}
+\subsection{M3. Energy and quality assurance}
+\subsubsection{Energy efficiency}
+Eight slow evaluations used more electricity than all 17 training runs
+combined. After training, PyTorch held about 5.7~GB in the cache of an 8~GB
+RTX~4060. Evaluation spilled into shared memory. A pass that normally took
+about 259 seconds took 2,642 seconds. We changed the runner to release the
+cache between runs.
 
-We designed the deployment for the allocated FIB Virtech Linux amd64 VM. The
-helper checks the host and Docker socket before operating on the service.
-Clients reach the loopback API through an SSH tunnel. Each release has its own
-image, model and parameters, with the checkpoint and parameters mounted read-only.
+\begin{exhibit}
+\captionof{table}{Measured cost in \experiment. Totals use the unrounded
+measurements. The pilot counts towards the cost even though we repeated it.}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+Work & Runs & Energy (kWh) & Emissions (g CO\textsubscript{2}e)\\\midrule
+Training, including the first pilot & 17 & 0.411 & 71.5\\
+Evaluations at normal speed & 12 & 0.125 & 21.7\\
+Evaluations affected by memory pressure & 8 & 0.591 & 102.8\\\midrule
+Total with measurements & 37 & 1.126 & 196.0\\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
-The API uses one worker and two model threads. The readiness check waits up to
-90 seconds and individual HTTP calls have a 30-second timeout. The container
-uses \texttt{--restart=no}, so an operator restarts it manually after a crash
-or reboot.
+At normal speed those eight passes would have used about 0.083~kWh.
+The estimated excess of 0.51~kWh is 45\% of the measured total, enough to
+run a 10~W lamp for 51 hours. One further evaluation hit its one-hour limit
+before it could log energy. We kept the failed attempt and excluded it from
+the sum, so 1.126~kWh understates the cost of the full experiment.
 
-\subsection{M4: API contract and failure behaviour}
+\kicker{Was the longer training schedule worth it?}
+The selected 1,000-step run took about 678 seconds and 0.0276~kWh.
+The 300-step option cost 0.0083~kWh per run but raised mean validation MASE
+from 0.5703 to 0.6107. We chose the longer schedule for its lower error. The extra
+0.0193~kWh for one run was small compared with the estimated 0.51~kWh
+we could have saved by fixing the memory problem earlier.
 
-\texttt{POST /forecast} accepts only a known state and exactly 512 finite JSON
-numbers, oldest first. Booleans, strings, nulls, unknown states and non-finite or
-out-of-float32-range values are rejected. Valid negatives are preserved. The state
-labels requests and monitoring; it is not a model feature or a separate-model
-selector.
+We used CodeCarbon with Spain's electricity mix (0.174~kg CO\textsubscript{2}e/kWh) and integrated NVML board
+power samples~\cite{codecarbon}. The \file{docs/evaluation.md}{measurement method}
+attributes CPU energy to the process and estimates RAM use. The GPU term
+covers the entire board. In \file{docs/experiments/002-energy-measurement.md}{Experiment~002},
+the idle GPU accounted for 0.0286 of 0.0576~kWh during an untuned CPU
+validation pass. Both seasonal loops finished in under a millisecond, below
+the meter's useful resolution. We have no measurement of serving energy.
 
-A success returns 48 finite values for each of p10, p50 and p90, ordered at every
-position, plus the actual weights revision, training run, source scale and executed
-sampling settings. Nominal p10/p90 quantiles do not promise empirical 80\% coverage.
-The service makes no inferred timestamp or unit conversion.
+\subsubsection{Static analysis and continuous testing}
+\file{Makefile}{\texttt{make lint}} runs Ruff formatting and import checks,
+then Pylint on source and tests. An error or a Pylint score below 9.0 fails
+the job. For the exploration notebook, Ruff checks E4, E7, E9 and F rules
+without running cells. Pynblint 0.1.6 required Typer 0.12.x, while our
+\file{uv.lock}{lockfile} pins 0.27.2. Ruff let us check the notebook in the
+same environment.
 
-\begin{table}[ht]\centering
-\caption{Public HTTP distinctions used by tests and later release checks.}
-\begin{tabularx}{\linewidth}{lY}\toprule
-Observation & Meaning \\\midrule
-\texttt{/health}: 200 & Process responds; no model inference. \\
-\texttt{/ready}: 200 & Predictor loaded; does not prove every input succeeds. \\
-\texttt{/forecast}: 200 & A forecast passed shape/value/identity validation. \\
-Invalid request: 422 & Strict public input contract rejected the request. \\
-Unavailable/prediction error: 503 & Model unavailable or forecast failed; no fallback. \\
-Invalid model output: 500 & Predictor violated output shape, ordering or identity. \\\bottomrule
-\end{tabularx}\end{table}
+On \href{\repo/actions/runs/\MainCIRun}{commit 1f10222}, pytest reported
+\MainCIPassed{} passes and \MainCISkipped{} skips, with \MainCICoverage{}\%
+combined statement and branch coverage. We publish the percentage without
+a minimum threshold. The routine job can skip tests that need real artifacts.
+The data and model checks below use the pinned artifacts.
 
-Endpoint tests use an injected factory through the production lifespan. The test
-factory is a Python argument and cannot be selected through deployment settings.
-A historical selected-model HTTP smoke on 23 October returned matching ordered
-forecasts twice and refused startup with missing weights. Those local checks
-retain their own source and hardware; they do not qualify a final container.
+\topic{M3 \enspace / \enspace Data validation}
+\subsubsection{Data testing with Great Expectations}
+A state file can have the correct length and still contain a duplicate
+position. We used the course's file-based Great Expectations (GX)
+checkpoint~\cite{course-lab,gx} for the table rules and wrote Python checks
+for relationships across rows and forecast windows.
 
-\subsection{M5: Container packaging}
+For this revision we rebuilt the Parquet files in an isolated directory
+using the local archive after checking its SHA-256. The raw directory hash
+and all four processed hashes matched \file{data/raw.dvc}{\texttt{raw.dvc}}
+and \file{dvc.lock}{\texttt{dvc.lock}}. We then ran the GX configuration and
+validation commands. All 74 expectations across nine tables and all 44
+Python checks passed. This run checked data integrity without training or
+scoring forecasts.
 
-The Dockerfile pins Python/uv base versions and multi-architecture digests. The
-release workflow targets Linux amd64; base-image architecture support does not
-qualify every complete serving platform. Packages are installed from the locked
-CPU serving group. The production image contains explicit runtime sources,
-parameters and provenance, but no weights, data, credentials, development
-environment or fixture predictor. The context allowlist makes this exclusion
-testable.
+\begin{exhibit}
+\includegraphics[width=.745\linewidth]{gx-tas.png}
+\captionof{figure}{Great Expectations Data Docs, 11 December 2026. This excerpt
+shows all four checks on the raw Tasmanian series. The other four states also
+have a non-negativity check. Python separately verifies the positions of the
+22 Tasmanian negatives.}\label{fig:gx}
+\end{exhibit}
 
-The process runs as UID/GID~10001, one worker, with a read-only root, a bounded
-temporary filesystem and a read-only selected-model mount. Startup hashes the
-weights against provenance; absent or mismatched weights abort. The image's
-source label identifies the declared build commit, which still requires a clean
-matching build context.
+The \file{src/validate_data.py}{Python checks} also catch infinities, gaps in
+block indices and incomplete or duplicate forecast grids. We apply training
+ranges only to training data. An extreme future observation can then reach
+the drift monitor without violating a range learned on an earlier period.
 
-Native amd64 container tests check CPU imports, non-root execution and startup
-with missing weights. They also start a synthetic predictor and check health,
-readiness, a valid forecast and an invalid request. An independent pull and
-startup with the selected model will qualify the published image.
+A failed rule makes \texttt{validate-data} exit with code 1. Our
+\file{tests/test_validation_checks.py}{regression tests} check both the
+failure details and the exit code. Reporting a failure while returning success
+would let DVC continue.
 
-\subsection{M5: CI/CD and release recovery}
+\topic{M3 \enspace / \enspace Behavioural tests}
+\subsubsection{Model tests and a regression inside the acceptance limits}
+\lead{Both checkpoints passed all ten minimum-functionality cases. On all six
+repeating patterns, the fine-tuned model made larger errors.}
 
-We run routine checks automatically and trigger release validation and
-publication manually. Validation retrieves the pinned DVC artifacts, verifies
-their identities and runs data checks and selected-model behaviour tests within
-15 minutes. It uses the frozen checkpoint.
+We compared the saved \file{docs/evidence/issue-54-minimum-functionality.json}{base}
+and \file{docs/evidence/selected-checkpoint-2026-10-17/minimum-functionality.json}{fine-tuned}
+forecasts by case ID. The protocol hash, targets and sampling settings matched.
+The three constant histories and the zero case gave equal errors.
+The difference appeared when the model had to continue a repeating sine wave.
 
-The validation report links the source commit to the data, model, configuration
-and test results. Publication checks the successful validation run and the
-downloaded bundle before it builds. A change to the release commit requires
-another validation run.
+\begin{exhibit}
+\begin{tikzpicture}
+\begin{axis}[width=.98\linewidth,height=6.05cm,xmin=1,xmax=48,ymin=0,ymax=180,
+  xtick={1,8,16,24,32,40,48},ytick={0,40,80,120,160},
+  xlabel={Forecast step},ylabel={Absolute error},axis lines=left,
+  ymajorgrids=true,grid style={ink!12},legend columns=2,
+  legend style={at={(.5,1.02)},anchor=south,draw=none,font=\small}]
+\addplot[rust,thick,mark=*,mark size=1.1pt] table[x=step,y=selected,col sep=comma]{pattern.csv};
+\addplot[accent,thick,mark=square*,mark size=.95pt] table[x=step,y=base,col sep=comma]{pattern.csv};
+\legend{Fine-tuned,Untuned}
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{Absolute errors for the 48-step sine wave with level 1,000
+and amplitude 500. Fine-tuning raised MAE from 2.196 to 75.003.
+Its largest miss reached 168.516. Both measures still passed the respective
+limits of 100 and 250 synthetic units.}\label{fig:pattern}
+\end{exhibit}
 
-We chose a private GHCR package. Publication checks the package identity and
-visibility, and requires an explicit bootstrap setting for the first push.
-After a successful push we retain the manifest and check that another operator
-can pull the image by digest. Publication is still pending.
+The limits answer whether the forecast still resembles a known continuation.
+They allow a large deterioration relative to the base model. The six cases
+vary scale and amplitude within one family of signals. They give us a reason
+to compare both checkpoints on future behaviour tests, without overturning
+the result on historical demand.
 
-The deployment holds one lock and checks a forecast from the baseline before
-recording the pending swap. Both containers use the same loopback port, so the
-API is unavailable after the baseline stops and until the candidate starts.
-We check a candidate forecast before closing the release window. If the
-candidate fails, the tool restores the baseline and verifies another forecast.
-This adds recovery time. The failed deployment remains in the record.
+\begin{exhibit}
+\captionof{table}{Other selected-checkpoint checks in
+\file{docs/experiments/008-selected-checkpoint-behaviour.md}{Experiment~008}.
+We fixed the tolerances before inference.}
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}YY@{}}\toprule
+Hypothesis & Test & Observation \\\midrule
+Scale and noise invariance &
+Apply five transformations to four synthetic histories and ten training or validation windows.
+Normalise differences by mean absolute history. &
+All 70 pairs passed. At 1\% noise the largest mean and peak differences were
+0.0333 and 0.1066, below 0.05 and 0.15.\\[4pt]
+Response to a sustained change &
+Shift the last 48, 96 or 192 inputs by $\pm 5\%$ or $\pm 15\%$ of a reference level.
+Require at least 10\% of the offset in the expected direction on average. &
+All 12 pairs passed. Repeating the unchanged input gave a maximum absolute
+difference of zero.\\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
-We added an actionlint check after a workflow failed despite valid YAML and Bash.
-The failure came from using a runner-specific value before the job started.
-Moving the reference into a runner step fixed the workflow definition.
+We stopped the first invariance run after 88 of 140 calls when the configured
+four Torch threads overrode our two-thread limit. The rerun changed only the
+thread count. We kept the interruption record beside the completed results.
 
-\subsection{M6: Resource and service monitoring}
+\topic{M4 \enspace / \enspace Architecture}
+\subsection{M4. Serving the selected model}
+\subsubsection{Logical architecture}
+A reviewer can ask for one forecast without creating a replay or waiting
+for a daily job. We chose synchronous HTTP for that use. Batch prediction
+would suit a fixed backtest, but we also needed to test an individual request
+and observe failures as they happened. Sending all 512 values costs a larger
+request and saves the server from having to maintain each client's history.
 
-The API exposes request counts, status classes, completed-request durations,
-in-flight forecasts, readiness and process CPU/RSS availability. We limit the
-labels to a fixed set of values. The dashboards distinguish an idle API from
-a missing scrape or unavailable telemetry.
+\begin{exhibit}
+\resizebox{\linewidth}{!}{\input{report-architecture.tex}}
+\captionof{figure}{Logical architecture of the integrated code. Arrows trace
+data flow. Prometheus pulls the API and quality metrics. Alibi Detect writes
+a separate drift assessment. Only the replay client journals its requests.}
+\end{exhibit}
 
-In the 2 November VM benchmark, both runs completed 47 forecasts with zero
-HTTP errors. Warm p95 was 4.791 and 5.028 seconds at concurrency one, and
-9.189 and 9.363 seconds at concurrency two. Throughput stayed around 0.22
-requests/s. With 20 requests per warm phase, the result suggests queueing
-under those settings (Figure~\ref{fig:latency}).
+The FastAPI application factory gives the model the same lifetime as the
+worker. Startup reads the parameters, verifies the checkpoint and creates
+one predictor. A missing file aborts startup. Falling back to untuned
+Chronos would let a valid-looking response conceal a change of model.
 
-\begin{figure}[ht]\centering
+Forecast handlers run in the thread pool. The predictor takes a lock around
+Torch sampling and restores the process random state on exit, so concurrent
+calls cannot mix their samples. An asynchronous readiness probe can still
+answer during inference. A second forecast may have to wait for the first. Section~\ref{sec:capacity} measures the effect on the VM.
+
+\subsubsection{Cloud provider and physical architecture}
+FIB offered a Virtech VM for the course. We could use it to test Linux
+containers and a separate client over a private connection without provisioning
+a paid service. The account's 24~GiB disk allowance ruled out the 30~GiB
+Ubuntu 24.04 template. We chose the 20~GiB template with Ubuntu 20.04.6
+and measured the guest before deploying (EDN-022).
+
+\begin{exhibit}
+\resizebox{\linewidth}{!}{\input{physical.tex}}
+\captionof{figure}{The Virtech candidate used one worker with two Torch
+threads. SSH forwards the client connection to a loopback port. The local
+monitoring experiments used a separate Docker environment.}
+\end{exhibit}
+
+We kept the API private while the team considers authentication. Another
+worker would load another copy of the model on the same single CPU. We
+chose one worker and benchmarked a second client before considering more
+capacity. A host failure still takes the service down. With
+\verb|--restart=no|, an operator must restart it after a crash or reboot.
+
+\topic{M4 \enspace / \enspace API design and testing}
+\subsubsection{API design and a reproducible request}\label{sec:api}
+\texttt{POST /forecast} accepts exactly two fields. The state must be one of
+NSW, VIC, QLD, SA or TAS, and the history must contain 512 finite numbers
+in chronological order. The state identifies the series for the client.
+All five states use the same model, which sees only the values. A client
+that switches the order of two valid observations can pass schema validation.
+The replay client therefore constructs the window from explicit positions.
+
+After following the \file{docs/api.md}{local startup instructions}, a reviewer
+can run this Python example against the single worker. It generates the
+same synthetic history as the cover figure, including valid negative values.
+
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},xleftmargin=1em,framesep=6pt]
+import math
+import requests
+
+history = [15 + 20 * math.sin(2 * math.pi * i / 48) for i in range(512)]
+url = "http://127.0.0.1:8000/forecast"
+payload = {"state": "TAS", "history": history}
+response = requests.post(url, json=payload, timeout=30)
+response.raise_for_status()
+body = response.json()
+lo, mid, hi = (body[q] for q in ("p10", "p50", "p90"))
+assert len(lo) == len(mid) == len(hi) == 48
+assert all(a <= b <= c for a, b, c in zip(lo, mid, hi))
+print(body["model_revision"], body["checkpoint"]["training_run_id"])
+\end{Verbatim}
+
+In the \file{docs/api.md}{23 October check} at \texttt{a80daf7}, two calls
+returned identical arrays. The first step gave $(-2.478,-2.354,-2.218)$ for
+p10, p50 and p90 after rounding. The response includes the source scale and
+executed settings. Sampling on different hardware can change the values,
+so the example checks ordering and length and prints the identifiers to compare
+with the training record.
+
+\subsubsection{Endpoint tests and failure behaviour}
+We inject a predictor through the same factory that Uvicorn uses. Tests can
+force a bad output without loading weights, and deployment settings cannot
+select the test predictor. The \file{tests/test_api.py}{endpoint suite}
+exercises startup, reuse across calls and shutdown.
+
+\begin{exhibit}
+\captionof{table}{How a client can distinguish an invalid request from a
+service failure. FastAPI exposes the schema at \texttt{/openapi.json} and interactive documentation at \texttt{/docs}.}
+\begin{tabularx}{\linewidth}{@{}YlY@{}}\toprule
+Request or condition & HTTP & Interpretation and response \\\midrule
+\texttt{GET /health} or \texttt{GET /ready} & 200 &
+The first checks the process. The second requires a loaded predictor.\\
+Valid forecast & 200 & Check the quantiles and model identity before recording the forecast.\\
+511 inputs, a boolean, a numeric string, an unknown state or overflow & 422 &
+Correct the field at the reported location. The error omits the submitted values.\\
+Predictor absent or inference fails & 503 & Inspect readiness and logs. A failed call can leave the model loaded.\\
+Crossed quantiles, wrong shape or a revision that disagrees with the weights hash & 500 &
+Discard the result and investigate the predictor.\\\bottomrule
+\end{tabularx}
+\end{exhibit}
+
+\topic{M5 \enspace / \enspace Containers and deployment}
+\subsection{M5. Packaging and delivering the service}
+\subsubsection{Container and orchestration}
+The same source tree contains a training pipeline and a small HTTP service.
+We wanted an operator to be able to rebuild the service without sending
+training data or model weights to the Docker builder. The
+\file{.dockerignore}{build context} admits only the runtime files the
+\file{Dockerfile}{Dockerfile} needs. We pin the Python and uv images by
+digest and install the locked CPU serving group for Linux amd64.
+
+The container runs as UID and GID 10001, with a read-only root filesystem
+and bounded temporary storage. The image carries the expected provenance.
+The operator mounts the model read-only and the loader checks its SHA-256.
+Keeping the weights outside the image avoids copying them into each build.
+It also means an operator who can pull the image still needs access to DVC.
+
+\begin{exhibit}
+\captionof{table}{We used different environments to answer different questions.}
+\begin{tabularx}{\linewidth}{@{}L{3.05cm}YY@{}}\toprule
+Environment & What ran & What we learned \\\midrule
+\href{\repo/actions/runs/47864901735}{Container CI} &
+Linux amd64 build, import and user checks, missing-weight startup and a synthetic predictor in the test harness. &
+The image ran without root and rejected a missing checkpoint. The fixture
+exercised the HTTP contract. \\[4pt]
+\file{monitoring/service/compose.yml}{Local Compose} &
+A private network for the API, Prometheus and Grafana. A
+\file{monitoring/quality/compose.yml}{Compose override} adds the quality exporter. &
+A healthy container could still lack a host port mapping. We added an HTTP
+probe through the published loopback port to catch that failure. \\[4pt]
+\file{docs/virtech-deployment.md}{Virtech candidate} &
+Image ID \texttt{780d8e3c4f05} at source \texttt{9624711}, with the selected
+checkpoint. A separate client tested the API. &
+The model served forecasts across restart and recovery. The candidate
+predates the merged service metrics. \\\bottomrule
+\end{tabularx}
+\end{exhibit}
+
+\subsubsection{What actually ran on Virtech}
+On 2 November we checked health, readiness, a valid forecast and an invalid
+request. The client received 200, 200, 200 and 422 initially, after restart
+and after recovery. Removing the model in an isolated startup test produced
+exit code 3. An ordinary stop returned 0 and the VM refused the next local
+connection. We kept the capacity experiment separate from this service.
+
+On 9 December a check of the same candidate returned 200 for a synthetic
+TAS history of 512 copies of $-1.5$. The response carried the selected weights
+prefix \texttt{746f9c3a9b61} and 48 ordered quantile triplets. The
+\texttt{/metrics} path returned 404 and Docker listed no repository digest.
+This explains how forecasting could work on the VM while monitoring still
+needed a deployment. The team retained the 9 December record locally.
+
+\topic{M5 \enspace / \enspace CI, release and rollback}
+\subsubsection{Continuous integration and release checks}\label{sec:release}
+\pr{21} passed its checks and then failed after another change
+reached \texttt{main}. We required branches to pass against the latest base.
+On \pr{42} we forced lint and test failures separately. The
+\file{docs/evidence/issue-20-ci-gate.json}{recorded recovery} shows both
+checks passing while GitHub still required peer review.
+
+We automate routine checks on pull requests and pushes to \texttt{main}.
+The release path starts manually because it needs access to the shared
+artifacts and more compute. A reviewer can follow one model revision through
+the \file{.github/workflows/release-validation.yml}{validation workflow}
+and see which later steps still require evidence.
+
+\begin{exhibit}
+\captionof{table}{Release evidence by source revision. A check applies to the
+revision it executed.}
+\begin{tabularx}{\linewidth}{@{}L{3.35cm}Y@{}}\toprule
+Execution & Result and scope \\\midrule
+2 Nov, \file{docs/release-validation.md}{local validation}\newline \texttt{66266e0} &
+An empty cache retrieved 15 DVC objects in 15.96 seconds. The command finished
+in 56.76 seconds after checking identities, all 118 data rules, 10 minimum
+cases, 12 directional cases and the unchanged control. Separate runs returned
+1 for missing weights and 124 for an imposed one-second timeout.\\[5pt]
+16 Nov, \href{\repo/actions/runs/43846769820}{Actions validation}\newline \texttt{01984a4} &
+The workflow retrieved and checked the selected artifacts. Attempt 1 passed
+and uploaded validation artifact \texttt{14216335565}. This job stops before
+building a release image.\\[5pt]
+7 Dec, \href{\repo/actions/runs/\MainCIRun}{integrated CI}\newline \texttt{1f10222} &
+Lint and tests passed on the merged implementation. Separate jobs checked
+\href{\repo/actions/runs/47864901757}{workflow syntax and contexts} and
+\href{\repo/actions/runs/47864901722}{monitoring configuration}. The earlier
+model validation cannot qualify this revision for publication.\\\bottomrule
+\end{tabularx}
+\end{exhibit}
+
+The validation command has a 900-second budget within a 30-minute Actions job.
+It skips training, invariance and test-set scoring. The
+\file{docs/image-publication.md}{publication workflow} checks the successful
+run and attempt against the downloaded archive digest, then compares the
+source, locks, settings and model identity before building. A changed commit
+requires fresh validation. Private GitHub Container Registry (GHCR) publication
+also requires a positive visibility check after the push. A missing package
+response alone cannot establish privacy.
+
+\subsubsection{What happens when an update fails}
+The \file{docs/deployment-release.md}{rollout tool} requires two complete
+release records, one for the accepted baseline and one for the candidate.
+Each must identify its published image digest, model and configuration.
+The November VM build lacks that release record, so it cannot act as the
+baseline for this drill.
+
+Under one exclusive lock, the operator verifies a baseline forecast and
+records the pending change. The two containers share one loopback port.
+Clients lose access between stopping the baseline and starting the candidate.
+The controller checks a forecast before accepting the change. If that check
+fails, it restores the baseline and verifies another forecast. Even after
+successful recovery the command returns 1, so a failed update remains visible.
+
+The \file{tests/test_rollout.py}{transaction tests} use fixtures. We still need
+a private image digest and an independent Linux amd64 startup before we can
+measure the interruption and verify recovery on Virtech.
+
+\topic{M6 \enspace / \enspace Resources and latency}
+\subsection{M6. Monitoring forecasts and the service}
+\subsubsection{Resource monitoring and the cost of a second client}\label{sec:capacity}
+When a forecast takes twice as long, we want to know whether the extra wait
+buys more throughput. We measured both on Virtech on 2 November.
+\file{docs/experiments/009-serving-benchmark.md}{Experiment~009} ran an
+isolated copy of the selected model twice, first to measure it and then
+to check the result after a fresh start. Each run used the same synthetic
+TAS input and served 47 requests, including warm-up and probes. All 94
+returned without HTTP errors.
+
+\begin{exhibit}
 \input{latency-chart.tex}
-\caption{Historical selected-model VM experiment: warm p95 response time, seconds,
-from 20 requests per phase. One guest CPU, a 2~GiB container cap and one retained
-synthetic TAS history. Source/image differ from the final release; discovery and
-confirmation are small experiments, not uncertainty intervals.}\label{fig:latency}
-\end{figure}
+\captionof{figure}{Warm 95th percentile response time (p95) on one guest CPU.
+Each bar represents 20 requests. The two runs used separate container lifetimes
+and a 2~GiB memory limit. Neither includes external network latency.}\label{fig:latency}
+\end{exhibit}
 
-Peak container memory was about 1.266~GiB. The two benchmark stops returned
-exit~137 after the one-second timeout, with no OOM recorded. The release
-drill needs a separate clean-stop check on the actual deployment.
+During confirmation, throughput rose from 0.2203 to 0.2238 forecasts per
+second when we moved from one simultaneous request to two. The p95 rose
+from 5.028 to 9.363 seconds. With one CPU and serial sampling, clients
+mostly waited longer. We would keep the replay sequential on this VM.
+Twenty requests per phase and a single input give us little basis for a
+latency guarantee or a claim about maximum capacity.
 
-We ran the monitoring scenarios locally with synthetic inputs. They have
-yet to run against Virtech. In the November outage test,
-\texttt{ForecastApiDown} fired \OutageDelay{} seconds after we stopped the
-fixture API. It cleared after restart, and the next forecast returned 200
-(Figure~\ref{fig:outage}). The alert hold was one minute, with two-second
-scrape and evaluation intervals. On 6 December we rebuilt the fixture using
-the \file{docs/monitoring-scenarios.md}{runbook} and repeated the test. The
-alert fired after \ReproductionDelay{} seconds, cleared and the forecast
-returned 200 again. Prometheus evaluates the alerts, and notification routing
-is unconfigured.
+The two containers took 14.833 and 15.544 seconds to become ready. Peak
+container memory reached 1.266~GiB. Both stops returned code 137 after the
+benchmark's one-second timeout. The out-of-memory and limit-hit counters
+stayed at zero. The benchmark therefore leaves graceful shutdown within one second unproven.
 
-\begin{figure}[ht]\centering
+\kicker{What the dashboard measures}
+In the integrated service, Prometheus scrapes \texttt{/metrics} every 15
+seconds. We count completed requests by method, route and status class,
+grouping unknown paths under one label. Scrapes do not count as forecast
+traffic. The Grafana dashboard shows completed request durations and calls
+in progress. That last count excludes work still waiting to enter the handler.
+
+For the \file{docs/monitoring-service.md}{resource panels} we use the rate
+of CPU seconds and process resident memory. Neither gives the container's
+memory high-water mark, which we read directly for the benchmark. On a
+platform where the collector cannot read Linux process data, the API reports
+that the samples are unavailable. A missing measurement must never look
+like an idle process using zero memory.
+
+\topic{M6 \enspace / \enspace Fault injection and recovery}
+\subsubsection{Service failure and recovery}
+In our first Docker outage test, Prometheus cleared the alert after restart
+but the next client request failed. Docker had assigned a different port.
+The client still used the original one. We changed the runner to read the
+binding again and open a fresh connection after restart. We also kept a
+successful forecast as the final check of recovery.
+
+\begin{exhibit}
 \input{outage-chart.tex}
-\caption{November local Docker outage with a synthetic predictor. Time is
-measured in seconds from scenario start. The marks show fault onset, alert
-firing, clearing and the recovered forecast.}\label{fig:outage}
-\end{figure}
+\captionof{figure}{The repaired November run with a synthetic predictor.
+The time axis starts when the scenario starts. The alert fired
+\OutageDelay{} seconds after we stopped the API.}\label{fig:outage}
+\end{exhibit}
 
-We added a 0.25-second delay to three synthetic requests. They returned in
-0.257--0.265 seconds, and a request after removing the delay took 0.004
-seconds. The change appeared in the duration histogram. The stack has no
-configured latency alert. We retained an earlier failed run that used a stale
-port after restart and a separate slow run that returned 503.
+On 6 December we \file{monitoring/scenarios/docker-outage-reproduction-2026-12-06.json}{repeated the outage}
+with a fresh local fixture. The alert fired after \ReproductionDelay{} seconds
+and cleared 7.45 seconds later. The next forecast returned 200. Both tests
+used two-second scrape and rule intervals with the usual one-minute hold.
+The normal stack evaluates every 15 seconds, so we would expect different
+timing there. Prometheus evaluates the rules locally. We have no notification
+receiver configured.
 
-\subsection{M6: Model performance and chronological monitoring}
+\begin{exhibit}
+\captionof{table}{Which failure should the operator investigate first?
+The \file{monitoring/service/rules/alerts.yml}{service rules} distinguish an
+absent target from a failed scrape.}
+\begin{tabularx}{\linewidth}{@{}L{4.35cm}Y@{}}\toprule
+Signal & First check and consequence \\\midrule
+No target series & Inspect the scrape job and target discovery. Request counts cannot establish availability while the target is missing.\\[3pt]
+Target present, \texttt{up} equals 0 & Check the API process, port binding and scrape error.
+A client may still reach a different route, as the December VM check illustrates.\\[3pt]
+Successful scrape, model unavailable & Check \texttt{/ready}, the checkpoint mount and startup logs before retrying.\\[3pt]
+Model ready, duration rising & Compare request rate with calls in progress and CPU use. Try a single client before increasing concurrency.\\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
-The replay client records forecasts, model/settings/source identities and
-progressively released actuals in SQLite. It reads only training/validation
-artifacts matching the recorded identities. A target at position $t$ is usable
-only after its declared observation-release clock. Forecast steps and unique
-state/target pairs are different denominators when origins overlap.
+In the \file{monitoring/scenarios/local-evidence-2026-11-12.json}{slow-request scenario}
+we added 0.25 seconds to three calls. They took 0.257--0.265 seconds, then
+a call took 0.004 seconds after we removed the delay. The histogram captured
+the change. We have no latency alert. A separate earlier attempt returned
+503 on all three delayed calls. We fixed how the runner writes and verifies
+the fault file, although the log could not establish the original cause.
 
-The quality consumer reuses training-only lag-336 MASE scales and the stored
-lag-48 comparison. It reports MAE, MASE, empirical p10/p90 coverage, mean interval
-width, pending joins and per-state/horizon sample status. The default minimum is
-30 matched rows per group, set before execution. Missing truth or insufficient
-samples produce explicit states rather than zero error or an apparently healthy
-dashboard. The exporter signals report availability. Error and coverage remain
-dashboard measurements, with threshold decisions pending.
+\topic{M6 \enspace / \enspace Forecast quality}
+\subsubsection{Scoring forecasts as observations arrive}
+The replay client records each forecast in SQLite with its source and model
+identity. A target at position $t$ becomes visible to monitoring at
+$t+1+\mathrm{delay}$. This simulates late reporting without changing what
+the next forecast can use as history. SQLite lets a writer resume a run
+while readers score a consistent snapshot.
 
-In the fresh delayed-observation fixture, clock~516 had 6 matched and 186 pending
-forecast steps. Releasing through clock~563 produced 192 matches and zero pending.
-The fixture's display minimum of two illustrates the transition; default
-minimum-30 horizon groups remained insufficient. These synthetic perfect
-intervals cannot estimate selected-model calibration.
+In the \file{docs/replay.md}{overlap test}, two states each had forecasts at
+origins 512 and 513. With delay 2, the monitor had six matches and 186
+pending steps at clock 516. At 563 it had 192 matches, but only 98 distinct
+state and position pairs. Both forecasts of a shared target deserve a score.
+For drift detection we count that observation once.
 
-The historical selected-model replay covers the first 30 validation origins per
-state, with 150 forecasts and 7,200 released joins. On those same rows, the
-selected model had lower MASE than lag-48 in all five states (0.39--1.00 versus
-0.64--1.61). Its empirical p10--p90 coverage ranged from 61.25\% to 74.93\%,
-below nominal 80\% in every state (Figure~\ref{fig:coverage}). Each state/horizon
-has 30 rows, and observations within a forecast are dependent. Calibration on the
-full validation block remains open.
-The \file{docs/MODEL_CARD.md}{model card} records this undercoverage as a
-limitation.
+\subsubsection{The nominal 80\% interval missed one observation in three}
+The selected model's \file{monitoring/quality/validation-subset.json}{historical replay}
+covered the first 30 of 365 validation origins per state. It produced
+150 forecasts at a four-step reporting delay. We compared each median with
+the lag-48 forecast on exactly the same released observations.
 
-\begin{figure}[ht]\centering
+\begin{exhibit}
+\captionof{table}{Results per state on 1,440 matched steps. MAE and mean
+interval width use the source scale. The last column counts observations
+between p10 and p90, including the endpoints.}
+\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}\toprule
+State & Daily MASE & Model MASE & Model MAE & Mean width & Inside interval\\\midrule
+\replayrows
+\bottomrule
+\end{tabularx}
+\end{exhibit}
+
+\begin{exhibit}
 \input{coverage-chart.tex}
-\caption{Historical selected-model p10/p90 coverage on 30 validation origins per
-state (1,440 steps/state). The dashed line is nominal 80\%, not an adopted SLO.
-Percentages are drawn directly from the versioned subset summary.}\label{fig:coverage}
-\end{figure}
+\captionof{figure}{Coverage fell short in all five states. The dashed line
+marks the nominal interval. The study has 30 observations at each forecast
+horizon per state, with dependence across steps.}\label{fig:coverage}
+\end{exhibit}
 
-Alibi Detect compares weekly-residual features with 104 complete training
-weeks. Each test needs eight weeks, or 2,688 half-hourly positions. The
-historical validation control raised \UnadjustedAlarms{}/\DriftWindows{}
-state-window alarms. The reference pools all seasons, so we tested whether
-annual seasonality could explain the alarms. We centered the features by
-annual phase using nine earlier training years and kept the samples and
-thresholds fixed. The adjustment raised the count to
-\SeasonalAlarms{}/\DriftWindows{}. The causes remain open, so we use the
-alarms to guide investigation.
+Tasmania had the lowest model MASE (0.386), yet 558 of its observations
+fell outside the interval. Across the five states, \Within{} of \Scored{}
+steps fell inside (\Empirical\%). The model beat the daily rule on point error in every state, yet its intervals missed roughly one value in three instead of one in five.
+We would examine misses by horizon before relying on the intervals for a
+decision. This subset cannot establish full-year coverage.
 
-\begin{samepage}
-First detections of the declared shifts took 56--112 nominal days. During the
-persistent level shift, SA missed three affected windows and VIC missed one.
-The 30-origin selected-model replay supplied only 1,248 of the first window's
-2,688 released positions per state. It was too short to test drift through replay.
-One full aligned window needs 56 daily origins, about 280 forecasts across the
-five states.\par
-\end{samepage}
+The \file{docs/forecast-quality.md}{quality report} withholds scores for
+groups below 30 matches by default. The exporter removes measurements when the
+report goes missing or ages past 300 seconds. That timer measures how recently
+we wrote the file. The replay clock tells us how far the observations progressed.
 
-The synthetic control stayed quiet in all five states at position~37,632.
-All states flagged the imposed level shift at 40,320 and cleared after the
-original distribution returned at 43,008. These positions are scheduled
-test results. The historical control results above describe the detector on
-real demand. Drift and low coverage prompt manual investigation.
+\topic{M6 \enspace / \enspace Drift and feedback}
+\subsubsection{Demand drift and the time needed to detect it}
+For each state we estimated a weekly demand profile on the last 104 complete
+training weeks. We subtracted it and summarised each week by the mean and
+standard deviation of the residuals. Alibi Detect compares those features
+against the training reference with two-sided Kolmogorov--Smirnov tests.
+We divided the nominal 0.05 budget across five states, six disjoint windows
+and two features. Serial dependence limits how we can interpret the resulting
+threshold of $0.05/60$.
 
+\begin{exhibit}
+\captionof{table}{\file{monitoring/drift/assessment-summary.json}{Drift assessment}
+on historical validation demand. We imposed each change separately after the
+first window. Delay counts nominal days of observations until first detection.}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+State & Alarms without intervention & Level shift & Doubled variability\\\midrule
+NSW & 2 of 6 & 56 days & 112 days\\
+VIC & 1 of 6 & 56 days & 56 days\\
+QLD & 2 of 6 & 56 days & 56 days\\
+SA & 2 of 6 & 56 days & 112 days\\
+TAS & 1 of 6 & 56 days & 56 days\\\bottomrule
+\end{tabularx}
+\end{exhibit}
+
+The synthetic control raised no alarms in 30 comparisons. On unmodified
+historical demand the detector flagged \UnadjustedAlarms{} of \DriftWindows{}.
+Natural shifts could account for some of these alarms. To check for annual
+seasonality, we centred each feature by its position in a 52-week cycle
+using nine earlier training years. With the same windows and thresholds,
+the \file{monitoring/drift/seasonal-control-2026-12-05.json}{adjusted count}
+rose to \SeasonalAlarms{}. That correction did not help.
+
+Every state flagged the imposed increase of one training standard deviation
+after the first eight weeks. As the shift continued, SA missed three subsequent
+windows and VIC missed one. We would use the detector for investigation.
+Its delay and missed windows make it a poor trigger for automatic retraining.
+
+\kicker{Why the 30-day replay could not run the detector}
+One comparison needs $8\times336=2,688$ positions per state. The first
+aligned window starts at 195,888, four days after validation begins.
+The replay supplied only $30\times48-192=1,248$ eligible positions per
+state. Starting at the same origin would require 60 daily forecasts per
+state, 300 in total, and release through clock 198,580 at delay 4. We
+calculated that requirement without extending the replay.
+
+\subsubsection{Feedback and retraining}
+The implemented cycle ends at diagnosis. We would first check for missing
+observations or a change in scale, then compare errors against the daily
+baseline on the same released rows. If point error stays low while coverage
+falls, the next experiment should test interval calibration before we spend
+more energy updating the weights.
+
+For a sustained loss against the baseline, a future job could version a
+fresh block in DVC, run the data checks and train a candidate offline. We
+would log both models on common validation origins in MLflow, fix the
+promotion rule and reserve a later untouched block for evaluation. The
+October test block has already informed a decision. A reviewer would still
+need to approve the candidate before release validation and rollout.
+
+\topic{Retrospective}
 \section{Self-evaluation of the project}
+\subsection{What changed our judgement}
+Several of our checks gave reassuring results for the wrong reason. On Windows the weekly forecast had the right score but a different
+target hash. The fine-tuned checkpoint passed every minimum-functionality
+test while losing accuracy on all six repeating patterns. During an outage
+the alert cleared before the client could reach the service. In each case,
+a second observation changed what we could conclude.
 
-The selected checkpoint improved mean error. Interval calibration and the
-concentration of error at the worst origins are the next questions for the
-model. We left holiday errors out because we could not establish the archive's
-civil clock. We also learned how much data the drift monitor needs before it
-can score a window. The first comparison needs 56 nominal days of released
-observations, which limits how early it can detect a change.
+We would keep the selected model for the historical point-forecast task.
+The closest of the three predeclared comparators trailed by 0.2604 mean test MASE. If the task
+were to set a reserve from an upper quantile, we would need a different
+success criterion. Our coverage calculation combines misses above and below
+the interval. It cannot tell us how often the upper bound alone fell short.
+That distinction matters more for that decision than a further reduction
+in average point error.
 
-We would agree on release evidence and reviewer access earlier next time.
-A restarted container can get a different port, so we check its binding
-before testing recovery. We also added separate workflow validation after
-YAML checks missed an Actions expression error. The original failures and
-their reruns are in the evidence record.
+\subsection{What we would change in the next iteration}
+We would start with a small end-to-end release while the model comparison
+was still running. Preparing an independently retrievable baseline early
+would give us something to roll back to. We also need a durable home for
+the validation reports after Actions artifacts expire. A checksum lets a reviewer verify a saved report. It cannot recover an expired file.
 
-The training, validation and test split applies model selection and held-out
-evaluation from the master's Machine Learning course. We used the two-sample
-testing ideas from Statistical Inference and Modeling to compare demand windows
-against a training reference~\cite{mds-curriculum}. The MLOps course added the
-engineering work needed to reproduce those comparisons, serve the selected model
-and recover it after a failed deployment~\cite{course-lab}.
+For monitoring, we would plan the replay length with the detector window
+in hand. Thirty origins per state let us exercise the joins and inspect every
+horizon, yet left the first drift test short by 1,440 observations per state.
+We would reserve enough time for a complete window and inspect how often
+drift coincides with rising forecast error.
 
-\subsection{AI assistance}
+\subsection{What we used from other courses}
+In Machine Learning we learned to separate model selection from evaluation.
+Here that meant choosing a training seed on validation and keeping the daily
+comparator even after the weekly baseline overtook it on test.
+Statistical Inference and Modeling gave us the two-sample tests and
+multiple-comparison correction used in drift monitoring~\cite{mds-curriculum}.
+The historical alarms showed why we also had to question the independence
+and stability of our samples.
 
-We used Codex to investigate the data and compare alternatives, implement
-parts of the evaluator and test runner, and repair model provenance. Claude
-Code helped with data validation and the initial report. It suggested taking
-the checkpoint trained with seed~7 to the test set because that seed had been
-fixed in advance. We selected the checkpoint trained with seed~8 because it
-scored best on validation. The forecast sampler kept seed~7 for every comparison.
+\subsection{AI assistance and responsibility}
+Pablo proposed the training options and checked the validation records in
+MLflow. Claude Code implemented training and parts of the evaluator, helped
+diagnose the GPU memory problem and suggested testing training seed 7 because
+we had fixed it in advance. Sindri chose seed 8 on validation. Pablo reviewed
+that choice and the test path before the run. Sampling stayed at seed 7.
 
-We used Codex to develop parts of the release and monitoring code, write
-tests and run controlled scenarios. It also helped check the evidence,
-revise the report and produce figures. The notebook records how we used the
-suggestions in individual decisions.
+Claude Code drafted the initial report and wrote the first versions of the GX configuration and validation code. We used
+Codex for source checks, experiment tracking, checkpoint provenance and
+behaviour tests. It implemented parts of the API, release tools and monitoring
+and ran controlled scenarios. For this revision it rebuilt the data checks,
+compared stored predictions and drafted the text and figures. Annex~A records
+the individual decisions and how the people involved assessed the work.
 
-\subsection{Remaining delivery work}
-
-We need to agree on the release freeze and the archive for the evidence from
-Actions. Once the source is frozen, we can validate it, publish the image and
-ask another operator to start it with the selected model. The Virtech drill then
-measures the interruption and checks that rollback restores a forecast.
-Annex~C lists the remaining checks.
-
-For the annual seasonality check, DVC could not retrieve the two processed
-blocks. We reconstructed them from the pinned public archive and verified
-both stored checksums. Access from a reviewer account still needs checking.
-
+\topic{References}
 \input{references.tex}
-\zlabel{main-report-end}
-\clearpage\appendix
-\section{Engineering Decision Notebook}
+\kicker{Reading the evidence}
+The implementation links point to \href{\repo/tree/\MainSource}{1f10222} on the shared branch.
+The cards and delivery guides use the document snapshot
+\href{\repo/tree/\docpin}{d7f7ef5} from \pr{101}. The experiments identify the versions
+they ran. The archive that accompanies this revision contains the editable report.
 
-These entries reproduce the tracked
-\file{docs/edn/README.md}{Engineering Decision Notebook}. Each entry records
-the decision and rationale, the people involved, and the response to AI where
-applicable. The publication and rollback entries are tracked separately for
-team review.
+\kicker{Project records}
+These records contain our observations. Some links require access to the
+course organisation or to DagsHub.
+
+\begin{exhibit}
+\begin{tabularx}{\linewidth}{@{}L{3.4cm}Y@{}}\toprule
+Area & Primary project evidence \\\midrule
+Forecasting &
+\file{docs/experiments/001-baseline-chronos.md}{Baseline reproduction},
+\file{docs/experiments/002-energy-measurement.md}{energy measurement},
+\file{docs/experiments/004-chronos-fine-tuning.md}{training runs and test plan},
+\file{docs/experiments/008-selected-checkpoint-behaviour.md}{behaviour tests}.\\[4pt]
+Data validation &
+\file{docs/data-validation.md}{Rules and commands},
+\file{reports/validation.json}{summary},
+\file{tests/test_validation_checks.py}{failure cases}.\\[4pt]
+Delivery &
+\file{docs/api.md}{API contract and response},
+\file{docs/evidence/serving-benchmark-2026-11-02.json}{request timings},
+\file{docs/release-validation.md}{release checks},
+\file{docs/deployment-release.md}{rollback procedure}.\\[4pt]
+Monitoring &
+\file{monitoring/replay/validation-smoke.json}{selected-model replay},
+\file{monitoring/quality/validation-subset.json}{state and horizon scores},
+\file{monitoring/drift/seasonal-control-2026-12-05.json}{seasonal comparison},
+\file{docs/monitoring-scenarios.md}{service faults and recovery}.\\\bottomrule
+\end{tabularx}
+\end{exhibit}
+\zlabel{main-report-end}
+
+\topic{Annex A \enspace / \enspace Decision records}
+\appendix
+\section{Engineering Decision Notebook}
+The following 23 entries come from the \href{\repo/tree/\docpin/docs/edn}{notebook files}
+in the delivery draft. Each entry describes the decision at the time its
+author recorded it. Later work can change the implementation status.
+For example, the team merged the serving and monitoring decisions in
+\pr{97}. The publication and rollback proposals remain outside this annex.
 
 {\small
 \input{edn-annex.tex}
 }
 
-\needspace{9\baselineskip}
-\section{Requirements and supporting evidence}
+\topic{Annex B \enspace / \enspace Requirements}
+\section{Requirements and supporting evidence}\label{sec:req}
+The \docfile{requirements.md}{requirements register} distinguishes the choices
+agreed in \issue{5} and \pr{30} from proposals and measurements. We group
+the requirements here by the evidence needed to check them. The last column lists limits and follow-up checks.
 
-The \file{docs/requirements.md}{requirements register} gives the individual
-functional and non-functional requirements, their sources and verification.
-Table~\ref{tab:annex-requirements} links the checks that support the requirements
-used in this report.
-
-\begin{table}[ht]\centering
-\caption{Requirement groups and their evidence.}
-\label{tab:annex-requirements}
-\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
-Requirements & What was checked & Remaining evidence \\\midrule
-FR-1--4, NFR-13--14 & Pinned archive, parser, splits and data checks.
-& Independent retrieval from the DVC remote. \\
-FR-5--10, NFR-1--3, NFR-15 & Baselines, held-out MASE and training provenance.
-& Release validation with the frozen source. \\
-FR-11--13, NFR-4, NFR-7--10, NFR-12 & API contract, CPU container and historical
-serving benchmark. & Published-image startup, target rollback and agreed
-operating thresholds. \\
-FR-14--16, NFR-16--17 & Delayed replay, drift, sampled coverage and model
-behaviour. & Monitoring on the released stack and calibration on the full
-validation block. \\
-NFR-5--6, NFR-11 & CI checks, training/evaluation energy estimates and
-attribution. & Serving energy measurement. \\\bottomrule
+\begin{exhibit}
+\captionof{table}{Functional requirements (FR) and non-functional requirements
+(NFR) for the model and service.}
+\begin{tabularx}{\linewidth}{@{}L{3.25cm}YY@{}}\toprule
+Requirement & Evidence & Limit or next check \\\midrule
+FR-1 to 4\newline NFR-13, 14\newline Data integrity &
+\file{src/dataset.py}{Archive verification}, split boundaries, all nine tables
+and the complete origin grid. &
+Reject archive changes even if the resulting table still passes its schema
+checks. Verify a reviewer's remote access separately.\\[6pt]
+FR-5 to 9\newline NFR-1 to 3\newline Reproducibility &
+\file{docs/experiments/001-baseline-chronos.md}{Windows baseline reproduction},
+\file{tests/test_splits.py}{causal window tests} and the
+\file{docs/edn/0002-mlflow-tracking.md}{MLflow record}. &
+A change in device can affect sampled forecasts. The observed mean difference
+of 0.0015 does not define a cross-device tolerance.\\[6pt]
+FR-10\newline NFR-15, 16\newline Accuracy by state &
+\experiment{} met the fixed mean-error rule and the selected checkpoint
+also won in all five states. &
+The state-by-state criterion came after the results. Only the mean-error rule
+governed selection.\\[6pt]
+FR-16\newline NFR-5\newline Testability &
+\file{docs/experiments/008-selected-checkpoint-behaviour.md}{Model tests}
+and \file{docs/evidence/issue-20-ci-gate.json}{recorded CI failure and recovery}. &
+The synthetic regression in Figure~\ref{fig:pattern} passed the absolute
+limits. Compare the change relative to the base model too.\\[6pt]
+NFR-6, 8\newline Resource use &
+\file{docs/evaluation.md}{Energy protocol} and the 1,800-second training and
+one-hour evaluation caps set during the pilot. &
+One timeout has no energy record. We have yet to measure serving energy.\\[6pt]
+FR-11 to 13\newline NFR-4, 7, 9, 12\newline Service behaviour &
+\file{tests/test_api.py}{Endpoint tests}, \file{docs/container.md}{container checks}
+and \file{docs/experiments/009-serving-benchmark.md}{VM measurements}. &
+Independent startup and rollback remain open. The team has yet to adopt
+latency or uptime targets and an API authentication policy.\\[6pt]
+NFR-10, 11\newline Transparency and licensing &
+The \docfile{DATASET_CARD.md}{dataset} and \docfile{MODEL_CARD.md}{model}
+cards identify the source, attribution and intended use. &
+Resolve the physical units and clock mapping before joining civil timestamps
+or reporting energy quantities from these values.\\[6pt]
+FR-14, 15\newline NFR-17\newline Monitoring &
+\file{docs/replay.md}{Delayed joins}, \file{docs/drift.md}{input alarms} and
+\file{docs/forecast-quality.md}{interval coverage}. &
+Estimate coverage over the full validation block and compare alarms with
+forecast errors before adopting a response threshold.\\\bottomrule
 \end{tabularx}
-\end{table}
+\end{exhibit}
 
-The \file{docs/DATASET_CARD.md}{dataset card} records the exploratory findings
-and the limits on interpreting positions as civil time.
-\file{docs/experiments/004-chronos-fine-tuning.md}{Experiment 004} keeps the
-model comparisons. The \href{https://github.com/orgs/mlops-2627q1-mds-upc/projects/3}{Project board}
-and \file{CONTRIBUTING.md}{working agreement} document task tracking and how
-the team coordinates reviews.
 
-\needspace{7\baselineskip}
-\section{Replication and reviewer checklist}
+\topic{Annex B \enspace / \enspace Dataset and model cards}
+\phantomsection\label{sec:cards}\subsection*{Dataset and model card supplement}
+The following metadata describe the versions used in this report. They
+supplement the linked project cards. Both cards refer to the same five
+state series, so a change to the scope of the data also changes where the
+model can be used.
 
-The \href{\repo/tree/docs/85-final-delivery/docs/delivery}{delivery sources}
-contain the build script, versioned figure inputs and 15-minute speaker guide.
-The build manifest records the document snapshot and its implementation
-reference. The \href{\repo/actions/runs/\MainCIRun}{linked CI run} checks the
-same merged implementation used throughout the report.
+\kicker{Australian electricity demand \quad / \quad \docfile{DATASET_CARD.md}{Dataset card}}
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},xleftmargin=1em]
+dataset: Monash-University/monash_tsf
+configuration: australian_electricity_demand
+revision: 58aafbe2712ff481c014f562e42723f2820fd5d4
+license: cc-by-4.0
+task_categories: [time-series-forecasting]
+\end{Verbatim}
+\begin{exhibit}
+\begin{tabularx}{\linewidth}{@{}L{3.65cm}Y@{}}\toprule
+Field & Project use \\\midrule
+Curation and language &
+Godahewa and colleagues compiled the Monash archive~\cite{monash,aus-elec}.
+We chose numeric half-hourly data for daily and weekly comparisons. No
+natural language is involved.\\[4pt]
+Instance and fields &
+The \href{https://huggingface.co/datasets/Monash-University/monash_tsf/tree/58aafbe2712ff481c014f562e42723f2820fd5d4}{pinned source}
+identifies Tasmania as T5. Its Parquet file has an integer timestep index
+and a float32 TAS column. The series has 230,736 rows.\\[4pt]
+Personal information and bias &
+The unit of observation is a state total. The files contain no individual
+meter readings. Excluding industrial load and pooling whole states mean we
+cannot estimate the experience of individual customers or small communities.\\\bottomrule
+\end{tabularx}
+\end{exhibit}
 
-\begin{enumerate}
-\item Agree on one report source and a freeze for the release commit. Confirm
-reviewer access to GitHub, the Project, DagsHub and the release evidence
-from the reviewers' own accounts.
-\item Follow \file{docs/replication.md}{the replication guide} for locked setup,
-the quick checks and data/model retrieval.
-\item Run release validation on the frozen source. Retain the successful
-Actions run and artifact, publication manifest and image digest. An
-independent Linux amd64 operator should verify startup and forecast with the
-selected model.
-\item Confirm UPC/VPN access and the target identity. Adopt a verified baseline,
-then measure the deployment interruption and verify the restored forecast after
-a controlled failure. Use one worker and two model threads.
-\item Confirm the final contribution assessment, complete the EDN annex and
-rehearse the talk. Verify the dates and hand-in access in Atenea before submission.
-\end{enumerate}
+\kicker{Endesa demand forecaster \quad / \quad \docfile{MODEL_CARD.md}{Model card}}
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},xleftmargin=1em]
+base_model: amazon/chronos-t5-small
+base_revision: a971ba21945c4f1796b17a91fe69214b5f4ad472
+base_license: apache-2.0
+training_run: 639eba4cc7e74de08ffab64beee715db
+weights_sha256: 746f9c3a9b61d452754f461a64c1529b2c07d8327ab8c33f804daa98c94c8cd9
+\end{Verbatim}
+\begin{exhibit}
+\begin{tabularx}{\linewidth}{@{}L{3.65cm}Y@{}}\toprule
+Use & Recommendation \\\midrule
+Direct use &
+Send 512 values for one state with the example in Section~\ref{sec:api}.
+Read the 48 medians as positional forecasts in the input scale.\\[4pt]
+Downstream use &
+Join each prediction to the released observation and the seasonal baseline
+using the same state and position. Report coverage beside point error.\\[4pt]
+Risks and exclusions &
+Coverage differed by 13.68 percentage points between NSW and TAS in the
+short replay. Avoid extrapolating one state's uncertainty to another or
+using these quantiles to allocate reserves.\\[4pt]
+Authorship and citation &
+Cite Ansari et al.\ for Chronos~\cite{chronos} and Team Endesa, FIB--UPC,
+for the adapted checkpoint in \experiment. The cover lists the authors
+and team contact.\\\bottomrule
+\end{tabularx}
+\end{exhibit}
+
+\topic{Annex C \enspace / \enspace Replication}
+\section{Replication guide}\label{sec:replicate}
+These commands assume a fresh checkout of the
+\href{\repo/tree/\MainSource}{reviewed implementation}, Python 3.11 and
+\texttt{uv}. Record the full commit before comparing any output. The
+\docfile{replication.md}{full guide} also covers artifact credentials and
+optional model checks.
+
+\kicker{1 \quad Check the code without data or weights}
+\begin{Verbatim}[fontsize=\small]
+git rev-parse HEAD
+uv sync --locked --dev
+make lint
+make coverage
+\end{Verbatim}
+The routine checks use fixtures. A reviewer can exercise delayed truth with
+the following local scenario. Use a fresh output directory for each run.
+
+\begin{Verbatim}[fontsize=\small]
+uv run --no-sync python -m src.monitoring_scenarios run \
+  --scenario delayed-observation --directory temporary/review-delay-01
+\end{Verbatim}
+Expect six matches at clock 516 and 192 at clock 563. Inspect pending steps
+and unique observations alongside the matches.
+
+\kicker{2 \quad Retrieve only the data and inspect the checks}
+With an authorised DVC account, request the explicit data paths below.
+An unrestricted pull would also fetch the model.
+
+\begin{Verbatim}[fontsize=\small]
+uv run --locked dvc pull -r origin data/raw.dvc \
+  data/processed/train.parquet data/processed/validation.parquet \
+  data/processed/test.parquet data/processed/origins.parquet
+uv run --locked python -m src.gx_context_configuration
+uv run --locked python -m src.validate_data
+\end{Verbatim}
+
+Check \texttt{reports/validation.json} for 118 checks and zero failures.
+Open \path{gx/uncommitted/data_docs/index.html} and select
+\texttt{raw\_TAS} to compare the four rules in Figure~\ref{fig:gx}.
+
+\kicker{3 \quad Reproduce the weekly baseline on validation}
+Keep the run local so the check leaves the shared experiment unchanged.
+
+\begin{Verbatim}[fontsize=\small]
+mkdir -p temporary/replication
+uv run --locked python -m src.modeling.evaluate --method seasonal_lag336 \
+  --tracking-uri sqlite:///temporary/replication/mlflow.db
+\end{Verbatim}
+
+Expect 87,600 predictions and mean MASE 1.201974712215821. Compare target
+hashes before attributing a difference to the predictor. These commands
+leave the test block out of forecast scoring.
+
+\kicker{4 \quad Inspect a selected-model response}
+The \file{docs/api.md}{API guide} covers retrieval of the separate checkpoint
+and local startup with one worker. Run the example in Section~\ref{sec:api}
+and compare its identifiers with the \file{models/chronos-t5-small-fine-tuned.provenance.json}{provenance file}.
+Follow with a history of 511 values and expect HTTP 422. Verifying a published
+image on Virtech requires the separate procedure in Section~\ref{sec:release}.
 \end{document}

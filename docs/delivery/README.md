@@ -20,9 +20,23 @@ python3 docs/delivery/build.py --output temporary/issue-85/artifacts
 ```
 
 The builder refuses output outside ignored `temporary/` and leaves the source,
-data, caches and original materials unchanged. It reads versioned JSON for the
-coverage, serving and outage figures. It writes the figures' input data and
-the EDN annex to the output directory, then compiles each PDF twice. No TeX package
+data, caches and original materials unchanged. The builder reads the recorded API response in
+`docs/api.md` and the two minimum-functionality reports to plot the synthetic
+forecast and compare errors on the same continuation. The monitoring JSON
+supplies the interval counts, coverage, serving times and outage timeline.
+The builder writes the chart inputs and the EDN annex to the output directory
+and compiles each PDF twice.
+
+The report includes a crop of the raw TAS validation page (`gx-tas.png`).
+On 11 December 2026 the report revision used a local copy of the archive
+with the pinned SHA-256. The parser and split code produced the raw directory
+hash and four processed hashes in `data/raw.dvc` and `dvc.lock`. The GX and
+Python checks passed. To inspect equivalent results with authorised data access,
+follow Annex C and select the raw TAS validation in Data Docs. The screenshot
+contains the four GX checks on this table. It omits the surrounding navigation
+and contains no underlying demand series.
+
+No TeX package
 installation or shell escape occurs. Build logs and a source/output hash manifest
 are local. An existing output directory can be rebuilt; archive the preceding
 draft first if its evidence must be retained. Output names are stable:

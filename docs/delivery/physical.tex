@@ -1,0 +1,17 @@
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small,>=Stealth,
+  area/.style={rounded corners=3pt,draw=ink!35,fill=ink!3},
+  box/.style={draw=accent,fill=white,rounded corners=2pt,align=center,minimum height=1cm},
+  flow/.style={->,ink!75,thick}]
+\draw[area] (-.15,.85) rectangle (4.65,-2.55);
+\draw[area] (6.6,.85) rectangle (16.15,-2.55);
+\node[anchor=west,text=ink] at (.03,.4) {\bfseries Reviewer workstation};
+\node[box,minimum width=4cm] (local) at (2.24,-.56) {HTTP client};
+\node[align=center] at (2.24,-1.82) {Private UPC access\\local forwarded port};
+\node[anchor=west,text=ink] at (6.8,.4) {\bfseries FIB Virtech \quad Linux amd64 \quad 1 vCPU \quad 3,936 MiB RAM};
+\node[box,minimum width=3cm] (port) at (8.58,-.56) {VM loopback};
+\node[box,minimum width=4.05cm] (container) at (13.58,-.56) {Docker / Uvicorn};
+\node[align=center] (volume) at (11.43,-1.97) {Read-only model and parameters};
+\draw[flow,<->] (local) -- node[above]{SSH} (port);
+\draw[flow,<->] (port) -- node[above]{HTTP} (container);
+\draw[flow] (volume.east) -| (15.27,-1.07);
+\end{tikzpicture}
