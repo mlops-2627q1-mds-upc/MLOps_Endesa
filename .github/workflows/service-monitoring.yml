@@ -16,10 +16,12 @@ jobs:
     timeout-minutes: 5
     env:
       PROMETHEUS_IMAGE: prom/prometheus:v3.15.1@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2
+      ALERTMANAGER_IMAGE: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
       COMPOSE_PROJECT_NAME: endesa-monitoring-config
       GIT_SHA: ${{ github.sha }}
       FORECAST_CHECKPOINT_DIR: /tmp/validation-only-checkpoint
       GRAFANA_ADMIN_PASSWORD: validation-only-placeholder
+      ALERTMANAGER_WEBHOOK_URL_FILE: /tmp/validation-only-webhook-url
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,6 +39,11 @@ jobs:
           docker run --rm --network none --workdir /etc/prometheus \
             --mount "type=bind,src=$GITHUB_WORKSPACE/monitoring/service,dst=/etc/prometheus,readonly" \
             --entrypoint /bin/promtool "$PROMETHEUS_IMAGE" test rules rules/tests.yml rules/dashboard-tests.yml
+      - name: Validate Alertmanager configuration
+        run: |
+          docker run --rm --network none --workdir /etc/alertmanager \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/monitoring/service,dst=/etc/alertmanager,readonly" \
+            --entrypoint /bin/amtool "$ALERTMANAGER_IMAGE" check-config alertmanager.yml
       - name: Verify actual loopback port publication
         run: |
           docker compose -f monitoring/service/compose.yml up --no-build --pull never -d prometheus

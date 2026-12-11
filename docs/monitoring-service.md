@@ -75,6 +75,7 @@ repository root:
 export GIT_SHA="$(git rev-parse HEAD)"
 export COMPOSE_PROJECT_NAME="endesa-monitoring-issue80"
 export FORECAST_CHECKPOINT_DIR="/absolute/path/to/chronos-t5-small-fine-tuned"
+export ALERTMANAGER_WEBHOOK_URL_FILE="/absolute/path/outside/the/repo/webhook-url"
 # Set GRAFANA_ADMIN_PASSWORD privately in this shell; do not commit its value.
 docker compose -f monitoring/service/compose.yml config --quiet
 docker compose -f monitoring/service/compose.yml up --build -d
@@ -124,7 +125,14 @@ an absent scrape job, reachable but unready models, missing core or expected
 process telemetry, and unavailable process collection. Each annotation gives
 an investigation step. Prometheus evaluates the rules and shows their state at
 `http://127.0.0.1:9090/alerts`. Operators can also inspect the signals in Grafana.
-Notification routing remains unconfigured. The one-minute hold avoids alerting
+Prometheus sends firing and resolved alerts to the pinned
+[Alertmanager](../monitoring/service/alertmanager.yml) at `alertmanager:9093`
+(loopback port `ALERTMANAGER_PORT`, default 9093). It groups them by alert, job
+and instance and posts them to one webhook. The webhook URL is never committed:
+set `ALERTMANAGER_WEBHOOK_URL_FILE` to the absolute path of a private file that
+holds only the URL. A generic webhook receives Alertmanager's JSON payload;
+chat services such as Slack or Discord need their own Alertmanager receiver type
+or a relay. Grouping and repeat intervals are provisional. The one-minute hold avoids alerting
 on a single scrape and remains provisional. If Prometheus itself fails, Grafana
 shows a data-source error. Detecting that failure independently requires another
 observer.
@@ -223,8 +231,8 @@ deployment receipt and documents access through an authorized SSH tunnel.
 Keep `job` and `instance` for matching. HTTP labels are only `method`, `route` and
 `status_class`, plus the histogram's `le`. Model, configuration and event
 identities belong in retained evidence, not metric labels. This service stack
-does not supply delayed-observation quality, replay/drift metrics or an external
-notification receiver.
+does not supply delayed-observation quality or replay/drift metrics. The
+notification receiver behind the webhook is chosen by whoever runs the stack.
 
 Use the fixed alert names `ForecastApiDown`, `ForecastScrapeTargetMissing`,
 `ForecastModelNotReady`, `ForecastTelemetryMissing` and

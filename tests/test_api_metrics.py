@@ -321,6 +321,26 @@ def test_monitoring_configuration_has_private_ports_and_resolvable_provisioning(
             assert panel["fieldConfig"]["defaults"]["noValue"] == "No telemetry"
 
 
+def test_alerts_route_to_private_alertmanager_webhook_without_committed_url():
+    directory = ROOT / "monitoring/service"
+    compose = yaml.safe_load((directory / "compose.yml").read_text())
+    alertmanager = compose["services"]["alertmanager"]
+    assert alertmanager["image"].startswith("prom/alertmanager:v")
+    assert "@sha256:" in alertmanager["image"]
+    assert alertmanager["ports"] == ["127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"]
+    secret = alertmanager["volumes"][1]
+    assert secret["source"].startswith("${ALERTMANAGER_WEBHOOK_URL_FILE:?")
+    assert secret["read_only"] and secret["bind"]["create_host_path"] is False
+    prometheus = yaml.safe_load((directory / "prometheus.yml").read_text())
+    targets = prometheus["alerting"]["alertmanagers"][0]["static_configs"][0]["targets"]
+    assert targets == ["alertmanager:9093"]
+    config = yaml.safe_load((directory / "alertmanager.yml").read_text())
+    receivers = {receiver["name"]: receiver for receiver in config["receivers"]}
+    webhook = receivers[config["route"]["receiver"]]["webhook_configs"][0]
+    assert webhook["url_file"] == secret["target"]
+    assert "url" not in webhook and webhook["send_resolved"] is True
+
+
 def test_promtool_dashboard_cases_exercise_the_configured_aggregate_queries():
     directory = ROOT / "monitoring/service"
     dashboard = json.loads((directory / "grafana/dashboards/service.json").read_text())
