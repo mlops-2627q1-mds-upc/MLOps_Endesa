@@ -186,9 +186,10 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Course M3. *Verify:* `energy.*` metrics on each run.
 - **NFR-7 Latency.** *ISO 25010: performance efficiency / time behaviour. Scope:
   system.* A 48-step forecast for one state returns within *X* seconds at the 95th
-  percentile on the serving machine. The only measurement so far is 0.54–0.58 s
-  per call on an Apple M4 CPU with 20 samples (PR #52), which is not the serving
-  machine.
+  percentile on the serving machine. Two warm runs on Virtech measured p95
+  of 4.791 s and 5.028 s at concurrency 1 for the selected model. See the
+  [serving benchmark](experiments/009-serving-benchmark.md) for the tested
+  image, input and CPU settings.
   *Source:* Agreed (#30) to measure first. *Verify:* load test. *X*: **Open**,
   set from the serving-machine measurement with a margin.
 - **NFR-8 Compute budget.** *ISO 25010: performance efficiency / resource

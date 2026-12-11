@@ -1,0 +1,72 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam sequenceArrowColor #43566B
+skinparam sequenceParticipantBorderColor #43566B
+skinparam sequenceParticipantBackgroundColor #E8F0FB
+skinparam sequenceLifeLineBorderColor #8190A1
+skinparam sequenceGroupBorderColor #8190A1
+skinparam sequenceGroupHeaderFontColor #203549
+skinparam sequenceGroupBodyBackgroundColor #FAFCFE
+skinparam noteBackgroundColor #F9F4DD
+skinparam noteBorderColor #BFB17F
+hide footbox
+
+title POST /forecast
+
+actor Client
+participant "Metrics\nmiddleware" as Metrics <<component>>
+participant "FastAPI" as API <<component>>
+participant "Pydantic\nschemas" as Schema <<component>>
+participant "Chronos\npredictor" as Model <<component>>
+participant Prometheus as Prom <<component>> #EDF7EF
+
+note over API, Model
+  The lifespan hook checks the checkpoint hash
+  and loads the model. A load failure aborts startup.
+end note
+
+Client -> Metrics : POST /forecast {state, history[512]}
+Metrics -> API : Forward request
+API -> Schema : Validate request
+alt Request is invalid
+  Schema --> API : Field errors
+  API --> Metrics : 422 with field errors
+else Valid request, predictor absent
+  API --> Metrics : 503 Model unavailable
+else Valid request, predictor loaded
+  note over API, Model
+    The in-flight gauge covers prediction and output validation.
+  end note
+  API -> Model : predict(history) in the thread pool
+  alt Predictor raises an exception
+    Model --> API : Inference error
+    API --> Metrics : 503 Forecast unavailable
+  else Predictor returns a result
+    Model --> API : Forecast and model identity
+    API -> Schema : Validate 48 positions and ordered quantiles
+    alt Output is invalid
+      Schema --> API : Validation error
+      API --> Metrics : 500 Invalid forecast output
+    else Output is valid
+      Schema --> API : ForecastResponse
+      API --> Metrics : 200 with quantiles and model identity
+    end
+  end
+end
+Metrics --> Client : HTTP response
+Metrics -> Metrics : Record latency, status class and errors
+
+== Periodic scrape with monitoring enabled ==
+
+Prom -> API : GET /metrics (every 15 s in Compose)
+API --> Prom : Prometheus text format
+
+legend bottom
+**«component»** marks a software participant.
+Solid arrows show calls. Dashed arrows show replies.
+The **alt** blocks show alternative outcomes.
+endlegend
+@enduml
