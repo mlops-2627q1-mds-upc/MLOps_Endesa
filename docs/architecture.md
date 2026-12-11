@@ -91,7 +91,7 @@ image digest to the source, checkpoint, configuration and validation run.
 
 ## Deployment view
 
-![Deployment view of the Virtech VM, GitHub and DagsHub](architecture/deployment-view.png)
+![Deployment view of the Virtech VM, GitHub and DagsHub with DVC and MLflow](architecture/deployment-view.png)
 
 We started the API on the VM on 2 November with a locally built image.
 On 9 December, the same image (source `9624711`, image ID starting
@@ -131,7 +131,8 @@ Compose configuration. [API failures](api.md#health-and-failures) ·
   cover scrape, readiness and missing telemetry. Notification routing
   remains open. [Requirements](requirements.md) · [Alert rules](monitoring-service.md#alerts-and-checks)
 
-Training and model selection are run by hand and recorded in MLflow.
+Training and model selection are run by hand and tracked in
+[MLflow on DagsHub](mlflow.md).
 GitHub Actions runs lint, tests and a container smoke check for PRs.
 Operators start real-model validation and publication workflows manually.
 They also start the release transaction on the VM. This gives us

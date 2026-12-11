@@ -17,11 +17,11 @@ hide footbox
 title POST /forecast
 
 actor Client
-participant "Metrics\nmiddleware" as Metrics
-participant "FastAPI" as API
-participant "Pydantic\nschemas" as Schema
-participant "Chronos\npredictor" as Model
-participant Prometheus as Prom #EDF7EF
+participant "Metrics\nmiddleware" as Metrics <<component>>
+participant "FastAPI" as API <<component>>
+participant "Pydantic\nschemas" as Schema <<component>>
+participant "Chronos\npredictor" as Model <<component>>
+participant Prometheus as Prom <<component>> #EDF7EF
 
 note over API, Model
   The lifespan hook checks the checkpoint hash
@@ -64,4 +64,9 @@ Metrics -> Metrics : Record latency, status class and errors
 Prom -> API : GET /metrics (every 15 s in Compose)
 API --> Prom : Prometheus text format
 
+legend bottom
+**«component»** marks a software participant.
+Solid arrows show calls. Dashed arrows show replies.
+The **alt** blocks show alternative outcomes.
+endlegend
 @enduml

@@ -4,6 +4,7 @@ left to right direction
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName SansSerif
 skinparam defaultFontSize 15
+skinparam defaultTextAlignment left
 skinparam shadowing false
 skinparam packageStyle rectangle
 skinparam nodesep 32
@@ -18,22 +19,22 @@ title Forecasting system components
 actor "API client" as client
 
 rectangle "Serving" #EDF4FC {
-  component "FastAPI\n/forecast · /health · /ready" as api
-  component "Request and response\nschemas" as schema
-  component "Chronos predictor\nOne verified checkpoint" as predictor
-  component "Service metrics\n/metrics" as metrics
+  component "FastAPI\n/forecast · /health · /ready" as api <<component>>
+  component "Request and response\nschemas" as schema <<component>>
+  component "Chronos predictor\nOne verified checkpoint" as predictor <<component>>
+  component "Service metrics\n/metrics" as metrics <<component>>
   api -down-> schema : validate
   api -down-> predictor : forecast(history)
   api -right-> metrics : record HTTP results
 }
 
 rectangle "Monitoring" #EFF7F2 {
-  component "Historical replay\nand SQLite journal" as replay
-  component "Forecast quality" as quality
-  component "Quality exporter" as exporter
-  component "Demand drift\nAlibi Detect KS" as drift
-  component "Prometheus" as prom
-  component "Grafana" as grafana
+  component "Historical replay\nand SQLite journal" as replay <<component>>
+  component "Forecast quality" as quality <<component>>
+  component "Quality exporter" as exporter <<component>>
+  component "Demand drift\nAlibi Detect KS" as drift <<component>>
+  component "Prometheus" as prom <<component>>
+  component "Grafana" as grafana <<component>>
   replay --> quality : forecasts and\nreleased actuals
   quality --> exporter : quality report
   replay --> drift : unique released\nobservations
@@ -42,14 +43,14 @@ rectangle "Monitoring" #EFF7F2 {
 }
 
 rectangle "Release" #FBF4E7 {
-  component "Release validation" as validation
-  component "Image publication" as publication
-  component "Deploy / recover CLI" as rollout
+  component "Release validation" as validation <<component>>
+  component "Image publication" as publication <<component>>
+  component "Deploy / recover CLI" as rollout <<component>>
   validation ..> publication : passed validation bundle
 }
 
 database "DVC remote\nData and checkpoint" as dvc
-artifact "Release evidence\nGitHub Actions artifacts" as evidence
+artifact "Release evidence\nGitHub Actions artifacts" as evidence <<artifact>>
 cloud "Private GHCR" as ghcr
 
 client --> api : POST /forecast
@@ -58,11 +59,13 @@ prom -down-> metrics : scrape
 dvc ..> validation : data and checkpoint
 publication ..> ghcr : push image
 publication ..> evidence : manifest and receipts
-ghcr ..> rollout : image pulled before deploy
-evidence ..> rollout : verified release bundle
+ghcr ..> rollout : pre-pull by digest
+evidence ..> rollout
 rollout ..> api : deploy
 
 legend bottom
+**«component»** marks a software unit with a specific responsibility.
+**«artifact»** marks a release bundle passed between tools.
 Solid arrows show calls or data used at runtime.
 Dashed arrows show build and release steps.
 endlegend
