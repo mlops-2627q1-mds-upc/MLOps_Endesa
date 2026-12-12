@@ -37,7 +37,9 @@ rectangle "Virtech VM 2245" as vm #FFFFFF {
     node "Forecast API\nLocal image · 1 worker · 2 threads\n127.0.0.1:18075 to container :8000" as api <<container>> #E0EDFC
     node "Prometheus\n:9090 · pending on VM" as prom <<container>> #F3F4F6;line:8B95A1;line.dashed
     node "Grafana\n:3000 · pending on VM" as grafana <<container>> #F3F4F6;line:8B95A1;line.dashed
+    node "Alertmanager\n:9093 · pending on VM" as alertmanager <<container>> #F3F4F6;line:8B95A1;line.dashed
     grafana -[#8B95A1,dashed]left-> prom : PromQL
+    prom -[#8B95A1,dashed]down-> alertmanager : firing and\nresolved alerts
     prom -[#8B95A1,dashed]left-> api : scrape /metrics\non release image
   }
   artifact "Selected checkpoint\nRead-only mount" as checkpoint <<artifact>>
@@ -55,6 +57,8 @@ ghcr -[#8B95A1,dashed]-> rollout : pre-pull by digest
 evidence -[#8B95A1,dashed]-> rollout : prepare release slots
 dvc -down-> checkpoint : provision weights
 ssh -down-> api : SSH tunnel\nUPC network / VPN
+cloud "Team webhook\nPrivate URL file" as webhook <<cloud>> #F3F4F6;line:8B95A1;line.dashed
+alertmanager -[#8B95A1,dashed]-> webhook : notify
 
 legend bottom
 |= Stereotype |= Meaning |
@@ -62,6 +66,7 @@ legend bottom
 | «executionEnvironment» | Runtime for software (Docker Engine, CI runner or Python). |
 | «container» | Service packaged to run in Docker. |
 | «artifact» | Checkout, image, checkpoint or release evidence. |
+| «cloud» | External service reached over the network. |
 Grey dashed boxes and arrows mark pending publication, rollout and monitoring.
 endlegend
 @enduml
