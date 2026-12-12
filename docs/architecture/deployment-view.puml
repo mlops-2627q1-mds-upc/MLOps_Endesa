@@ -1,0 +1,67 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam nodesep 26
+skinparam ranksep 32
+skinparam ArrowColor #43566B
+skinparam defaultTextAlignment left
+skinparam linetype polyline
+
+title Deployment view
+
+node "Developer or reviewer\nworkstation" as laptop <<device>> {
+  artifact "Repository checkout" as checkout <<artifact>>
+  component "SSH client" as ssh
+}
+
+node "Training and evaluation\nPython environment" as experiments <<executionEnvironment>> #F5F7FA
+
+rectangle "GitHub" as github #F5F7FA {
+  node "GitHub Actions runner\nCI and release workflows" as actions <<executionEnvironment>>
+  artifact "Actions artifacts\nRelease evidence" as evidence <<artifact>>
+  artifact "Private GHCR image\nPublication pending (#78)" as ghcr <<artifact>> #F3F4F6;line:8B95A1;line.dashed
+}
+
+rectangle "DagsHub" as dagshub #F5F7FA {
+  database "DVC remote\nData and checkpoint" as dvc
+  component "MLflow\nExperiment tracking" as mlflow
+  dvc -[hidden]right- mlflow
+}
+
+rectangle "Virtech VM 2245" as vm #FFFFFF {
+  node "Docker Engine" as docker <<executionEnvironment>> #F5F7FA {
+    node "Forecast API\nLocal image · 1 worker · 2 threads\n127.0.0.1:18075 to container :8000" as api <<container>> #E0EDFC
+    node "Prometheus\n:9090 · pending on VM" as prom <<container>> #F3F4F6;line:8B95A1;line.dashed
+    node "Grafana\n:3000 · pending on VM" as grafana <<container>> #F3F4F6;line:8B95A1;line.dashed
+    grafana -[#8B95A1,dashed]left-> prom : PromQL
+    prom -[#8B95A1,dashed]left-> api : scrape /metrics\non release image
+  }
+  artifact "Selected checkpoint\nRead-only mount" as checkpoint <<artifact>>
+  component "Deploy / recover CLI\nVirtech drill pending (#103)" as rollout #F3F4F6;line:8B95A1;line.dashed
+  checkpoint -down-> api : bind mount
+  rollout -[#8B95A1,dashed]down-> api : start and verify
+}
+
+checkout -right-> actions : Git push / PR
+actions -right-> dvc : validation inputs
+experiments -up-> mlflow : log run metadata,\nmetrics and artifacts
+actions -down-> evidence : upload
+actions -[#8B95A1,dashed]down-> ghcr : push
+ghcr -[#8B95A1,dashed]-> rollout : pre-pull by digest
+evidence -[#8B95A1,dashed]-> rollout : prepare release slots
+dvc -down-> checkpoint : provision weights
+ssh -down-> api : SSH tunnel\nUPC network / VPN
+
+legend bottom
+|= Stereotype |= Meaning |
+| «device» | Physical workstation. |
+| «executionEnvironment» | Runtime for software (Docker Engine, CI runner or Python). |
+| «container» | Service packaged to run in Docker. |
+| «artifact» | Checkout, image, checkpoint or release evidence. |
+Grey dashed boxes and arrows mark pending publication, rollout and monitoring.
+endlegend
+@enduml

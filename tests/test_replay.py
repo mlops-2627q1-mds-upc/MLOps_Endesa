@@ -60,13 +60,18 @@ def setup_replay(tmp_path, identity_payload):
     )
     calls = []
 
-    def prediction(history):
-        medians = [float(history[-1] + step) for step in range(1, 49)]
+    def metadata():
         return {
             **deepcopy(identity_payload),
             "value_scale": "source",
             "context_length": 512,
             "horizon": 48,
+        }
+
+    def prediction(history):
+        medians = [float(history[-1] + step) for step in range(1, 49)]
+        return {
+            **metadata(),
             "p10": [mid - 1 for mid in medians],
             "p50": medians,
             "p90": [mid + 1 for mid in medians],
@@ -85,6 +90,7 @@ def setup_replay(tmp_path, identity_payload):
             client=client,
             calls=calls,
             prediction=prediction,
+            metadata=metadata,
             frame=frame,
         )
 
@@ -724,6 +730,10 @@ def test_cli_and_real_http_use_declared_test_predictor(
     class DeclaredTestPredictor:
         """Only this test injects the numbered predictor into the real API lifecycle."""
 
+        def metadata(self):
+            """Read the identity of this numbered replay fixture."""
+            return case.metadata()
+
         def predict(self, history):
             """Return an explicit fixture forecast and capture its exact input."""
             histories.append(history)
@@ -741,6 +751,9 @@ def test_cli_and_real_http_use_declared_test_predictor(
             while not server.started and thread.is_alive() and time.monotonic() < deadline:
                 time.sleep(0.01)
             assert server.started
+            metadata = httpx.get(endpoint + "/metadata", trust_env=False).raise_for_status().json()
+            assert "NSW" in metadata.pop("supported_states")
+            assert metadata == case.metadata() and not histories
             params = _write_validation(tmp_path, case)
             identity = tmp_path / "identity.json"
             identity.write_text(json.dumps(identity_payload))
