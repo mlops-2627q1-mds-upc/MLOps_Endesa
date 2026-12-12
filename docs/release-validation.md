@@ -98,54 +98,23 @@ increase thresholds after observing a failed candidate.
 
 ## Manual GitHub workflow
 
-The [validation workflow](../.github/workflows/release-validation.yml) and
-[image publication](image-publication.md) run manually. Both require the
-[private repository check](../.github/workflows/release-context.yml) before
-checkout, data access, registry access or upload. On the public project a
-dispatch stops at that check. Keep logs, reports, handoffs, ZIPs and failure
-details private. Agree on any public summary separately in
-[#107](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/107).
+Run [validation](../.github/workflows/release-validation.yml) and
+[publication](image-publication.md) in this repository. The
+[shared check](../.github/workflows/release-context.yml) compares the dispatch
+commit with the current `main` before either job can use its credentials.
+DagsHub supplies the data and checkpoint. Only the retrieval step gets
+`DVC_HTTP_USER` and `DVC_HTTP_PASSWORD`.
 
-Before the first run, agree on the repository and retention plan in
-[#102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
-An organization maintainer needs to restrict access to the release team,
-protect the private default branch and sync the exact reviewed public `main`
-commit without rebuilding or squashing it. Only sync reviewed release commits.
-Keep the repository private for the lifetime of the logs and archives.
-Configure `DVC_HTTP_USER` and `DVC_HTTP_PASSWORD` for validation there and
-check the publication workflow's permissions on the private package. Access
-in the public project says nothing about these permissions.
-
-Test access before adding credentials. The [access check](../.github/workflows/evidence-access.yml)
-uploads a one-day synthetic receipt on both success and deliberate failure.
-It uses a distinct workflow and artifact name, so it cannot qualify an image.
-
-```sh
-evidence_repo=mlops-2627q1-mds-upc/MLOps_Endesa-release-evidence
-gh workflow run evidence-access.yml --repo "$evidence_repo" --ref main -f fail=false
-gh workflow run evidence-access.yml --repo "$evidence_repo" --ref main -f fail=true
-```
-
-Check that the second run fails at the receipt step and both uploads succeed.
-Have a teammate inspect both logs and download both receipts. Confirm a
-separate account outside the team cannot read either. Record the outcomes in
-#107 without posting private links. The repository setup and access tests
-are pending.
-
-For a release, freeze both branches and confirm the commit before dispatch.
-The validation job installs the locked forecast dependencies and runs
-`--pull` with a 30-minute cap. Concurrent runs are serialized.
+Freeze the reviewed commit with the team. The validation job installs the
+locked dependencies, then runs `--pull`. The job has a 30-minute cap.
 
 ```sh
 set -eu
-source_repo=mlops-2627q1-mds-upc/MLOps_Endesa
-evidence_repo=mlops-2627q1-mds-upc/MLOps_Endesa-release-evidence
-source_sha=$(gh api "repos/$source_repo/commits/main" --jq .sha)
-test "$(gh api "repos/$evidence_repo" --jq .visibility)" = private
-test "$(gh api "repos/$evidence_repo/commits/main" --jq .sha)" = "$source_sha"
-gh workflow run release-validation.yml --repo "$evidence_repo" --ref main
-gh run list --repo "$evidence_repo" \
-  --workflow release-validation.yml --event workflow_dispatch --branch main \
+repo=mlops-2627q1-mds-upc/MLOps_Endesa
+source_sha=$(gh api "repos/$repo/commits/main" --jq .sha)
+gh workflow run release-validation.yml --repo "$repo" --ref main
+gh run list --repo "$repo" --workflow release-validation.yml \
+  --event workflow_dispatch --branch main \
   --json databaseId,headSha,status,conclusion,url
 ```
 
@@ -154,10 +123,10 @@ run ID and attempt in the following commands; `RUN_ID` and `ATTEMPT` are
 placeholders:
 
 ```sh
-gh run watch RUN_ID --repo "$evidence_repo" --exit-status
-gh run view RUN_ID --repo "$evidence_repo" --attempt ATTEMPT \
+gh run watch RUN_ID --repo "$repo" --exit-status
+gh run view RUN_ID --repo "$repo" --attempt ATTEMPT \
   --json headSha,attempt,status,conclusion,url
-gh run download RUN_ID --repo "$evidence_repo" \
+gh run download RUN_ID --repo "$repo" \
   --name release-validation-RUN_ID-ATTEMPT \
   --dir temporary/release-actions-RUN_ID-ATTEMPT
 ```
@@ -165,24 +134,32 @@ gh run download RUN_ID --repo "$evidence_repo" \
 Confirm that `report.json` passed every step including `retrieve`. Check that
 `source.github` records the actual run's `GITHUB_SHA`, `GITHUB_RUN_ID` and
 `GITHUB_RUN_ATTEMPT`, and that the source, data and selected-model identities
-match the intended candidate. Retain failed-run evidence too. PR CI and local retrieval are separate
-evidence; neither substitutes for this authenticated Actions execution. GitHub's
-[manual workflow instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-require the workflow to exist on the default branch even when using `--ref`.
+match the intended candidate. GitHub requires the workflow to exist on
+the [default branch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+before the first manual dispatch.
 
-An `always()` step uses [upload-artifact](https://github.com/actions/upload-artifact)
-to retain JSON reports, handoff checksums, logs and executed parameters for 14 days, including failed
-runs. It excludes data, weights, source copies and credential files. A setup
-failure before the command starts may have only the Actions log. Existing PR
-workflow triggers, check names and credentials remain unchanged.
+### What gets uploaded
+
+The repository is public. After a successful run,
+[`src.release_evidence`](../src/release_evidence.py) checks the original
+handoff and writes a new copy containing the commit and artifact hashes,
+CPU parameters, step timings, counts, case outcomes and thresholds. It
+recomputes the handoff over those files and checks them against the source
+before making the upload directory available. The archive has nine files
+under a single validation ID. GitHub keeps it for 14 days.
+
+The runner keeps the command lines, machine paths, prediction arrays and
+logs out of the upload. The retrieval log records only the exit code.
+A failed check stops the job before upload. Use the job summary to identify
+the failed stage and reproduce it locally with the same commit.
 
 ## Publication handoff for #78
 
 Every completed command also writes `handoff.json` and `handoff.sha256` beside
 `report.json`, including on failure. The handoff contains
 canonical repository paths and hashes, without absolute machine paths, command
-arguments, logs, credentials or raw data. Keep detailed reports in the retained
-validation artifact; their hashes let a publication manifest identify the evidence.
+arguments, logs, credentials or raw data. Each handoff identifies the files
+in its own directory. The local and public copies have different hashes.
 
 | Field in handoff schema 1 | Meaning |
 | --- | --- |
@@ -198,15 +175,15 @@ validation artifact; their hashes let a publication manifest identify the eviden
 
 `reports_sha256` covers `report.json`, `identities.json`, `params-cpu2.yaml`,
 `minimum-functionality.json`, `directional/*/{plan,report}.json` and
-`data-check/reports/*.json` when present. `handoff.sha256` hashes the exact bytes
+`data-check/reports/validation.json`. Local runs also hash the GX setup report. `handoff.sha256` hashes the exact bytes
 of `handoff.json`; the handoff has no self-referential digest. Failure summaries
 can omit identities or report files for checks that did not finish. They cannot
 authorize publication.
 
 The publication workflow in #78 can consume this interface without inference:
 
-1. Select an authorized run of `.github/workflows/release-validation.yml` in the
-   private evidence repository. Require a successful `workflow_dispatch`
+1. Select an authorized run of `.github/workflows/release-validation.yml` in this
+   repository. Require a successful `workflow_dispatch`
    run whose `headSha` equals the full image source SHA. Pin its run ID, attempt
    and unexpired `release-validation-RUN_ID-ATTEMPT` artifact; retain its artifact
    ID/digest. Never select a run only because it is the latest successful one.

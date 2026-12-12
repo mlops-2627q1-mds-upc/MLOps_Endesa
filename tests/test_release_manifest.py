@@ -15,6 +15,20 @@ import yaml
 from src import release_manifest as release
 from src import release_validation as validation
 
+RUN_ID = "a" * 32
+DIRECTIONAL_DIR = "directional/" + "b" * 32
+PUBLIC_FILES = (
+    "handoff.json",
+    "handoff.sha256",
+    "report.json",
+    "identities.json",
+    "params-cpu2.yaml",
+    "minimum-functionality.json",
+    "data-check/reports/validation.json",
+    f"{DIRECTIONAL_DIR}/report.json",
+    f"{DIRECTIONAL_DIR}/plan.json",
+)
+
 
 def write_json(path, value):
     """Write a fixture receipt outside its clean source checkout."""
@@ -22,21 +36,18 @@ def write_json(path, value):
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
-def seal_receipts(receipts):
+def seal_receipts(receipts, *, omit=(), directories=()):
     """Package fabricated test results using the real producer's handoff contract."""
     directory = receipts.directory
     report = json.loads((directory / "report.json").read_text())
-    write_json(
-        directory / "handoff.json", validation._public_handoff(directory / "report.json", report)
-    )
-    (directory / "handoff.sha256").write_text(
-        f"{release._hash(directory / 'handoff.json')}  handoff.json\n"
-    )
+    validation.write_handoff(directory / "report.json", report)
     archive = directory / "validation-artifact.zip"
     with zipfile.ZipFile(archive, "w") as bundle:
-        for pattern in (*validation.EVIDENCE_PATTERNS, "*.log", "handoff.json", "handoff.sha256"):
-            for path in sorted(directory.glob(pattern)):
-                bundle.write(path, report["run_id"] + "/" + path.relative_to(directory).as_posix())
+        for name in directories:
+            bundle.mkdir(f"{report['run_id']}/{name}")
+        for name in PUBLIC_FILES:
+            if name not in omit:
+                bundle.write(directory / name, f"{report['run_id']}/{name}")
     run = {
         "id": 123,
         "run_attempt": 1,
@@ -48,8 +59,8 @@ def seal_receipts(receipts):
         "conclusion": "success",
         "run_started_at": "2026-11-12T00:00:00Z",
         "updated_at": "2026-11-12T00:02:00Z",
-        "repository": {"full_name": release.EVIDENCE_REPOSITORY, "id": 42, "private": True},
-        "head_repository": {"full_name": release.EVIDENCE_REPOSITORY, "id": 42, "private": True},
+        "repository": {"full_name": release.GITHUB_REPOSITORY, "id": 42, "private": False},
+        "head_repository": {"full_name": release.GITHUB_REPOSITORY, "id": 42, "private": False},
     }
     artifact = {
         "id": 456,
@@ -163,8 +174,8 @@ def receipts(tmp_path):
             "GITHUB_SHA": sha,
             "GITHUB_RUN_ID": "123",
             "GITHUB_RUN_ATTEMPT": "1",
-            "GITHUB_REPOSITORY": release.EVIDENCE_REPOSITORY,
-            "GITHUB_WORKFLOW_REF": f"{release.EVIDENCE_REPOSITORY}/{release.VALIDATION_WORKFLOW}@refs/heads/main",
+            "GITHUB_REPOSITORY": release.GITHUB_REPOSITORY,
+            "GITHUB_WORKFLOW_REF": f"{release.GITHUB_REPOSITORY}/{release.VALIDATION_WORKFLOW}@refs/heads/main",
         },
     }
     steps = []
@@ -176,7 +187,6 @@ def receipts(tmp_path):
         "minimum-functionality",
         "directional",
     ):
-        (directory / f"{name}.log").write_text("Synthetic test receipt; no model executed.\n")
         steps.append(
             {
                 "name": name,
@@ -188,7 +198,7 @@ def receipts(tmp_path):
         )
     report = {
         "schema_version": 1,
-        "run_id": "a" * 32,
+        "run_id": RUN_ID,
         "status": "passed",
         "exit_code": 0,
         "acceptance": release.ACCEPTANCE,
@@ -240,9 +250,9 @@ def receipts(tmp_path):
         "minimum_response_fraction": release.directional.MIN_RESPONSE_FRACTION,
         "control_max_absolute_difference": release.directional.CONTROL_TOLERANCE,
     }
-    write_json(directory / "directional/fixture/plan.json", plan)
+    write_json(directory / DIRECTIONAL_DIR / "plan.json", plan)
     write_json(
-        directory / "directional/fixture/report.json",
+        directory / DIRECTIONAL_DIR / "report.json",
         {
             "status": "completed",
             "success": True,
@@ -309,8 +319,22 @@ def test_create_and_read_only_verify_bind_complete_evidence(receipts):
     assert not release._git(receipts.root, "status", "--porcelain")
     assert result["source"]["git_commit"] == receipts.sha
     assert result["image"]["digest"] != result["model"]["weights_sha256"]
-    assert len(result["validation"]["evidence_sha256"]) == 16
+    assert result["validation"]["artifact"]["repository"] == release.GITHUB_REPOSITORY
+    assert result["validation"]["artifact"]["digest"] == receipts.selection["artifact_digest"]
+    assert set(result["validation"]["evidence_sha256"]) == {
+        *PUBLIC_FILES,
+        "actions-provenance.json",
+    }
     assert "fixture-only" not in json.dumps(result)
+
+
+def test_validate_exported_reports_without_actions_metadata(receipts):
+    (receipts.directory / "validation-artifact.zip").unlink()
+    (receipts.directory / "actions-provenance.json").unlink()
+    result = release.validated_reports(receipts.directory, receipts.sha, root=receipts.root)
+    assert set(result["validation"]["evidence_sha256"]) == set(PUBLIC_FILES)
+    assert result["validation"]["github"] == receipts.report["source"]["github"]
+    assert "artifact" not in result["validation"]
 
 
 @pytest.mark.parametrize(
@@ -360,16 +384,7 @@ def test_reject_failed_incomplete_or_mismatched_summary(receipts, mutation):
 
 @pytest.mark.parametrize(
     "name",
-    [
-        "report.json",
-        "identities.json",
-        "params-cpu2.yaml",
-        "verify.log",
-        "minimum-functionality.json",
-        "directional/fixture/report.json",
-        "directional/fixture/plan.json",
-        "data-check/reports/validation.json",
-    ],
+    (*PUBLIC_FILES, "actions-provenance.json", "validation-artifact.zip"),
 )
 def test_reject_missing_or_symlinked_retained_evidence(receipts, name):
     path = receipts.directory / name
@@ -387,7 +402,7 @@ def test_reject_missing_or_symlinked_retained_evidence(receipts, name):
     [
         ("minimum-functionality.json", "status", "incomplete"),
         ("minimum-functionality.json", "cases", []),
-        ("directional/fixture/report.json", "success", False),
+        (f"{DIRECTIONAL_DIR}/report.json", "success", False),
         ("data-check/reports/validation.json", "failed_expectations", 1),
     ],
 )
@@ -472,7 +487,10 @@ def test_verify_rejects_changed_evidence_and_expected_digest(receipts):
             "amd64",
             root=receipts.root,
         )
-    (receipts.directory / "verify.log").write_text("tampered log")
+    path = receipts.directory / "handoff.sha256"
+    original = path.read_bytes()
+    replacement = b"1" if original.startswith(b"0") else b"0"
+    path.write_bytes(replacement + original[1:])
     with pytest.raises(ValueError, match="bytes mismatch"):
         release.verify_manifest(
             result, receipts.directory, receipts.reference, "amd64", root=receipts.root
@@ -534,15 +552,22 @@ def test_cli_rejections_are_specific_and_do_not_echo_untrusted_values(
         ("id", 999),
         ("head_branch", "unreviewed-branch"),
         ("repository", {"id": 1, "full_name": "foreign/repository"}),
-        ("repository", {"id": 42, "full_name": release.GITHUB_REPOSITORY, "private": False}),
-        ("repository", {"id": 42, "full_name": release.EVIDENCE_REPOSITORY, "private": False}),
-        ("repository", {"id": 42, "full_name": release.EVIDENCE_REPOSITORY}),
+        ("repository", {"id": 42, "full_name": release.GITHUB_REPOSITORY, "private": True}),
+        (
+            "repository",
+            {
+                "id": 42,
+                "full_name": f"{release.GITHUB_REPOSITORY}-release-evidence",
+                "private": True,
+            },
+        ),
+        ("repository", {"id": 42, "full_name": release.GITHUB_REPOSITORY}),
         (
             "head_repository",
-            {"id": 42, "full_name": release.EVIDENCE_REPOSITORY, "private": False},
+            {"id": 42, "full_name": release.GITHUB_REPOSITORY, "private": True},
         ),
-        ("head_repository", {"id": 44, "full_name": release.EVIDENCE_REPOSITORY, "private": True}),
-        ("head_repository", {"id": 1, "full_name": "foreign/repository"}),
+        ("head_repository", {"id": 44, "full_name": release.GITHUB_REPOSITORY, "private": False}),
+        ("head_repository", {"id": 1, "full_name": "foreign/repository", "private": False}),
     ],
 )
 def test_reject_unsuccessful_or_different_api_selected_run(receipts, field, value):
@@ -578,6 +603,7 @@ def test_reject_missing_expired_or_different_api_artifact(receipts, field, value
 def test_ingest_checks_digest_before_unpacking_and_retains_only_selected_metadata(
     receipts, tmp_path
 ):
+    seal_receipts(receipts, directories=("", "data-check", "data-check/reports", DIRECTIONAL_DIR))
     output = tmp_path / "downloaded"
     receipts.api_run["untrusted_extra"] = "never-print-this"
     directory = release.ingest(
@@ -613,7 +639,18 @@ def test_ingest_checks_digest_before_unpacking_and_retains_only_selected_metadat
 
 
 @pytest.mark.parametrize(
-    "member", ["../escape.json", "/absolute.json", "a" * 32 + "/weights.safetensors"]
+    "member",
+    [
+        "../escape.json",
+        "/absolute.json",
+        f"{RUN_ID}/../report.json",
+        f"{RUN_ID}//report.json",
+        f"{RUN_ID}/./report.json",
+        f"{RUN_ID}/extra/report.json",
+        f"{RUN_ID}/verify.log",
+        f"{RUN_ID}/data-check/reports/gx_configured.json",
+        f"{RUN_ID}/weights.safetensors",
+    ],
 )
 def test_ingest_rejects_unsafe_or_unexpected_members(receipts, tmp_path, member):
     archive = tmp_path / "unsafe.zip"
@@ -626,6 +663,50 @@ def test_ingest_rejects_unsafe_or_unexpected_members(receipts, tmp_path, member)
         "size_in_bytes": archive.stat().st_size,
     }
     with pytest.raises(ValueError, match="artifact member"):
+        release.ingest(archive, receipts.api_run, artifact, selection, tmp_path / "rejected")
+    assert not (tmp_path / "rejected").exists()
+
+
+@pytest.mark.parametrize("name", PUBLIC_FILES)
+def test_candidate_rejects_incomplete_archive_even_when_extracted_file_exists(receipts, name):
+    seal_receipts(receipts, omit=(name,))
+    assert (receipts.directory / name).is_file()
+    with pytest.raises(ValueError, match="missing required evidence"):
+        manifest(receipts)
+
+
+def test_candidate_rejects_unarchived_file(receipts):
+    (receipts.directory / "verify.log").write_text("unarchived log")
+    with pytest.raises(ValueError, match="Unexpected or missing retained validation files"):
+        manifest(receipts)
+
+
+@pytest.mark.parametrize("name", ["empty", "data-check/./reports", "data-check/../data-check"])
+def test_ingest_rejects_unexpected_or_noncanonical_archive_directory(receipts, tmp_path, name):
+    seal_receipts(receipts, directories=(name,))
+    with pytest.raises(ValueError, match="artifact directory member"):
+        release.ingest(
+            receipts.directory / "validation-artifact.zip",
+            receipts.api_run,
+            receipts.api_artifact,
+            receipts.selection,
+            tmp_path / "rejected",
+        )
+    assert not (tmp_path / "rejected").exists()
+
+
+def test_ingest_rejects_duplicate_members(receipts, tmp_path):
+    archive = tmp_path / "duplicate.zip"
+    shutil.copyfile(receipts.directory / "validation-artifact.zip", archive)
+    with (
+        zipfile.ZipFile(archive, "a") as bundle,
+        pytest.warns(UserWarning, match="Duplicate name"),
+    ):
+        bundle.writestr(f"{RUN_ID}/report.json", "{}")
+    digest = "sha256:" + release._hash(archive)
+    selection = {**receipts.selection, "artifact_digest": digest}
+    artifact = {**receipts.api_artifact, "digest": digest, "size_in_bytes": archive.stat().st_size}
+    with pytest.raises(ValueError, match="Duplicate artifact members"):
         release.ingest(archive, receipts.api_run, artifact, selection, tmp_path / "rejected")
     assert not (tmp_path / "rejected").exists()
 
