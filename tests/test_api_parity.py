@@ -31,6 +31,7 @@ def test_selected_checkpoint_http_matches_single_context_evaluator(
     payloads = [
         example_request().model_dump(),
         {"state": "NSW", "history": np.linspace(3000, 6500, 512).tolist()},
+        example_request().model_dump(),
     ]
 
     # Startup verifies the selected weights and training lineage before either path runs.
@@ -44,6 +45,8 @@ def test_selected_checkpoint_http_matches_single_context_evaluator(
             assert result["settings"]["num_samples"] == cfg.num_samples
             assert result["settings"]["cpu_threads"] == cfg.cpu_threads
             served.append(result["p50"])
+    # A different request between two identical inputs must not advance their sample stream.
+    np.testing.assert_array_equal(served[0], served[-1])
 
     expected, _ = chronos_forecast(
         np.asarray([payload["history"] for payload in payloads]),

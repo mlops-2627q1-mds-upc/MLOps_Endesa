@@ -228,7 +228,8 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 uv run --locked --extra forecast \
 Use `--model-checkpoint /path/to/selected` for a relocated copy. Startup verifies
 the weights against the tracked provenance. The test compares all 48 HTTP
 medians with `chronos_forecast` for each of two synthetic histories, the TAS
-example and a rising NSW series. Both paths use CPU float32, two threads,
+example and a rising NSW series. It repeats TAS after NSW to check that the
+intervening request leaves the forecast unchanged. Both paths use CPU float32, two threads,
 20 trajectories and seed 7 from `params.yaml`. The evaluator processes one
 history at a time and resets the seed before each, matching the API's request
 boundary. Exact equality here only tests these matched conditions. The regular
