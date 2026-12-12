@@ -3,15 +3,22 @@
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 import logging
-from typing import Protocol
+from typing import Annotated, Protocol
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
+from src.api import openapi
 from src.api.metrics import MetricsMiddleware, ServiceMetrics
-from src.api.schemas import ForecastRequest, ForecastResponse
+from src.api.schemas import (
+    ForecastMetadata,
+    ForecastRequest,
+    ForecastResponse,
+    HealthResponse,
+    ReadyResponse,
+)
 from src.api.settings import Settings
 from src.modeling.predict import ChronosForecaster, ForecastConfig
 
@@ -19,7 +26,10 @@ LOGGER = logging.getLogger(__name__)
 
 
 class Predictor(Protocol):
-    """The single model operation needed by HTTP serving and test fixtures."""
+    """Model operations used by HTTP serving and test fixtures."""
+
+    def metadata(self) -> dict:
+        """Return the loaded identity and settings without making a forecast."""
 
     def predict(self, history: list[float]) -> dict:
         """Return quantiles and the actual loaded artifact's identity."""
@@ -54,7 +64,14 @@ def create_app(
         finally:
             application.state.predictor = None
 
-    application = FastAPI(title="Endesa forecast API", lifespan=lifespan)
+    application = FastAPI(
+        title="Endesa forecast API",
+        description="Use GET /metadata to check the loaded model and accepted states. "
+        "Try POST /forecast with the complete synthetic request. Positions follow the "
+        "last observation at nominal 30-minute intervals, without calendar timestamps. "
+        "Values retain their source scale. MW is unverified.",
+        lifespan=lifespan,
+    )
     application.state.predictor = None
     metrics = ServiceMetrics(lambda: application.state.predictor is not None)
     application.state.metrics = metrics
@@ -71,31 +88,49 @@ def create_app(
         details = [{key: item[key] for key in ("loc", "msg", "type")} for item in error.errors()]
         return JSONResponse(status_code=422, content={"detail": details})
 
-    @application.get("/health")
+    def loaded_predictor() -> Predictor:
+        predictor = application.state.predictor
+        if predictor is None:
+            raise HTTPException(status_code=503, detail="Model unavailable")
+        return predictor
+
+    @application.get("/health", response_model=HealthResponse, responses=openapi.HEALTH_RESPONSES)
     async def health():
         """Report process health without invoking or waiting for the model."""
         return {"status": "ok"}
 
-    @application.get("/ready", responses={503: {"description": "Model unavailable"}})
+    @application.get("/ready", response_model=ReadyResponse, responses=openapi.READY_RESPONSES)
     async def ready():
         """Report whether this lifecycle loaded a predictor successfully."""
-        if application.state.predictor is None:
-            raise HTTPException(status_code=503, detail="Model unavailable")
+        loaded_predictor()
         return {"status": "ready"}
+
+    @application.get(
+        "/metadata",
+        response_model=ForecastMetadata,
+        responses=openapi.METADATA_RESPONSES,
+        summary="Discover supported inputs and the loaded model",
+    )
+    async def metadata():
+        """Read the current contract and verified checkpoint identity without inference."""
+        predictor = loaded_predictor()
+        try:
+            return ForecastMetadata.from_predictor(predictor.metadata())
+        except (TypeError, ValueError) as error:
+            LOGGER.error("Model metadata validation failed")
+            raise HTTPException(status_code=500, detail="Invalid model metadata") from error
 
     @application.post(
         "/forecast",
         response_model=ForecastResponse,
-        responses={
-            503: {"description": "Model or inference unavailable"},
-            500: {"description": "Invalid forecast output"},
-        },
+        responses=openapi.FORECAST_RESPONSES,
+        summary="Forecast the next 48 positions from 512 observations",
     )
-    def forecast(payload: ForecastRequest):
-        """Run model work in FastAPI's thread pool, leaving async probes responsive."""
-        predictor = application.state.predictor
-        if predictor is None:
-            raise HTTPException(status_code=503, detail="Model unavailable")
+    def forecast(
+        payload: Annotated[ForecastRequest, Body(openapi_examples=openapi.REQUEST_EXAMPLES)],
+    ):
+        """Submit oldest first. p50 is the median and p10 to p90 is the central 80% interval."""
+        predictor = loaded_predictor()
         with metrics.in_flight.track_inprogress():
             try:
                 prediction = predictor.predict(payload.history)
