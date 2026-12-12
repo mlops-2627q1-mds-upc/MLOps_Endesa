@@ -1,0 +1,170 @@
+MLOps Endesa | Speaking notes for 16 slides
+Planned time 15 minutes. We still need to time a full rehearsal.
+Use the figures and recorded checks for the demonstration. The two Virtech
+records in the source ZIP cover different exercises on 12 December.
+
+1. How we restored the forecast service - 30 seconds
+On Virtech our new container said it was ready. Then we stopped it, just
+before it could return its first forecast. Could the controller bring back
+the previous service on its own? And how could we check that it was
+serving the model we had chosen? We'll follow one forecast to find out.
+[Sources] docs/final-delivery.md and the implementation link on the title slide.
+
+2. What do we forecast? - 45 seconds
+We use a state's last 512 readings to forecast the next 48 half-hours.
+The state label tells us which series we're scoring. Chronos sees only the
+values. In the historical test, the selected model scored 0.5571 mean MASE.
+Lower is better. The archive leaves the civil clock and physical units
+uncertain, so the replay uses positions and the original scale.
+[Sources] docs/MODEL_CARD.md, docs/DATASET_CARD.md and Experiment 004.
+
+3. How we monitor a forecast - 65 seconds
+Trace one request across the top row. The API loads the model once and
+keeps no history for individual clients. The replay client writes each
+forecast to SQLite. When a reading becomes available we can score several
+forecasts against it, but we count the reading only once for drift.
+Prometheus reads service metrics while forecasts are running. Grafana
+shows the measurements. Alertmanager sends notifications to a webhook.
+[Sources] docs/api.md, docs/replay.md and docs/monitoring-service.md.
+
+4. A healthy process is only one check - 60 seconds
+Readiness confirms the predictor is loaded. We can inspect its identity
+through /metadata, then try the Tasmanian example in /docs. We check that
+the response has the expected model ID and 48 ordered quantile triplets.
+Remove a reading to see 422. A failed prediction gives 503. If the model
+returns crossed quantiles, the API discards them and returns 500.
+In the first Virtech rehearsal the newer API answered /metadata with 200
+and the older one with 404. All 48 medians matched on the fixed request.
+[Sources] docs/api.md, PR #116 and docs/evidence/virtech-2026-12-12.md.
+
+5. We mount the model read-only - 50 seconds
+We store weights in DVC so they stay out of the image. At startup we verify
+the mounted model against the training record. Missing or different weights
+stop the service before it can return a plausible forecast from the wrong
+model. A second worker would load a second copy, so we use one worker with
+two numerical threads. Container CI substitutes a predictor for this check.
+[Sources] Dockerfile, .dockerignore and docs/container.md.
+
+6. Two builds of the same commit - 75 seconds
+Follow the chain from commit 43ffa8b. Release validation retrieved the data
+and checkpoint, verified their identities and ran the model checks. Each
+publication had to match that run, its attempt and the results ZIP digest.
+We built two private images of the same code. Their digests differ. Holding
+the checkpoint and settings fixed let us test deployment in isolation.
+We verified the manifests and pulled both by digest on the Linux VM.
+We reached the baseline through SSH and checked health, readiness, a
+forecast and a short request. The responses were 200, 200, 200 and 422.
+[Sources] docs/evidence/virtech-release-2026-12-12.md and Actions runs
+49009274205, 49009637242 and 49009878739.
+
+7. How long did it take to recover? - 70 seconds
+The first private build stopped cleanly in 1.70 seconds. RC2 passed all
+four HTTP checks in 34.6 seconds and became the baseline. When we tried to switch back,
+we stopped a new RC1 container after readiness and before its first forecast.
+All four connections failed. The controller detected the failure and restored
+the same RC2 container. Verification ended 31.0 seconds after the failed
+checks, or 65.2 seconds from the request to stop RC2. This includes the
+forecast and the invalid request, so the exact downtime was shorter.
+In the earlier rehearsal a script always restarted the baseline. It used
+a temporary registry without GHCR or src.deployment.rollout. That recovery
+took 30.1 seconds after the failed checks, 58.0 from the initial stop
+request. A clean retry took 29.9 seconds.
+If asked about the manual trials, the stop took 3.16 seconds. We verified the
+candidate after 42.4 seconds. A separate manual recovery took 49.8 seconds.
+[Sources] docs/evidence/virtech-2026-12-12.md and
+docs/evidence/virtech-release-2026-12-12.md.
+
+8. CI passed on 43ffa8b - 45 seconds
+The test job recorded 1,153 passes, 110 skips and 83 percent coverage.
+The same commit passed lint, workflow, container, monitoring and synthetic
+drift checks. A passing container test tells us how the service behaves
+with a substitute predictor. That's why we also ran release validation
+with the selected checkpoint.
+[Sources] Actions run 48998839463 and docs/final-delivery.md.
+
+9. A second client nearly doubled p95 - 70 seconds
+Read the chart in pairs. We ran each phase twice with 20 warm requests.
+At one client the 95th percentile was about five seconds. At two clients
+it climbed past nine. Throughput stayed near 0.22 requests per second.
+The model samples one forecast at a time, so the second client waited.
+Including warm-ups and probes, all 94 forecasts completed without HTTP
+errors. This November benchmark used one synthetic history on one VM.
+[Sources] docs/evidence/serving-benchmark-2026-11-02.json and Experiment 009.
+
+10. When did the alert reach a receiver? - 70 seconds
+The chart starts when the local scenario began. Subtract the time of the
+fault from the time Prometheus fired to get 63.07 seconds. A new fixture
+on 6 December gave 63.62 seconds. Both used two-second checks and a
+one-minute hold. An early attempt cleared the alert while the client
+still had a stale Docker port, so we added a forecast check after restart.
+The standard rules run every 15 seconds. PR #110 routes notifications
+through Alertmanager to team-webhook. On Virtech a temporary receiver got
+ForecastApiDown about 110 seconds after the stop. It got the resolution at
+13:06:44.800 UTC with the same fingerprint. We still need to verify delivery
+to the team's own receiver.
+[Sources] monitoring/scenarios/local-evidence-2026-11-12.json,
+monitoring/service/alertmanager.yml and docs/evidence/virtech-2026-12-12.md.
+
+11. When can we score a forecast? - 60 seconds
+The two numbers on each side count matched and pending predictions in a
+synthetic example. Four overlapping forecasts give 192 predictions for
+98 distinct readings. Unavailable readings stay pending. On Virtech the
+short replay went from 120 matched steps to all 240. Repeating the last
+command left the count unchanged. With one observation per state and
+horizon the dashboard correctly withheld the score.
+[Sources] docs/replay.md, docs/forecast-quality.md and
+docs/evidence/virtech-2026-12-12.md.
+
+12. Coverage fell short of 80% - 60 seconds
+Use the dashed line to explain what p10 to p90 should mean. In the first
+30 validation forecasts per state, only 61 to 75 percent of observations
+landed inside the interval. The median forecast still beat the daily rule
+on MASE in every state. If someone wanted to use the upper bound to plan
+reserves, we'd first need to count misses above that bound separately and
+test coverage over a longer period.
+[Sources] monitoring/quality/validation-subset.json, 150 forecasts and 7,200 steps.
+
+13. The drift test caught a simulated shift - 65 seconds
+The numbers on the left are positions in the simulation. We compared
+weekly demand patterns with their training reference using a two-sample
+Kolmogorov–Smirnov test. All five states went from no alarm to an alarm
+and back when we raised demand and restored it. Each comparison uses eight
+weeks, or 2,688 readings. In the simulation we can jump ahead. With live
+readings we would have to wait for the full window.
+[Sources] monitoring/drift/config.json and docs/monitoring-scenarios.md.
+
+14. What needs investigation? - 60 seconds
+On the original validation data, 8 of 30 comparisons raised alarms.
+Adjusting for annual seasonality raised the count to 11. We don't know how
+many of these were genuine shifts. Detecting imposed changes took 56 to
+112 days, and the detector missed some later windows in SA and VIC.
+We'd inspect the inputs and compare errors on the same observations before
+deciding whether to retrain. If we approved a new run, we could automate
+the data checks, training and comparison on common validation dates.
+We would need fresh data to test that choice. Mention the earlier exit
+codes and why we kept failed runs alongside the corrected reruns.
+[Sources] docs/drift.md, monitoring/drift/seasonal-control-2026-12-05.json
+and docs/monitoring-scenarios.md.
+
+15. How we used AI - 50 seconds
+Claude Code helped implement training, evaluation and validation and drafted
+the first report. It suggested testing training seed 7. Sindri chose seed
+8 using validation results. Pablo reviewed that choice before test scoring.
+Sampling stayed at seed 7. Codex helped us implement the API, release tools
+and monitoring, run scenarios and turn the results into text and figures.
+With Dídac's approval it ran validation, published both private images and
+tested automatic recovery on Virtech.
+[Sources] Annex A and the AI assistance section of the report.
+
+16. Did the service recover? - 25 seconds
+We tested the same request from two machines at three points in the drill.
+All 48 medians matched across six responses. The update failed and returned exit code 1, but
+the service recovered. We still need to check the team's own webhook and
+measure interval coverage across the full validation year.
+[Sources] docs/deployment-release.md and docs/evidence/virtech-release-2026-12-12.md.
+
+Rehearsal
+Open the PDF. Time the 16 slides, including chart explanations and handovers.
+Check the elapsed time at slides 6, 11 and 16. The plan reaches those slides
+at 4:10, 9:40 and 14:35 respectively. Record actual times and speaker names
+after the team rehearses.

@@ -1,0 +1,280 @@
+\documentclass[aspectratio=169,12pt]{beamer}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,booktabs,tabularx,tikz,pgfplots}
+\input{build-values.tex}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{202722}\definecolor{accent}{HTML}{426B52}
+\definecolor{paper}{HTML}{FAFAF6}
+\setbeamercolor{normal text}{fg=ink,bg=paper}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small\raise.15ex\hbox{\textbullet}}
+\setbeamersize{text margin left=.8cm,text margin right=.8cm}
+\setbeamerfont{frametitle}{size=\fontsize{23}{26},series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{.38cm}\insertframetitle\par\vspace{.12cm}}
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{%
+    \hspace{.8cm}%
+    \raisebox{.23cm}{\scriptsize MLOps Endesa | M4--M6\ifdeliverydraft\space| DRAFT\fi}%
+    \hfill
+    \raisebox{.23cm}{\scriptsize\insertframenumber/16}%
+    \hspace{.8cm}%
+  }%
+}
+\newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
+\newcommand{\chartheight}{4.4cm}
+\newcommand{\source}[2]{\par\vspace{.15cm}{\scriptsize Source: \href{\repo/blob/\MainSource/#1}{#2}\par}}
+\newcommand{\bigfact}[1]{{\fontsize{36}{39}\selectfont\bfseries #1}}
+\input{data-values.tex}
+\title{How we restored the forecast service}
+\author{Team MLOps Endesa}\date{December 2026}
+\hypersetup{pdfsubject={Final presentation\ifdeliverydraft\space draft\fi, milestones 4 to 6}}
+\begin{document}
+\begin{frame}[plain]
+{\large UPC MDS | MLOps | Milestones 4--6}\par\vspace{.65cm}
+{\fontsize{31}{35}\selectfont\bfseries How we restored\\the forecast service\par}
+\vspace{.4cm}
+Deployment, CI/CD and monitoring\par\vspace{.4cm}
+{\small Sindri Másson | Dídac Cayuela | Pablo Pérez\\Pau Adal | Antoni Lopera}\par\vspace{.35cm}
+{\small \ifdeliverydraft DRAFT | \fi\href{\repo/tree/\MainSource}{Reviewed implementation at \texttt{\MainSourceShort}}}\par
+{\small On Virtech we stopped a new build just before its first forecast.}
+\end{frame}
+
+\begin{frame}{What do we forecast?}
+\begin{columns}[T]
+\begin{column}{.56\textwidth}
+\bigfact{512 $\rightarrow$ 48}\par\vspace{.3cm}
+We use 512 readings to forecast the next 48 in each of five states.
+\end{column}
+\begin{column}{.38\textwidth}
+Selected model test MASE\par\vspace{.18cm}\bigfact{0.5571}\par
+{\small Held-out historical comparison.}
+\end{column}
+\end{columns}
+\vspace{.5cm}
+We forecast on nominal half-hour positions. The civil-clock alignment is unresolved.
+\source{docs/MODEL_CARD.md}{Model card and Experiment 004}
+\end{frame}
+
+\begin{frame}{How we monitor a forecast}
+\vspace{.4cm}
+\input{architecture.tex}
+\vspace{.3cm}
+{\small Replay writes delayed observations to a journal. Prometheus reads service metrics.}
+\source{docs/monitoring-scenarios.md}{Integrated monitoring scenario runbook}
+\end{frame}
+
+\begin{frame}{A healthy process is only one check}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{lX}
+\textbf{200 /health} & Process responds.\\
+\textbf{200 /ready} & Verified predictor is loaded.\\
+\textbf{200 /metadata} & Supported states, model identity and sampling settings.\\
+\textbf{200 /forecast} & 48 ordered triplets with the same model identity.\\
+\textbf{422 invalid input} & Strict state, numeric type and history-length contract.\\
+\end{tabularx}
+\vspace{.3cm}
+Missing weights abort startup. Prediction failure returns 503.\par
+Try the 512-value Tasmanian example in \texttt{/docs}.
+{\scriptsize \href{\repo/blob/1fa39529c969c4465c22e8b03686c97622190f29/docs/api.md}{Forecast and metadata API, PRs \#86 and \#116}}
+\end{frame}
+
+\begin{frame}{We mount the model read-only}
+\begin{columns}[T]
+\begin{column}{.48\textwidth}
+{\large\bfseries Inside the image}\par\vspace{.2cm}
+Pinned base images\par
+Locked CPU dependencies\par
+UID 10001, one worker\par
+No data, weights or credentials
+\end{column}
+\begin{column}{.44\textwidth}
+{\large\bfseries At startup}\par\vspace{.2cm}
+Load checkpoint and settings\par
+Verify weights and training run\par
+Use two numerical threads\par
+Stop on a mismatch
+\end{column}
+\end{columns}
+\vspace{.5cm}
+Container CI uses a substitute predictor.\par
+On Virtech we loaded the selected checkpoint.
+\source{docs/container.md}{Container contract and fixture workflow}
+\end{frame}
+
+\begin{frame}{Two builds of the same commit}
+\vspace{.2cm}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Stealth]
+\draw[->,thick] (2.5,0)--(3.1,0);
+\draw[->,thick] (6.2,0)--(6.8,0);
+\draw[->,thick] (9.9,0)--(10.5,0);
+\node[draw,align=center,minimum height=1.6cm,text width=2.5cm] at (1.15,0){Reviewed code\\\texttt{\MainSourceShort}};
+\node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (4.65,0){Actions\\model checks\\results digest};
+\node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (8.35,0){Private GHCR\\two image\\digests};
+\node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (12.05,0){Virtech\\switch between\\the two builds};
+\end{tikzpicture}
+\par
+\vspace{.5cm}
+\href{\repo/actions/runs/49009274205/attempts/1}{We validated one checkpoint for both builds, RC1 and RC2.}\par
+\vspace{.15cm}
+{\small Virtech pulled both images by digest. We checked the baseline forecast over SSH.}\par
+\vspace{.15cm}
+{\scriptsize Publication runs for \href{\repo/actions/runs/49009637242}{\texttt{v0.1.0-rc.1}}
+and \href{\repo/actions/runs/49009878739}{\texttt{v0.1.0-rc.2}}. Full digests in the source ZIP.}
+\end{frame}
+
+\begin{frame}{How long did it take to recover?}
+We switched to RC2. On the way back, we deliberately stopped RC1 after
+readiness and before its first forecast.\par\vspace{.36cm}
+\begin{columns}[T]
+\begin{column}{.46\textwidth}
+\bigfact{34.6 s}\par
+From the RC1 stop request until RC2 passed all four checks
+\end{column}
+\begin{column}{.46\textwidth}
+\bigfact{31.0 s}\par
+From the failed RC1 checks until restored RC2 passed all four
+\end{column}
+\end{columns}
+\vspace{.36cm}
+{\small The failed update took 65.2 s from the RC2 stop request. In the earlier
+\href{\repo/blob/\MainSource/docs/evidence/virtech-2026-12-12.md}{temporary registry rehearsal},
+our script restored service 30.1 s after failure.}\par
+\vspace{.15cm}
+{\scriptsize See the \href{\repo/blob/d9fa80c26a607953c7762bec6b61f136767d83ef/docs/evidence/virtech-release-2026-12-12.md}{Virtech release record} for the four checks and timestamps.}
+\end{frame}
+
+\begin{frame}{CI passed on \texttt{\MainSourceShort}}
+\begin{columns}[T]
+\begin{column}{.42\textwidth}
+\bigfact{\MainCIPassed{}}\par
+Tests passed\par\vspace{.25cm}
+\MainCISkipped{} skipped | \MainCICoverage{}\% coverage
+\end{column}
+\begin{column}{.52\textwidth}
+Lint and test jobs passed\par
+\vspace{.2cm}
+\textbf{Separate 12 December checks}\par
+Workflow semantics\par
+Native-amd64 container fixture\par
+Service/promtool checks\par
+Synthetic Alibi scenario
+\end{column}
+\end{columns}
+\vspace{.5cm}
+{\small These checks used synthetic or fixture inputs. Release validation used the selected checkpoint.}\par
+\vspace{.15cm}
+{\scriptsize \href{\repo/\MainCIPath}{GitHub Actions run on \texttt{\MainSourceShort}}}
+\end{frame}
+
+\begin{frame}{A second client nearly doubled p95}
+\begin{columns}[c]
+\begin{column}{.66\textwidth}
+\input{latency-chart.tex}
+\end{column}
+\begin{column}{.29\textwidth}
+\bigfact{94}\par
+47 + 47 forecasts across two runs\par
+Zero HTTP errors\par\vspace{.2cm}
+{\small About 0.22 requests/s.\par
+20 warm requests per phase on one VM.}
+\end{column}
+\end{columns}
+{\small We measured one input on 2 November. We have no capacity estimate for the new builds.}
+\source{docs/experiments/009-serving-benchmark.md}{Discovery and confirmation runs}
+\end{frame}
+
+\begin{frame}{When did the alert reach a receiver?}
+\noindent{\small Locally, Prometheus fired \OutageDelay{} seconds after the simulated fault.}\par
+{\centering\resizebox{.88\linewidth}{!}{\input{outage-chart.tex}}\par}
+\vspace{.14cm}
+{\small On Virtech a test receiver got the alert after about 110 seconds.
+The resolution had the same fingerprint. We still need to verify delivery
+to the team's own receiver.}
+\source{docs/evidence/virtech-2026-12-12.md}{12 December Virtech outage and recovery}
+\end{frame}
+
+\begin{frame}{When can we score a forecast?}
+\begin{columns}[T]
+\begin{column}{.45\textwidth}
+{\large Replay clock 516}\par\vspace{.2cm}
+\bigfact{6 / 186}\par
+Matched / pending steps
+\end{column}
+\begin{column}{.45\textwidth}
+{\large Replay clock 563}\par\vspace{.2cm}
+\bigfact{192 / 0}\par
+Matched / pending steps
+\end{column}
+\end{columns}
+\vspace{.5cm}
+{\small On Virtech the match count rose from 120 to 240 out of 240 and stayed
+there on retry. One forecast per state was too few to assess accuracy.}
+\source{docs/evidence/virtech-2026-12-12.md}{Virtech replay, separate from the synthetic example above}
+\end{frame}
+
+\begin{frame}{Coverage fell short of 80\%}
+\begin{columns}[c]
+\begin{column}{.66\textwidth}
+\input{coverage-chart.tex}
+\end{column}
+\begin{column}{.29\textwidth}
+\bigfact{30}\par
+Validation origins / state\par\vspace{.25cm}
+{\small 150 forecasts\par 7,200 matched steps\par
+Lower MASE than lag-48 in all five states.}
+\end{column}
+\end{columns}
+\source{monitoring/quality/validation-subset.json}{Historical selected-checkpoint validation subset}
+\end{frame}
+
+\begin{frame}{The drift test caught a simulated shift}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabularx}{\linewidth}{lXX}
+\textbf{37,632} & Control & No drift, five states\\
+\textbf{40,320} & Fixed level shift & Drift, five states\\
+\textbf{43,008} & Restored distribution & No drift, five states\\
+\end{tabularx}
+\vspace{.3cm}
+{\large Each comparison needs 2,688 readings, or 56 nominal days.}\par
+\vspace{.2cm}
+{\small The synthetic clock advances between scheduled windows. The waiting time in use is set by the incoming observations.}
+\source{docs/monitoring-scenarios.md}{Synthetic Alibi 0.13.0 scenario}
+\end{frame}
+
+\begin{frame}{What needs investigation?}
+\begin{tabularx}{\linewidth}{lX}
+\textbf{\UnadjustedAlarms{} / \DriftWindows{}} & Historical drift control alarms.
+Annual phase adjustment raised this to \textbf{\SeasonalAlarms{} / \DriftWindows{}}.\\[.25cm]
+\textbf{56--112 days} & Historical first shift detections, with missed windows.\\[.3cm]
+\textbf{Exit 137} & Both benchmark stops returned 137. The baseline stopped cleanly in the 12 December Virtech drill.\\[.3cm]
+\textbf{Two failed runs} & Local scenario failures retained before corrected reruns.\\
+\end{tabularx}
+\vspace{.3cm}
+Drift and low coverage prompt manual investigation.\par
+\vspace{.15cm}
+{\scriptsize \href{\repo/blob/\MainSource/docs/drift.md}{Original drift experiments}
+and \href{\repo/blob/\MainSource/monitoring/drift/seasonal-control-2026-12-05.json}{Seasonal comparison}.}
+\end{frame}
+
+\begin{frame}{How we used AI}
+Codex helped write and test the release and monitoring code. With Dídac's
+approval, it ran validation, published both images and tested rollback on Virtech.\par\vspace{.4cm}
+Claude Code helped implement training, evaluation and data validation and drafted the first report.\par\vspace{.4cm}
+The notebook records how we responded to suggestions and assessed them.
+\source{docs/edn/README.md}{Merged decision notebook}
+\end{frame}
+
+\begin{frame}{Did the service recover?}
+\bigfact{48 of 48}\par
+The restored release returned the same medians on the fixed Tasmanian
+request. A separate client verified the response.\par\vspace{.4cm}
+Exit code 1 tells the operator the update failed. The controller
+restored the previous release automatically.\par\vspace{.4cm}
+{\small We still need to confirm delivery to the team's webhook and test
+forecast intervals over a full validation year.}
+\source{docs/deployment-release.md}{Rollout and recovery procedure}
+\end{frame}
+\end{document}
