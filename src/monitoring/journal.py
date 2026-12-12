@@ -459,7 +459,7 @@ class ReplayJournal(JournalReader):
             upper = (
                 counts.next_origin
                 if counts.next_origin is not None
-                else self.config.origins[-1] + 48 + self.config.observation_delay
+                else self.config.final_release_position
             )
             if not counts.clock_position <= position <= upper:
                 raise ValueError("Clock cannot move backwards or skip an unissued origin")

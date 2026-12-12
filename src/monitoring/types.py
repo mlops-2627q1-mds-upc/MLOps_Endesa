@@ -128,6 +128,11 @@ class ReplayConfig:
         return range(self.origin_start, self.origin_stop, self.origin_stride)
 
     @property
+    def final_release_position(self) -> int:
+        """Clock position at which the last forecast target becomes available."""
+        return self.origins[-1] + 48 + self.observation_delay
+
+    @property
     def expected_forecasts(self) -> int:
         """One request per origin and state."""
         return len(self.origins) * len(self.states)

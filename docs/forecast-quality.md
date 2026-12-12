@@ -94,12 +94,17 @@ after a successful report command so readers see a complete file version:
 
 ```sh
 mkdir -p temporary/quality
-python -m src.forecast_quality \
+uv run --locked --dev python -m src.forecast_quality \
   --journal reports/replay/validation.sqlite --data-dir data/processed --params params.yaml \
   --minimum-samples 30 > temporary/quality/report.json.tmp && \
   mv temporary/quality/report.json.tmp temporary/quality/report.json
+```
+
+Use the exporter directly for a local check once the report is ready.
+
+```sh
 ENDESA_QUALITY_REPORT="$PWD/temporary/quality/report.json" \
-  python -m uvicorn monitoring.quality.exporter:create_app --factory \
+  uv run --locked --dev python -m uvicorn monitoring.quality.exporter:create_app --factory \
   --host 127.0.0.1 --port 9101 --workers 1
 ```
 

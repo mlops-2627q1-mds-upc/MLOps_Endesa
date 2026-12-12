@@ -847,11 +847,18 @@ def test_cli_and_real_http_use_declared_test_predictor(
                 "608",
                 "--states",
                 "NSW",
+                "--observation-delay",
+                "4",
             ]
-            assert main(args) == 0
-            assert json.loads(capsys.readouterr().out)["counts"]["completed_forecasts"] == 1
-            assert main(args + ["--release-through", "608"]) == 0
-            assert json.loads(capsys.readouterr().out)["counts"]["complete"]
+            release_args = args + ["--release-through", "612"]
+            assert main(release_args) == 0
+            counts = json.loads(capsys.readouterr().out)["counts"]
+            assert counts["completed_forecasts"] == 1
+            assert counts["next_origin"] == 560
+            assert counts["pending_steps"] == 48
+            assert main(release_args) == 0
+            counts = json.loads(capsys.readouterr().out)["counts"]
+            assert counts["complete"] and counts["clock_position"] == 612
             assert main(args) == 0
             capsys.readouterr()
             assert histories == [list(range(512)), list(range(48, 560))]
