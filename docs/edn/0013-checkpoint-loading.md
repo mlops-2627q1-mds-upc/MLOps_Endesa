@@ -1,39 +1,44 @@
-# EDN-013: Verified checkpoint loading
+# EDN-013: Making sure the API uses the model we evaluated
 
 - **Date:** 2026-11-11 (recorded).
 - **Milestone:** M4
-- **Activity / Topic:** Model loading (#48)
+- **Activity / Topic:** Choosing which model to load (#48)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
+- **Status:** Original entry reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
-I chose to verify the selected checkpoint against its tracked provenance before loading
-it. Missing or mismatched files stop startup. The pinned base model remains an explicit
-comparison option.
+I decided that the API shouldn't start if it can't load the model we chose on
+the validation set. We can still use the original Chronos model for
+comparison, but we have to select it ourselves.
 
 ## Rationale
 
-A directory move should not change model selection, and an automatic fallback could hide
-a broken deployment. I reused the checkpoint helper instead of adding another validation
-path. Prediction keeps the evaluation settings, with serialized sampling and restored
-CPU RNG state.
+The problem with switching automatically to the original model is that we'd
+still get a forecast. Looking at the values alone, we might never realise we
+were testing a different model.
 
 ## AI Involvement
 
-Solution generation; Other. Codex implemented the loading checks, sampling lock and
-tests, and ran the selected-checkpoint smoke check.
+I discussed ways of checking the model version with Codex. It wrote the checks
+and tests, then ran a forecast with the trained model. It also wrote the code
+that keeps two requests from affecting each other's random samples.
+*(Information seeking, alternative assessment, solution generation and other)*
 
 ## Response to AI
 
-Other. I used implementation and validation support.
+I decided to reuse the check we already had for evaluation. It compares the
+contents of the model file and the ID of the training run with the values we
+recorded. *(Other)*
 
 ## Assessment of the AI Contribution
 
-I used Codex to implement the choice consistently with evaluation. The relocation and
-RNG checks support that contract; model accuracy and interval coverage need separate
-evidence.
+Moving the files to another folder worked, whereas replacing the weights
+stopped the model from loading. That distinction mattered because our
+computers and the server use different folders.
 
 ## Other Evidence
 
+[How the API identifies the model](../inference.md),
+[tests](../../tests/test_prediction.py) and
 [PR #52](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/52).

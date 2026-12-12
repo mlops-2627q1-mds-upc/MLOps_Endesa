@@ -1,45 +1,46 @@
-# EDN-020: Keep drift assessment finite and separate from serving
+# EDN-020: Should a change in demand trigger an alert?
 
 - **Date:** 2026-11-11 (recorded).
 - **Milestone:** M6
-- **Activity / Topic:** Demand drift (#82)
+- **Activity / Topic:** Detecting changes in demand (#82)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
+- **Status:** Original entry reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
-I chose a fixed training-only reference and six disjoint eight-week validation windows,
-evaluated separately for each state. Alibi runs offline in its own locked environment.
-The detector supports investigation; operational notification thresholds remain open.
+I decided to use the test to identify changes in demand worth looking into. I
+wouldn't send an automatic alert every time it detects a change.
 
 ## Rationale
 
-Overlapping forecast histories would inflate sample counts. Weekly residual summaries
-retain level/variability information, while a finite schedule bounds repeated testing.
-Alibi requires NumPy below 2, so isolation avoids downgrading the serving environment.
-The eight-week windows also impose a substantial detection delay.
+For each state, I compared six separate periods of eight weeks with the
+pattern we learnt from the training data. That way, each observation only
+counts once, although we have to wait eight weeks for the first result.
 
 ## AI Involvement
 
-Solution generation; Other. I used Codex for the detailed detector design and
-implementation of the reference/window approach I selected, including features, test
-scheduling, dependency isolation and assessment.
+Codex helped me design and run the tests. We subtracted the usual weekly
+pattern and compared how much demand varied and how far it was from that
+pattern on average. Codex set up Alibi Detect separately because it needs an
+older version of NumPy. *(Alternative assessment, solution generation and
+other)*
 
 ## Response to AI
 
-Other. I used detector design and assessment support.
+What made me cautious was that the test flagged 8 of the 30 comparisons before
+we changed anything in the historical data. When we deliberately changed
+demand, it took 8 to 16 weeks of data to detect the change. *(Used as input
+for further analysis)*
 
 ## Assessment of the AI Contribution
 
-I kept the assessment as an investigation tool because it produced 8/30
-historical-control alerts and shift-detection delays of 56-112 nominal days. Those
-results need further calibration before operational paging; input drift alone does not
-establish forecast degradation.
+I wanted to know whether the time of year could explain those eight alarms.
+When we accounted for annual seasonality, the count actually went up to 11.
+Some could reflect real changes in demand, but we still don't know whether our
+forecasts got worse in those periods.
 
 ## Other Evidence
 
-The weekly template pools seasons. A follow-up centered the same features with
-a 52-week profile fitted on earlier training years. Alarms rose from 8 to 11 of
-30 state-windows. The causes of those alarms remain open. The shorter
-selected-model replay had too few observations for an eight-week test.
-[PR #91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91)
+[Results by state](../drift.md) and
+[PR #91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91). The separate
+30-day simulation was too short for even one eight-week comparison.

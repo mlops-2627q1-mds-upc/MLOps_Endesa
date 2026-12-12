@@ -17,28 +17,35 @@ part, and how AI contributed where applicable.
 | [EDN-010: Forecast invariance](0010-forecast-invariance.md) | 2026-10-14 | M3 | Base-model cases reviewed in PR #59; local-checkpoint extension included in approved and merged PR #69 |
 | [EDN-011: Directional expectations](0011-directional-expectations.md) | 2026-10-14 | M3 | Base-model cases reviewed in PR #58; local-checkpoint extension included in approved and merged PR #69 |
 | [EDN-012: Bounded fine-tuning](0012-chronos-fine-tuning.md) | 2026-10-12 | M2/M3 | Experiment records, integration and provenance repair included in approved and merged PR #69 |
-| [EDN-013: Verified checkpoint loading](0013-checkpoint-loading.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-014: Keep replay and monitoring outside the API](0014-serving-architecture.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-015: One model per API lifecycle](0015-api-model-lifecycle.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-016: Separate the serving image from model provisioning](0016-serving-container.md) | 2026-11-11 | M5 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-017: Separate release validation from fast PR checks](0017-release-validation.md) | 2026-11-11 | M5 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-018: Bounded metrics with explicit missing samples](0018-service-monitoring.md) | 2026-11-11 | M6 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-019: Use SQLite for restartable historical replay](0019-replay-journal.md) | 2026-11-11 | M6 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-020: Keep drift assessment finite and separate from serving](0020-demand-drift.md) | 2026-11-11 | M6 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-021: Score only released observations and suppress stale quality values](0021-forecast-quality.md) | 2026-11-11 | M6 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-022: Fit the Virtech deployment to the account quota](0022-virtech-deployment.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-023: Measure serving with an isolated, supervised benchmark](0023-serving-benchmark.md) | 2026-11-11 | M4 | Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-024: Private image publication](0024-private-image-publication.md) | 2026-12-07 | M5 | Proposed. Team agreement on bootstrap pending ([#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)). |
-| [EDN-025: Target-local rollout and rollback](0025-target-local-release-rollback.md) | 2026-12-07 | M5 | Proposed. Team assessment and Virtech drill pending ([#103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103)). |
+| [EDN-013: Making sure the API uses the model we evaluated](0013-checkpoint-loading.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-014: Where to compare forecasts with actual demand](0014-serving-architecture.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-015: Loading the model once when the API starts](0015-api-model-lifecycle.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-016: Keeping the model files outside the Docker image](0016-serving-container.md) | 2026-11-11 | M5 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-017: When to run the tests that need the trained model](0017-release-validation.md) | 2026-11-11 | M5 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-018: What to show when a measurement is missing](0018-service-monitoring.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-019: Resuming a simulation without counting forecasts twice](0019-replay-journal.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-020: Should a change in demand trigger an alert?](0020-demand-drift.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-021: When to show forecast errors on the dashboard](0021-forecast-quality.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-022: Choosing a virtual machine on Virtech](0022-virtech-deployment.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-023: How long does it take to get the first forecast?](0023-serving-benchmark.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-024: How can a teammate tell which version we tested?](0024-private-image-publication.md) | 2026-12-07 | M5 | Proposed. The first upload needs team agreement ([#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)). |
+| [EDN-025: How do we know the previous version is back?](0025-target-local-release-rollback.md) | 2026-12-07 | M5 | Proposed. The [published-image test](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103) is pending. |
+| [EDN-026: Which release results do we need to share?](0026-release-evidence.md) | 2026-12-12 | M5 | Proposed. The workflow merged in [PR #123](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/123). The release run is pending. |
 
-Entries EDN-013 to EDN-023 are recorded under
-[issue #96](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/96).
-Their dates record when the entries were written; implementation evidence retains its
-own dates.
+Dídac Cayuela proposed the changes in EDN-013 to EDN-023 and made the
+decisions described in those entries. He used Codex to research the options
+and went back over them as the test results came in.
 
-Pablo Pérez Cano reviewed EDN-013 to EDN-023 on 5 December and approved the
-updated notebook on 7 December. Each entry names its decision participants.
-[Review](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493)
+Pablo Pérez Cano reviewed the [original entries](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/96)
+on 5 December and [approved them in PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493)
+on 7 December. Each entry gives the date we wrote it. Some tests took
+place later.
+
+In EDN-024 to EDN-026, Dídac explains his proposals for publishing the API,
+recovering a previous release and sharing the test results. Codex helped
+compare the options, wrote and tested code and drafted the entries using
+the project records and Dídac's instructions. The entries distinguish
+the proposals from the code the team has already reviewed.
 
 ## Adding an entry
 

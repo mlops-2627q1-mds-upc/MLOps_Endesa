@@ -1,48 +1,52 @@
-# EDN-024: Bind private image publication to the validation run
+# EDN-024: How can a teammate tell which version we tested?
 
 - **Date:** 2026-12-07 (proposal recorded).
 - **Milestone:** M5.
-- **Decision Participants:** Dídac Cayuela proposed the private GHCR release.
-  Pablo Pérez Cano reviewed it and raised the first release's freeze, reader
-  access and evidence retention.
-- **Status:** Proposed decision record. The implementation was reviewed and
-  merged in PR #98. Team agreement on the first-publication policy is pending.
+- **Decision Participants:** Dídac Cayuela. Pablo Pérez Cano reviewed the
+  implementation and asked how a teammate would download the image.
+- **Status:** Proposed. PR #98 merged the code. The team still needs to
+  agree on the first upload.
 
 ## Decision
 
-Publish one private image for the validated source commit. The workflow binds
-the image digest to the selected checkpoint, serving configuration and successful
-Actions validation. Normal publication requires observed private metadata. The
-proposed first-publication procedure allows an explicit, default-off bootstrap
-only after authenticating the expected repository and organization. The workflow
-requires private metadata after the push before it writes a successful manifest.
+I chose a private package in GitHub Container Registry (GHCR) for the API.
+The release manifest links the image digest to the model, prediction
+settings and successful validation run for the same commit.
 
 ## Rationale
 
-A private package limits who can pull the published runtime. A public package
-would simplify retrieval at the cost of broader access. Another registry would
-require the team to arrange its own hosting and credentials. The manifest ties
-the release to the exact code, model and test evidence. A tag alone carries none
-of those validation results.
+We [keep the weights outside the image](0016-serving-container.md). Two
+people could download the same image and get different forecasts because
+they loaded different weights. I wanted either of them to be able to trace
+a release back to the exact files we tested.
+
+A public image would be easier to download. I chose GHCR so we could
+restrict access through our GitHub organisation without running a registry
+ourselves.
 
 ## AI Involvement
 
-Alternative assessment and solution generation. Codex helped compare publication
-options and implement the workflow, manifest verifier and privacy checks. It also
-checked the reader-credential procedure against GitHub's documentation.
+Codex compared registries, wrote the workflow and tested how it handles
+package permissions. It pointed out that GitHub can return 404 when a
+package is missing or when the account can't see it.
+*(Information seeking, alternative assessment and solution generation)*
 
 ## Response to AI
 
-Dídac used the proposed bindings and private checks in the implementation. Pablo
-asked for a freeze plan, named reader credentials and a shared evidence archive.
+A 404 gave me too little information to assume it was safe to upload.
+The workflow stops by default. Codex proposed an option for the first
+upload that checks the repository and organisation before proceeding.
+It still requires GitHub to confirm the package is private after the push.
+I left that exception for team review. *(Used as input for further analysis)*
 
 ## Assessment of the AI Contribution
 
-The implementation has reviewed fixture and workflow checks. The group still
-needs to assess the bootstrap procedure. The first publication and an independent
-pull will establish the actual visibility and reader access.
+The tests showed how the workflow responds to a 404. Pablo's question
+requires a separate check. Even if the workflow can publish the image, a
+teammate still has to pull it by digest with their own account, load the
+recorded model and request a forecast.
 
 ## Other Evidence
 
-- [Publication implementation and review](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/98#pullrequestreview-6210706759).
-- [Publication runbook](../image-publication.md) and [evidence archive issue](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
+[Pablo's review of PR #98](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/98#pullrequestreview-6210706759)
+and the [publication procedure](../image-publication.md).

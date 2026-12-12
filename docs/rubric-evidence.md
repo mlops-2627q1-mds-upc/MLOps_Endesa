@@ -19,9 +19,13 @@ M4-M6 cover the remaining 50 points: system design (15), APIs (10), containers
 (5), CI/CD for ML (10), resource monitoring (5), and model monitoring (5).
 They remain later work. Existing PR CI is not evidence of a deployed system.
 
-Two M5 decisions await team review in [#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104):
-[private GHCR publication](edn/0024-private-image-publication.md) and
-[target-local release and rollback](edn/0025-target-local-release-rollback.md).
+The M5 proposals cover
+[private image publication](edn/0024-private-image-publication.md),
+[rollback on Virtech](edn/0025-target-local-release-rollback.md) and
+[which results to share](edn/0026-release-evidence.md).
+The [first upload](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104),
+[published-image test](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103) and
+[independent download](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102) are still pending.
 
 The course rubric is in the supplied lab slides, pages 18, 21-26 and 34-41.
 See the current
