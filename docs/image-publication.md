@@ -206,15 +206,17 @@ proposes one private evidence repository,
 published version and source SHA. The project repository is public. Before
 the first publication, agree on the archive with the team, have an
 organization maintainer initialize the private repository, and check the
-team's read and upload access. Agree on the `main` freeze before dispatching
-validation.
+team's read and upload access. The [private workflow proposal](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/107)
+uses this repository for both Actions runs. Agree on the `main` freeze and
+confirm that the private repository has the reviewed commit before validation.
 
 Both Actions workflows retain artifacts for 14 days. After checking both runs
 and verifying the publication manifest and validation directory below, archive
 the original validation and publication ZIPs, the manifest and the two run
 receipts. Set the version, source, run IDs and attempts, and publication
-artifact ID from the verified release. Run these commands on the operator's
-Linux checkout with `gh` authenticated as the operator. Inspect both Actions
+artifact ID from the verified release. The Actions run IDs are numeric. The
+validator creates a separate directory ID in `manifest.validation.run_id`.
+Use a Linux checkout with `jq` and `gh` authenticated as the operator. Inspect both Actions
 archives before uploading them. The archive is for evidence and contains no model
 weights, raw data or credentials.
 
@@ -229,18 +231,31 @@ mkdir -p "$archive_root"
 archive_dir=$(mktemp -d "$archive_root/archive-XXXXXXXX")
 cp "$validation_dir/validation-artifact.zip" "$archive_dir/validation-artifact.zip"
 cp "$manifest" "$archive_dir/manifest.json"
-gh api "repos/$source_repo/actions/artifacts/$publication_artifact_id/zip" \
-  > "$archive_dir/publication-artifact.zip"
-gh run view "$validation_run_id" --attempt "$validation_attempt" --repo "$source_repo" \
+gh run view "$validation_run_id" --attempt "$validation_attempt" --repo "$archive_repo" \
   --json headSha,attempt,status,conclusion,url > "$archive_dir/validation-run.json"
-gh run view "$publication_run_id" --attempt "$publication_attempt" --repo "$source_repo" \
+gh run view "$publication_run_id" --attempt "$publication_attempt" --repo "$archive_repo" \
   --json headSha,attempt,status,conclusion,url > "$archive_dir/publication-run.json"
+for receipt in "$archive_dir"/*-run.json; do
+  jq -e --arg sha "$source_sha" \
+    '.headSha == $sha and .status == "completed" and .conclusion == "success"' \
+    "$receipt" >/dev/null
+done
+artifact="repos/$archive_repo/actions/artifacts/$publication_artifact_id"
+gh api "$artifact" > "$archive_dir/artifact.json"
+jq -e --arg name "image-publication-$publication_run_id-$publication_attempt" \
+  --arg sha "$source_sha" --arg run "$publication_run_id" \
+  '.name == $name and .expired == false and .workflow_run.head_sha == $sha
+   and (.workflow_run.id | tostring) == $run' "$archive_dir/artifact.json" >/dev/null
+gh api "$artifact/zip" > "$archive_dir/publication-artifact.zip"
 (
   cd "$archive_dir"
+  test "sha256:$(sha256sum publication-artifact.zip | cut -d' ' -f1)" = \
+    "$(jq -er .digest artifact.json)"
+  unzip -p publication-artifact.zip image-publication/manifest.json | cmp - manifest.json
   sha256sum validation-artifact.zip publication-artifact.zip manifest.json \
     validation-run.json publication-run.json > SHA256SUMS
 )
-gh release create "$archive_tag" --repo "$archive_repo" --title "$archive_tag" \
+gh release create "$archive_tag" --repo "$archive_repo" --target "$source_sha" --title "$archive_tag" \
   --notes "Evidence for $source_repo at $source_sha" \
   "$archive_dir/validation-artifact.zip" "$archive_dir/publication-artifact.zip" \
   "$archive_dir/manifest.json" "$archive_dir/validation-run.json" \
@@ -248,17 +263,19 @@ gh release create "$archive_tag" --repo "$archive_repo" --title "$archive_tag" \
 ```
 
 Save sanitized startup and deployment receipts with this release using
-`gh release upload` after those checks run.
+`gh release upload "$archive_tag" --repo "$archive_repo" RECEIPT` after those checks run.
 
 Before the Actions copies expire, a second teammate should use their own account
 to download the release to a fresh directory, check the hashes, then run the
 [manifest verification](#manifest-v1-and-read-only-verification) with the
-release's manifest and the retained validation directory. Record the archive URL
-and verification result
-in the release issue.
+release's manifest and the retained validation directory. Use the exact tag
+from the release record. Keep the archive link and receipts private and record
+the outcome in the issue.
 
 ```sh
 set -eu
+archive_repo=mlops-2627q1-mds-upc/MLOps_Endesa-release-evidence
+archive_tag="${release_version}-${source_sha}"
 test "$(gh repo view "$archive_repo" --json visibility --jq .visibility)" = PRIVATE
 mkdir -p temporary
 retrieval_dir=$(mktemp -d "$(pwd)/temporary/release-archive-XXXXXXXX")
@@ -266,7 +283,8 @@ gh release download "$archive_tag" --repo "$archive_repo" --dir "$retrieval_dir"
 (cd "$retrieval_dir" && sha256sum --check SHA256SUMS)
 unzip -q "$retrieval_dir/publication-artifact.zip" -d "$retrieval_dir/publication"
 manifest="$retrieval_dir/manifest.json"
-validation_dir="$retrieval_dir/publication/release-validation/$validation_run_id"
+validator_id=$(jq -er '.validation.run_id | select(test("^[0-9a-f]{32}$"))' "$manifest")
+validation_dir="$retrieval_dir/publication/release-validation/$validator_id"
 cmp "$retrieval_dir/validation-artifact.zip" "$validation_dir/validation-artifact.zip"
 cmp "$manifest" "$retrieval_dir/publication/image-publication/manifest.json"
 ```
