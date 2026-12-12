@@ -11,6 +11,11 @@ def pytest_addoption(parser):
     """Keep real checkpoint inference opt-in."""
     parser.addoption("--run-model-tests", action="store_true", help="Enable real model inference")
     parser.addoption(
+        "--run-api-parity",
+        action="store_true",
+        help="Compare served p50 with the evaluator on synthetic histories and selected weights",
+    )
+    parser.addoption(
         "--model-test-report", help="Report prepared by the bounded model-test runner"
     )
     parser.addoption(

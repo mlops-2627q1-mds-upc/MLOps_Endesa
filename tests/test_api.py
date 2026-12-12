@@ -4,6 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import json
 from pathlib import Path
+import subprocess
+import sys
 from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -12,6 +14,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from src.api import app as api
+from src.api.schemas import ForecastMetadata, ForecastResponse
 from src.api.settings import Settings
 from src.modeling.predict import SELECTED_CHECKPOINT
 from src.splits import PARAMS_PATH
@@ -49,6 +52,7 @@ def service(prediction):
     """Run the production lifecycle with one injected predictor factory."""
     predictor = Mock()
     predictor.predict.return_value = prediction
+    predictor.metadata.return_value = prediction
     factory = Mock(return_value=predictor)
     application = api.create_app(Settings(), factory)
     with TestClient(application) as client:
@@ -143,6 +147,8 @@ def test_lifecycle_loads_once_and_clears_model_on_shutdown(prediction):
     for _ in range(2):
         assert client.get("/health").json() == {"status": "ok"}
         assert client.get("/ready").status_code == 503
+        metadata = client.get("/metadata")
+        assert metadata.status_code == 503 and metadata.json() == {"detail": "Model unavailable"}
         response = client.post("/forecast", json={"state": "TAS", "history": [0] * 512})
         assert response.status_code == 503
         assert response.json() == {"detail": "Model unavailable"}
@@ -277,7 +283,7 @@ def test_health_and_readiness_do_not_wait_for_running_inference(service, predict
         )
         try:
             assert started.wait(2)
-            for path in ("/health", "/ready"):
+            for path in ("/health", "/ready", "/metadata"):
                 response = executor.submit(service.client.get, path).result(timeout=1)
                 assert response.status_code == 200
             assert not future.done()
@@ -351,3 +357,104 @@ def test_openapi_documents_request_limits_and_response_identity(service):
         assert forecast[name]["minItems"] == forecast[name]["maxItems"] == 48
     assert forecast["horizon"]["const"] == 48
     assert "checkpoint" in forecast
+
+
+def test_metadata_matches_running_forecasts_and_accepted_states(service, prediction):
+    prediction["settings"].update(seed=81, cpu_threads=1)
+    response = service.client.get("/metadata")
+    assert response.status_code == 200
+    metadata = response.json()
+    states = metadata.pop("supported_states")
+    schemas = service.client.get("/openapi.json").json()["components"]["schemas"]
+    assert states == schemas["ForecastRequest"]["properties"]["state"]["enum"]
+    assert metadata["settings"]["seed"] == 81 and metadata["settings"]["cpu_threads"] == 1
+    assert "private" not in response.text and "secret" not in response.text
+    service.predictor.predict.assert_not_called()
+    for state in states:
+        result = service.client.post(
+            "/forecast", json={"state": state, "history": [0] * metadata["context_length"]}
+        ).json()
+        assert metadata == {
+            k: v for k, v in result.items() if k not in {"state", "p10", "p50", "p90"}
+        }
+        assert len(result["p50"]) == metadata["horizon"]
+    service.factory.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"model_revision": "local-sha256:" + "d" * 64},
+        {"horizon": 1},
+        {"checkpoint": {"path": "secret"}},
+    ],
+)
+def test_invalid_metadata_fails_without_exposing_private_details(service, prediction, change):
+    service.predictor.metadata.return_value = {**prediction, **change}
+    response = service.client.get("/metadata")
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Invalid model metadata"}
+    assert service.client.get("/ready").status_code == 200
+    service.predictor.predict.assert_not_called()
+
+
+def test_swagger_request_matches_generator_and_runs_without_edits(service):
+    assert service.client.get("/docs").status_code == 200
+    paths = service.client.get("/openapi.json").json()["paths"]
+    forecast = paths["/forecast"]["post"]
+    examples = forecast["requestBody"]["content"]["application/json"]["examples"]
+    body = examples["tas"]["value"]
+    generated = subprocess.check_output([sys.executable, "-m", "src.api.openapi"], text=True)
+    assert json.loads(generated) == body
+    assert body["state"] == "TAS" and len(body["history"]) == 512 and min(body["history"]) < 0
+    response = service.client.post("/forecast", json=body)
+    assert response.status_code == 200
+    service.predictor.predict.assert_called_once_with(body["history"])
+
+    example = forecast["responses"]["200"]["content"]["application/json"]["example"]
+    ForecastResponse.model_validate(example)
+    metadata = paths["/metadata"]["get"]["responses"]["200"]["content"]["application/json"]
+    ForecastMetadata.model_validate(metadata["example"])
+    assert (
+        metadata["example"]["checkpoint"] != service.client.get("/metadata").json()["checkpoint"]
+    )
+
+
+def test_openapi_documents_probes_and_only_sanitized_validation_fields(service):
+    spec = service.client.get("/openapi.json").json()
+    schemas = spec["components"]["schemas"]
+    paths = spec["paths"]
+    for path in ("/health", "/ready"):
+        media = paths[path]["get"]["responses"]["200"]["content"]["application/json"]
+        assert media["example"] == service.client.get(path).json()
+        schema = schemas[media["schema"]["$ref"].split("/")[-1]]
+        assert schema["properties"]["status"]["const"] == media["example"]["status"]
+    responses = paths["/forecast"]["post"]["responses"]
+    validation = responses["422"]["content"]["application/json"]
+    assert validation["schema"] == {"$ref": "#/components/schemas/InvalidRequest"}
+    assert set(schemas["ValidationIssue"]["properties"]) == {"loc", "msg", "type"}
+    bad = service.client.post("/forecast", json={"state": "TAS", "history": ["1"] + [1] * 511})
+    assert bad.status_code == 422 and bad.json() == validation["example"]
+    unreadable = service.client.post(
+        "/forecast", content=b"\xff", headers={"Content-Type": "application/json"}
+    )
+    assert unreadable.status_code == 400
+    assert unreadable.json() == responses["400"]["content"]["application/json"]["example"]
+    service.predictor.predict.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("path", "method", "status", "messages"),
+    [
+        ("/ready", "get", "503", ["Model unavailable"]),
+        ("/metadata", "get", "503", ["Model unavailable"]),
+        ("/metadata", "get", "500", ["Invalid model metadata"]),
+        ("/forecast", "post", "500", ["Invalid forecast output"]),
+        ("/forecast", "post", "503", ["Model unavailable", "Forecast unavailable"]),
+    ],
+)
+def test_openapi_errors_match_public_detail_messages(service, path, method, status, messages):
+    paths = service.client.get("/openapi.json").json()["paths"]
+    media = paths[path][method]["responses"][status]["content"]["application/json"]
+    assert media["example"]["detail"] in messages
+    assert media["schema"]["properties"]["detail"]["enum"] == messages

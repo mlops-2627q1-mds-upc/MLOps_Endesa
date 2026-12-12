@@ -37,9 +37,34 @@ Uvicorn exits unsuccessfully. There is no base-model or test-predictor fallback.
 Use one worker to keep one model instance and one CPU budget; additional workers
 would each load their own model.
 
+## Discover the running contract
+
+A client building a state picker or collecting a history can first read the
+contract and verify which model will answer. One request covers all states
+because the service loads one checkpoint and uses the same dimensions for every
+state. It reads the loaded predictor's public fields without running inference,
+accessing the weight files again or exposing local paths.
+
+```sh
+curl --fail-with-body --silent --show-error http://127.0.0.1:8000/metadata
+```
+
+| Operation | Purpose and successful response |
+| --- | --- |
+| `GET /metadata` | `200` with `supported_states` and all shared model fields below. |
+| `POST /forecast` | `200` with `state`, three quantile arrays and the same model fields. |
+| `GET /health`, `GET /ready` | Process and predictor checks described [below](#health-and-failures). |
+| `GET /docs`, `GET /redoc`, `GET /openapi.json` | Interactive examples, reference and machine-readable schema. |
+| `GET /metrics` | [Prometheus text exposition](monitoring-service.md), outside the JSON API. |
+
+The JSON operations define no query parameters. Filters would be useful for
+selecting a subset of a collection. All five labels fit in one response and
+there is no forecast history to filter. Send the state and observations together
+in the POST body. Query strings cannot change the horizon, model or sampling.
+
 ## Requests and responses
 
-`POST /forecast` takes a JSON object with only `state` and `history`:
+`POST /forecast` takes an `application/json` object with only `state` and `history`:
 
 - `state`: exactly `NSW`, `VIC`, `QLD`, `SA` or `TAS`.
 - `history`: exactly 512 finite JSON numbers, oldest first. Integers and decimal
@@ -47,20 +72,17 @@ would each load their own model.
   values outside float32's finite range are rejected. Valid negatives are
   preserved, including TAS observations.
 
-Generate complete example request JSON and save a complete response:
+In `/docs`, expand `POST /forecast`, choose **Try it out**, then **Execute**.
+The synthetic TAS example already includes all 512 values. The response
+examples use synthetic quantiles and zero-filled identifiers. Read the actual
+identifiers from `/metadata` or the executed forecast.
+
+Generate the same request without loading model weights and save a response
+from a running service:
 
 ```sh
 mkdir -p reports/inference
-python - <<'PY'
-import json
-import math
-from pathlib import Path
-
-history = [15 + 20 * math.sin(2 * math.pi * i / 48) for i in range(512)]
-Path("reports/inference/api-request.json").write_text(
-    json.dumps({"state": "TAS", "history": history}) + "\n"
-)
-PY
+uv run --locked python -m src.api.openapi > reports/inference/api-request.json
 curl --fail-with-body --silent --show-error http://127.0.0.1:8000/forecast \
   -H 'Content-Type: application/json' \
   --data-binary @reports/inference/api-request.json \
@@ -68,12 +90,16 @@ curl --fail-with-body --silent --show-error http://127.0.0.1:8000/forecast \
 python -m json.tool reports/inference/api-response.json
 ```
 
-Each successful response contains these fields:
+`GET /metadata` includes `supported_states`, an array of the five valid state
+strings. A forecast instead returns the submitted `state` and three arrays of
+48 finite numbers. At each position, `p50` is the median of the sampled
+trajectories and `p10` and `p90` bound the central 80% interval. The service
+requires p10 <= p50 <= p90.
+
+Both responses include these fields.
 
 | Field | Value |
 | --- | --- |
-| `state` | The request's state. |
-| `p10`, `p50`, `p90` | 48 finite numbers each, with p10 <= p50 <= p90 at each position. |
 | `model_id` | `chronos-t5-small-fine-tuned`. |
 | `model_revision` | `local-sha256:<actual weights SHA-256>`. |
 | `checkpoint` | The actual weight `sha256` and verified `training_run_id`. |
@@ -139,10 +165,9 @@ decimal places for readability:
 
 The API validates the predictor's output and returns only these public fields.
 It does not substitute a configured name for the loaded artifact's identity.
-Forecast positions 1 through 48 follow the last history observation; no
-timestamps, clock alignment or unit conversion are inferred. Source scale does
-not claim independently verified MW units. See the
-[dataset card](DATASET_CARD.md) for those limits.
+Forecast positions 1 through 48 follow the last history observation at nominal
+30-minute steps. No timestamps, clock alignment or unit conversion are inferred.
+MW units remain unverified. See the [dataset card](DATASET_CARD.md) for those limits.
 
 ## Health and failures
 
@@ -150,12 +175,16 @@ not claim independently verified MW units. See the
 | --- | --- |
 | `GET /health` | `200 {"status":"ok"}`: process health only; no inference. |
 | `GET /ready` | `200 {"status":"ready"}` when the lifespan has loaded a predictor. |
-| No loaded predictor | `/ready` and a valid `/forecast` return `503 {"detail":"Model unavailable"}`. |
-| Invalid request | `422` with `detail` entries containing `loc`, `msg` and `type`. |
+| No loaded predictor | `/ready`, `/metadata` and a valid `/forecast` return `503 {"detail":"Model unavailable"}`. |
+| Undecodable body bytes | `400 {"detail":"There was an error parsing the body"}`. |
+| Malformed JSON, missing or extra fields, invalid state or history | `422` with `detail` entries containing `loc`, `msg` and `type`. |
+| Invalid predictor metadata | `GET /metadata` returns `500 {"detail":"Invalid model metadata"}`. |
 | Prediction raises an error | `503 {"detail":"Forecast unavailable"}`. |
 | Invalid prediction shape, values or identity | `500 {"detail":"Invalid forecast output"}`. |
 
-For example, a numeric string in the first history position produces:
+The `loc` array identifies the body field and, when applicable, the zero-based
+item index. `msg` explains the error and `type` identifies it for client code.
+This example shows the response to a numeric string in the first history position.
 
 ```json
 {"detail":[{"loc":["body","history",0],"msg":"Input should be a valid number","type":"float_type"}]}
@@ -176,17 +205,35 @@ store, training endpoint, retry loop or automatic reload.
 ## Verification
 
 ```sh
-uv run pytest tests/test_api.py -q
-make lint
-make coverage
+uv run --locked pytest -q tests/test_api.py tests/test_api_metrics.py \
+  tests/test_prediction.py tests/test_container.py
 ```
 
-Tests inject a predictor factory through `create_app(settings, predictor_factory)`
-and enter the same lifespan used by Uvicorn. They require no model weights or
-network. They cover validation, output identity and quantile checks, lifecycle
-reuse, fail-fast startup, controlled failures and probes during active inference.
-The test factory is an explicit Python argument; deployment settings cannot
-enable it.
+Fixture tests inject a predictor through `create_app(settings, predictor_factory)`
+and enter the Uvicorn lifespan. They compare metadata with forecast responses,
+submit the generated OpenAPI request, check error schemas and verify bounded
+metrics labels. They also cover output validation, startup failure, reuse and
+responsive probes during inference. The staged container test uses loopback.
+These checks require no real weights or external network access.
+
+### Selected-checkpoint comparison with the evaluator (FR-11)
+
+With the selected weights already available locally, opt in explicitly.
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 uv run --locked --extra forecast \
+  pytest -q tests/test_api_parity.py --run-api-parity
+```
+
+Use `--model-checkpoint /path/to/selected` for a relocated copy. Startup verifies
+the weights against the tracked provenance. The test compares all 48 HTTP
+medians with `chronos_forecast` for each of two synthetic histories, the TAS
+example and a rising NSW series. Both paths use CPU float32, two threads,
+20 trajectories and seed 7 from `params.yaml`. The evaluator processes one
+history at a time and resets the seed before each, matching the API's request
+boundary. Exact equality here only tests these matched conditions. The regular
+batched evaluation advances the sampling stream differently. No held-out
+observations, training or experiment tracking are involved.
 
 ### Selected-model HTTP smoke, 2026-10-23
 

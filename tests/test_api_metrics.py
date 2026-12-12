@@ -50,6 +50,15 @@ def service():
         yield SimpleNamespace(client=client, predictor=predictor, app=app)
 
 
+def test_metadata_uses_a_bounded_route_label_without_forecast_work(service):
+    assert service.client.get("/metadata?private=secret").status_code == 200
+    labels = {"method": "GET", "route": "/metadata", "status_class": "2xx"}
+    assert _value(service.client, "endesa_http_requests_total", labels) == 1
+    assert _value(service.client, "endesa_forecasts_in_flight") == 0
+    assert "secret" not in service.client.get("/metrics").text
+    service.predictor.predict.assert_not_called()
+
+
 def test_counts_latency_validation_and_controlled_failures(service):
     body = {"state": "TAS", "history": [1] * 512}
     assert service.client.post("/forecast", json=body).status_code == 200
