@@ -221,54 +221,98 @@ confirm that the private repository has the reviewed commit before validation.
 Both Actions workflows retain artifacts for 14 days. After checking both runs
 and verifying the publication manifest and validation directory below, archive
 the original validation and publication ZIPs, the manifest and the two run
-receipts. Set the version, source, run IDs and attempts, and publication
-artifact ID from the verified release. The Actions run IDs are numeric. The
-validator creates a separate directory ID in `manifest.validation.run_id`.
-Use a Linux checkout with `jq` and `gh` authenticated as the operator. Inspect both Actions
-archives before uploading them. The archive is for evidence and contains no model
-weights, raw data or credentials.
+receipts. Set `release_version`, `source_sha`, `publication_run_id`,
+`publication_attempt` and `publication_artifact_id` from the verified release.
+The manifest supplies the validation run and attempt that the publication used.
+The validator's directory ID is recorded separately in `manifest.validation.run_id`.
+Use Bash on Linux with `jq` and `gh` authenticated as the operator. Inspect both
+Actions ZIPs before uploading them. The archive is for evidence and contains no
+model weights, raw data or credentials.
 
-```sh
-set -eu
+```bash
+set -euo pipefail
 source_repo=mlops-2627q1-mds-upc/MLOps_Endesa
 archive_repo=mlops-2627q1-mds-upc/MLOps_Endesa-release-evidence
 archive_tag="${release_version}-${source_sha}"
 archive_root="temporary/releases/${release_version}/${source_sha}"
-test "$(gh repo view "$archive_repo" --json visibility --jq .visibility)" = PRIVATE
+archive_repo_id=$(gh api "repos/$archive_repo" | jq -er --arg repo "$archive_repo" '
+  select(.full_name == $repo and .visibility == "private") | .id')
+jq -e --arg sha "$source_sha" --arg tag "$archive_tag" --arg repo "$archive_repo" '
+  .source.git_commit == $sha and .image.tag == $tag and .validation.artifact.repository == $repo
+' "$manifest" >/dev/null
+validation_run_id=$(jq -er '.validation.artifact.run_id' "$manifest")
+validation_attempt=$(jq -er '.validation.artifact.run_attempt' "$manifest")
+validation_digest=$(jq -er '.validation.artifact.digest' "$manifest")
+validator_id=$(jq -er '.validation.run_id | select(test("^[0-9a-f]{32}$"))' "$manifest")
+
+save_run_receipt() {
+  local run_id=$1 attempt=$2 workflow=$3
+  gh api "repos/$archive_repo/actions/runs/$run_id/attempts/$attempt" |
+    jq -e --arg id "$run_id" --arg attempt "$attempt" --arg sha "$source_sha" \
+      --arg path ".github/workflows/$workflow" --argjson repo_id "$archive_repo_id" '
+      select((.id | tostring) == $id and (.run_attempt | tostring) == $attempt
+        and .repository.id == $repo_id and .head_repository.id == $repo_id
+        and .head_sha == $sha and .head_branch == "main" and .path == $path
+        and .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success")
+      | {id, run_attempt, head_sha, head_branch, path, status, conclusion, html_url,
+         run_started_at, updated_at}
+    '
+}
+
 mkdir -p "$archive_root"
 archive_dir=$(mktemp -d "$archive_root/archive-XXXXXXXX")
 cp "$validation_dir/validation-artifact.zip" "$archive_dir/validation-artifact.zip"
 cp "$manifest" "$archive_dir/manifest.json"
-gh run view "$validation_run_id" --attempt "$validation_attempt" --repo "$archive_repo" \
-  --json headSha,attempt,status,conclusion,url > "$archive_dir/validation-run.json"
-gh run view "$publication_run_id" --attempt "$publication_attempt" --repo "$archive_repo" \
-  --json headSha,attempt,status,conclusion,url > "$archive_dir/publication-run.json"
-for receipt in "$archive_dir"/*-run.json; do
-  jq -e --arg sha "$source_sha" \
-    '.headSha == $sha and .status == "completed" and .conclusion == "success"' \
-    "$receipt" >/dev/null
-done
+save_run_receipt "$validation_run_id" "$validation_attempt" release-validation.yml \
+  > "$archive_dir/validation-run.json"
+save_run_receipt "$publication_run_id" "$publication_attempt" image-publication.yml \
+  > "$archive_dir/publication-run.json"
 artifact="repos/$archive_repo/actions/artifacts/$publication_artifact_id"
 gh api "$artifact" > "$archive_dir/artifact.json"
 jq -e --arg name "image-publication-$publication_run_id-$publication_attempt" \
-  --arg sha "$source_sha" --arg run "$publication_run_id" \
-  '.name == $name and .expired == false and .workflow_run.head_sha == $sha
-   and (.workflow_run.id | tostring) == $run' "$archive_dir/artifact.json" >/dev/null
+  --arg sha "$source_sha" --arg run "$publication_run_id" --arg id "$publication_artifact_id" \
+  --argjson repo_id "$archive_repo_id" --slurpfile receipt "$archive_dir/publication-run.json" '
+  (.id | tostring) == $id and .name == $name and .expired == false
+  and .workflow_run.head_sha == $sha and (.workflow_run.id | tostring) == $run
+  and .workflow_run.repository_id == $repo_id and .workflow_run.head_repository_id == $repo_id
+  and .created_at >= $receipt[0].run_started_at and .updated_at >= .created_at
+  and .updated_at <= $receipt[0].updated_at
+' "$archive_dir/artifact.json" >/dev/null
 gh api "$artifact/zip" > "$archive_dir/publication-artifact.zip"
 (
   cd "$archive_dir"
+  test "sha256:$(sha256sum validation-artifact.zip | cut -d' ' -f1)" = "$validation_digest"
   test "sha256:$(sha256sum publication-artifact.zip | cut -d' ' -f1)" = \
     "$(jq -er .digest artifact.json)"
   unzip -p publication-artifact.zip image-publication/manifest.json | cmp - manifest.json
+  unzip -p publication-artifact.zip "release-validation/$validator_id/validation-artifact.zip" |
+    cmp - validation-artifact.zip
   sha256sum validation-artifact.zip publication-artifact.zip manifest.json \
     validation-run.json publication-run.json > SHA256SUMS
 )
-gh release create "$archive_tag" --repo "$archive_repo" --target "$source_sha" --title "$archive_tag" \
+
+tag_ref="refs/tags/$archive_tag"
+tag_target=$(gh api "repos/$archive_repo/git/matching-refs/tags/$archive_tag" |
+  jq -r --arg ref "$tag_ref" '.[] | select(.ref == $ref) | .object | [.type, .sha] | @tsv')
+if [ -z "$tag_target" ]; then
+  tag_target=$(gh api --method POST "repos/$archive_repo/git/refs" -f ref="$tag_ref" -f sha="$source_sha" |
+    jq -er '.object | [.type, .sha] | @tsv')
+fi
+while [[ "$tag_target" == tag$'\t'* ]]; do
+  tag_target=$(gh api "repos/$archive_repo/git/tags/${tag_target#*$'\t'}" |
+    jq -er '.object | [.type, .sha] | @tsv')
+done
+test "$tag_target" = "commit"$'\t'"$source_sha"
+gh release create "$archive_tag" --repo "$archive_repo" --verify-tag --title "$archive_tag" \
   --notes "Evidence for $source_repo at $source_sha" \
   "$archive_dir/validation-artifact.zip" "$archive_dir/publication-artifact.zip" \
   "$archive_dir/manifest.json" "$archive_dir/validation-run.json" \
   "$archive_dir/publication-run.json" "$archive_dir/SHA256SUMS"
 ```
+
+If the tag already exists, it must resolve to the manifest's source commit.
+If an upload fails after tag creation, retry with the same tag and evidence.
+Inspect any existing release before resuming its uploads.
 
 Save sanitized startup and deployment receipts with this release using
 `gh release upload "$archive_tag" --repo "$archive_repo" RECEIPT` after those checks run.
@@ -291,6 +335,9 @@ gh release download "$archive_tag" --repo "$archive_repo" --dir "$retrieval_dir"
 (cd "$retrieval_dir" && sha256sum --check SHA256SUMS)
 unzip -q "$retrieval_dir/publication-artifact.zip" -d "$retrieval_dir/publication"
 manifest="$retrieval_dir/manifest.json"
+jq -e --arg sha "$source_sha" --arg tag "$archive_tag" '
+  .source.git_commit == $sha and .image.tag == $tag
+' "$manifest" >/dev/null
 validator_id=$(jq -er '.validation.run_id | select(test("^[0-9a-f]{32}$"))' "$manifest")
 validation_dir="$retrieval_dir/publication/release-validation/$validator_id"
 cmp "$retrieval_dir/validation-artifact.zip" "$validation_dir/validation-artifact.zip"
