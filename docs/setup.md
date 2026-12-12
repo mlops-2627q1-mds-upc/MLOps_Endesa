@@ -143,6 +143,14 @@ uv run python -m src.dataset --output-dir temporary/archive-check/raw
 ```
 
 This command accesses Zenodo and writes to the specified scratch directory.
+Use an empty directory for a clean rebuild. The five Parquet files and the
+empty `.gitkeep` together form the directory tracked by `data/raw.dvc`.
+After `make data`, run `uv run dvc status data/raw.dvc`. On a fresh checkout,
+`not in cache` means the pinned objects are absent from the local DVC cache.
+If you have remote access, `uv run dvc fetch data/raw.dvc` fills that cache
+without replacing the rebuilt files. Run the status check again and investigate
+any modified output before continuing. Keep the pinned metadata unchanged.
+
 The offline ingestion tests use synthetic ZIP/TSF fixtures, require no network or
 credentials, and check both new and existing output directories:
 

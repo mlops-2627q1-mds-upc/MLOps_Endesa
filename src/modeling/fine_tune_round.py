@@ -101,11 +101,13 @@ def main(
     tracking_uri: str | None = None,
     max_hours: float = 8.0,
 ) -> None:
-    """Train and score each option with each seed, then print the summary."""
+    """Print all results and exit with status 1 if any run failed or was skipped."""
     results = run_round(
         option, seed, params_path=params_path, tracking_uri=tracking_uri, max_hours=max_hours
     )
     typer.echo(json.dumps(results, indent=2, allow_nan=False))
+    if any("error" in result or "skipped" in result for result in results):
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":

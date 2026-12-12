@@ -2,6 +2,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from typer.testing import CliRunner
 import yaml
 
 from src.modeling import evaluate, fine_tune_round, train
@@ -119,3 +120,21 @@ def test_unknown_option_stops_the_round_before_any_training(params, tmp_path, mo
     monkeypatch.setattr(train, "fine_tune", lambda **kwargs: pytest.fail("trained"))
     with pytest.raises(ValueError, match="Unknown option"):
         fine_tune_round.run_round(["9-missing"], [7], params_path=params, summary_dir=tmp_path)
+
+
+@pytest.mark.parametrize(
+    "outcomes, exit_code",
+    [
+        ([{"mean_mase": 0.5}], 0),
+        ([{"error": "training failed"}], 1),
+        ([{"error": "training failed"}, {"mean_mase": 0.5}], 1),
+        ([{"mean_mase": 0.5}, {"skipped": "time budget"}], 1),
+    ],
+)
+def test_round_cli_prints_every_outcome_and_signals_incomplete_runs(
+    monkeypatch, outcomes, exit_code
+):
+    monkeypatch.setattr(fine_tune_round, "run_round", lambda *args, **kwargs: outcomes)
+    result = CliRunner().invoke(fine_tune_round.app, ["--option", "1-reference", "--seed", "7"])
+    assert result.exit_code == exit_code
+    assert json.loads(result.stdout) == outcomes

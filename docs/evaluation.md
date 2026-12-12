@@ -187,6 +187,10 @@ uv run python -m src.modeling.evaluate --method chronos --device cuda --checkpoi
 uv run python -m src.modeling.fine_tune_round --option 1-reference --option 2-lower-lr --seed 7 --seed 8
 ```
 
+The round command continues after a failed run and records each outcome under
+`reports/fine-tuning/`. It prints the complete summary and exits with status 1
+if any run failed or the time budget prevented a run from starting.
+
 Each training run saves its checkpoints under `models/fine-tuning/<training run ID>/`,
 which Git ignores: `final` loads with `from_pretrained`, `step-<n>` are intermediate
 checkpoints, and LoRA runs also save their adapter in `adapter`. New full checkpoints
