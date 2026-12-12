@@ -127,7 +127,9 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   512-value histories using the selected checkpoint. The evaluator processed
   one history at a time with the same CPU and sampling settings as the API,
   resetting the seed before each history. Repeating TAS after NSW returned the
-  same medians. Published-image and Virtech checks remain pending.
+  same medians. The [Virtech check][virtech-check] matched candidate metadata
+  to the forecast and repeated the same request on two local builds.
+  Independent startup of the published image is pending.
   [PR #116 review][api-parity-review]
 - **FR-12 Input validation.** Reject invalid input (wrong length, non-numeric or
   non-finite values, unknown state) with a clear error.
@@ -147,7 +149,8 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   [forecast-quality](forecast-quality.md) public interfaces merged in #89 and
   #92. The synthetic delayed-truth joins and bounded historical validation
   subset are recorded. The stateless API does not automatically journal arbitrary
-  client traffic. Final target replay/dashboard checks remain pending.
+  client traffic. A [five-state replay][virtech-check] matched 240 steps on
+  Virtech. A longer run on the published release is pending.
 - **FR-15 Drift detection.** Detect drift in the input distribution relative to
   the training data.
   *Source:* Course M6. *Verify:* merged PR #91 and
@@ -302,3 +305,5 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 5. **API authentication** (NFR-9): decide whether the demonstration API needs it.
 
 [api-parity-review]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116#pullrequestreview-6312648607
+
+[virtech-check]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/3881655be84aee2c902961e67272c7035f4ffb54/docs/evidence/virtech-2026-12-12.md

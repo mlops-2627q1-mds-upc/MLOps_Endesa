@@ -38,16 +38,32 @@ checks of the published image are pending. [PR #116 review][api-parity-review]
 
 ## Runtime evidence
 
+On 12 December a clean checkout of `1f10222` passed
+[`src.release_validation --pull`](release-validation.md) with an empty DVC
+cache. Retrieval and all checks took 136 seconds locally. The six artifact
+identities matched. All 118 data checks, 10 minimum-functionality cases,
+12 directional cases and the unchanged control passed. This run covers
+the December reference commit. The release workflow needs the final SHA.
+
 | Check | Observation | Remaining evidence |
 | --- | --- | --- |
 | Serving | The historical [VM benchmark](experiments/009-serving-benchmark.md) completed 47 forecasts in each of two runs with zero HTTP errors. Both benchmark stops returned exit 137 with no OOM recorded. | Startup by an independent reader and clean stop, rollout and rollback on Virtech with the published image. |
-| Service monitoring | The [December Docker outage rerun](../monitoring/scenarios/docker-outage-reproduction-2026-12-06.json) used a fresh synthetic fixture locally. The alert fired after 63.62 seconds, cleared after restart and the forecast returned HTTP 200. | Verify scrapes, dashboards and delivery to the team from Virtech. The [proposed webhook route](architecture.md#open-requirements-and-automation) covers service alerts. The slow-request scenario recorded a histogram observation without a latency alert. |
+| Service monitoring | The [December Docker outage rerun](../monitoring/scenarios/docker-outage-reproduction-2026-12-06.json) used a fresh synthetic fixture locally. The alert fired after 63.62 seconds, cleared after restart and the forecast returned HTTP 200. | Verify the published service and delivery to the team from Virtech. The [proposed webhook route](architecture.md#open-requirements-and-automation) covers service alerts. The slow-request scenario recorded a histogram observation without a latency alert. |
 | Forecast quality | The [historical subset](../monitoring/quality/validation-subset.json) recorded 61.25–74.93% coverage for the nominal 80% interval, over 30 origins per state. | Full-block calibration and agreed quality policy. |
 | Drift | The [annual phase comparison](../monitoring/drift/seasonal-control-2026-12-05.json) raised historical control alarms from 8 to 11 of 30 state-windows. First detections of declared historical shifts took 56–112 nominal days and some windows were missed. | Investigate the control alarms and assess the detector on a longer replay. |
 
 The [serving architecture](architecture.md#deployment-view) records a 9 December
 smoke check of the locally built candidate on Virtech. The forecast succeeded
-and `/metrics` returned 404. The published release still needs a target check.
+and `/metrics` returned 404. In a [separate test on 12 December][virtech-check]
+we switched between two locally built images with the selected model. The first
+candidate forecast took 42.4 seconds from the stop request. In a second run we
+stopped the new container before its first forecast and restored the baseline
+by hand. The same 48 medians came back after 49.8 seconds.
+
+Prometheus and the Grafana data source showed the outage and recovery. The
+test receiver got both notifications. We also replayed one validation origin
+for all five states. At the final clock all 240 steps matched and repeating
+the command left the counts unchanged.
 
 The [original local scenario records](../monitoring/scenarios/local-evidence-2026-11-12.json)
 include a failed recovery with a stale Docker port and a slow-request attempt that
@@ -111,3 +127,5 @@ retrieval failed.
 [api-contract-pr]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116
 [api-parity-review]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116#pullrequestreview-6312648607
 [historical-validation]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/43846769820/attempts/1
+
+[virtech-check]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/3881655be84aee2c902961e67272c7035f4ffb54/docs/evidence/virtech-2026-12-12.md
