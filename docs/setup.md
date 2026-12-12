@@ -143,6 +143,26 @@ uv run python -m src.dataset --output-dir temporary/archive-check/raw
 ```
 
 This command accesses Zenodo and writes to the specified scratch directory.
+Use an empty directory for a clean rebuild. The five Parquet files and the
+empty `.gitkeep` together form the directory tracked by `data/raw.dvc`.
+After `make data`, `uv run dvc status data/raw.dvc` may report `not in cache`
+on a fresh checkout. To compare the rebuilt files directly with the pinned
+directory hash without changing the cache or metadata, run
+
+```sh
+uv run python - <<'PY'
+from pathlib import Path
+import yaml
+from src.release_validation import _dvc_hash
+
+expected = yaml.safe_load(Path("data/raw.dvc").read_text())["outs"][0]["md5"]
+actual = _dvc_hash(Path("data/raw"))
+if actual != expected:
+    raise SystemExit(f"Raw data mismatch: {actual} (expected {expected})")
+print(actual)
+PY
+```
+
 The offline ingestion tests use synthetic ZIP/TSF fixtures, require no network or
 credentials, and check both new and existing output directories:
 
