@@ -146,10 +146,11 @@ handoff and writes a new copy containing the commit and artifact hashes,
 CPU parameters, step timings, counts, case outcomes and thresholds. It
 recomputes the handoff over those files and checks them against the source
 before making the upload directory available. The archive has nine files
-under a single validation ID. GitHub keeps it for 14 days.
+under a single validation ID. The workflow requests 90 days of retention.
+Save the run links, attempts and artifact digests in the release issue while
+the downloads are available.
 
-The runner keeps the command lines, machine paths, prediction arrays and
-logs out of the upload. The retrieval log records only the exit code.
+The upload excludes command lines, machine paths, predictions and logs. The retrieval log records only the exit code.
 A failed check stops the job before upload. Use the job summary to identify
 the failed stage and reproduce it locally with the same commit.
 

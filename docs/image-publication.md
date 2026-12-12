@@ -217,11 +217,13 @@ identities and cannot supply this evidence.
    `completed`/`success`, the intended source and the selected attempt. Download
    `image-publication-RUN_ID-ATTEMPT` into an ignored release directory with
    `gh run download RUN_ID --repo "$repo" --name image-publication-RUN_ID-ATTEMPT --dir RELEASE_DIR`.
-   Both downloads expire after 14 days. Save the two verified ZIPs before
-   then and have a teammate check them independently. The publication ZIP
-   contains only the manifest and the verified validation bundle, including
-   the original validation ZIP and the run identifiers. Keep operator logs,
-   Docker inspection output and VM receipts out of the release.
+   Both workflows request 90 days of retention in this repository. Record
+   the run links, attempts, artifact IDs, ZIP digests and image reference in
+   [#102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
+   Ask a teammate to download and verify the release before the files expire.
+   The publication ZIP contains the manifest, the checked reports, the original
+   validation ZIP and the run identifiers. Keep operator logs, Docker inspection
+   output and VM receipts out of the release.
 2. Use a separate clean checkout at the manifest's exact `source.git_commit`.
    Install `uv sync --locked --dev`, set the paths below to the downloaded files,
    read the expected digest from the trusted manifest, then run `verify` above.

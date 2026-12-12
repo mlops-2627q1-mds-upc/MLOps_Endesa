@@ -47,7 +47,7 @@ jobs:
           name: release-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: temporary/public/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
       - name: Summarize failure
         if: failure()
         run: printf '%s\n' 'Release validation workflow failed.' >> "$GITHUB_STEP_SUMMARY"

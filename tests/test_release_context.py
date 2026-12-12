@@ -1,7 +1,9 @@
 """Exercise the Actions release boundary with local stubs."""
 
+import json
 import os
 import subprocess
+import sys
 
 import pytest
 import yaml
@@ -39,7 +41,7 @@ def test_release_jobs_require_main_and_upload_only_sanitized_success(filename, j
         "name": f"{filename.removesuffix('.yml')}-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}",
         "path": "temporary/public/",
         "if-no-files-found": "error",
-        "retention-days": 14,
+        "retention-days": 90,
     }
     assert steps[-1]["if"] == "failure()"
     assert "GITHUB_STEP_SUMMARY" in steps[-1]["run"]
@@ -186,3 +188,55 @@ def test_release_commands_suppress_private_output(tmp_path, filename, job, step_
     )
     assert result.returncode == exit_code
     assert result.stdout == result.stderr == ""
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        None,
+        "source_sha",
+        "validation_run_attempt",
+        "release_version",
+        "image_repository",
+        "validation_artifact_digest",
+    ],
+)
+def test_dispatch_exposes_only_checked_values(tmp_path, invalid):
+    workflow = yaml.safe_load((WORKFLOWS / "image-publication.yml").read_text())
+    job = workflow["jobs"]["publish"]
+    assert set(job["env"]) == {"FIRST_PUBLICATION"}
+    (script,) = (s["run"] for s in job["steps"] if "GITHUB_EVENT_PATH" in s.get("run", ""))
+    code = script.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+    inputs = {
+        "source_sha": SHA,
+        "image_repository": DESTINATION,
+        "release_version": "v1.0.0",
+        "validation_run_attempt": "1",
+        "validation_run_id": "2",
+        "validation_artifact_id": "3",
+        "validation_artifact_digest": "sha256:" + "b" * 64,
+    }
+    if invalid:
+        inputs[invalid] = PRIVATE_OUTPUT + "\nUNEXPECTED=value"
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"inputs": inputs}))
+    output = tmp_path / "env"
+    run = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=release.ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={
+            **os.environ,
+            "GITHUB_EVENT_PATH": str(event),
+            "GITHUB_ENV": str(output),
+            "GITHUB_SHA": SHA,
+        },
+    )
+    assert PRIVATE_OUTPUT not in run.stdout + run.stderr
+    if invalid:
+        assert run.returncode != 0 and not output.exists()
+    else:
+        assert run.returncode == 0
+        assert f"IMAGE_TAG=v1.0.0-{SHA}" in output.read_text().splitlines()
