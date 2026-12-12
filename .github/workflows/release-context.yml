@@ -1,0 +1,32 @@
+name: Check release source
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require manual execution at the reviewed main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source_repo=mlops-2627q1-mds-upc/MLOps_Endesa
+          if [[ "$GITHUB_REPOSITORY" != "$source_repo" || "$GITHUB_REF" != refs/heads/main || "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            echo 'Dispatch releases manually on main in the project repository.' >&2
+            exit 1
+          fi
+          if ! visibility=$(gh api "repos/$source_repo" --jq .visibility 2>/dev/null) || [[ "$visibility" != public ]]; then
+            echo 'Could not verify the public release repository.' >&2
+            exit 1
+          fi
+          if ! reviewed=$(gh api "repos/$source_repo/commits/main" --jq .sha 2>/dev/null) ||
+            [[ ! "$reviewed" =~ ^[0-9a-f]{40}$ || "$reviewed" != "$GITHUB_SHA" ]]; then
+            echo 'The dispatch commit must match the source repository main branch.' >&2
+            exit 1
+          fi

@@ -98,32 +98,23 @@ increase thresholds after observing a failed candidate.
 
 ## Manual GitHub workflow
 
-[release-validation.yml](../.github/workflows/release-validation.yml) has only a
-`workflow_dispatch` trigger. Once the reviewed workflow is available on the
-default branch, dispatch it for the intended source ref. It installs the locked
-forecast environment and calls the same command with `--pull`. Its job cap is
-30 minutes, including setup and evidence upload. It has read-only repository
-permissions, serializes runs and does not cancel a running validation.
+Run [validation](../.github/workflows/release-validation.yml) and
+[publication](image-publication.md) in this repository. The
+[shared check](../.github/workflows/release-context.yml) compares the dispatch
+commit with the current `main` before either job can use its credentials.
+DagsHub supplies the data and checkpoint. Only the retrieval step gets
+`DVC_HTTP_USER` and `DVC_HTTP_PASSWORD`.
 
-The workflow references repository secrets `DVC_HTTP_USER` and
-`DVC_HTTP_PASSWORD`. Both names were verified present on 2 November 2026; only
-the GitHub secret names were inspected. Their presence does not establish
-authentication or retrieval from Actions. On 12 November 2026, this workflow was
-still absent from `main` and GitHub's workflow registry, so it was not dispatched.
-Inference dependency [PR #52](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/52)
-merged as `ae9a38c18978251d2389f82367108ff097c3c3f1`; `main` also contains the API
-from PR #86. PR #87 includes `main` at `26f260e33766689bcdce4a6db6062a9e1e74475d`
-and still needs Pau's peer review and a reviewed merge before remote execution.
-
-After the reviewed workflow reaches `main`, record its intended source SHA and
-dispatch it with the authorized GitHub account:
+Freeze the reviewed commit with the team. The validation job installs the
+locked dependencies, then runs `--pull`. The job has a 30-minute cap.
 
 ```sh
-gh api repos/mlops-2627q1-mds-upc/MLOps_Endesa/commits/main --jq .sha
-gh workflow run release-validation.yml \
-  --repo mlops-2627q1-mds-upc/MLOps_Endesa --ref main
-gh run list --repo mlops-2627q1-mds-upc/MLOps_Endesa \
-  --workflow release-validation.yml --event workflow_dispatch --branch main \
+set -eu
+repo=mlops-2627q1-mds-upc/MLOps_Endesa
+source_sha=$(gh api "repos/$repo/commits/main" --jq .sha)
+gh workflow run release-validation.yml --repo "$repo" --ref main
+gh run list --repo "$repo" --workflow release-validation.yml \
+  --event workflow_dispatch --branch main \
   --json databaseId,headSha,status,conclusion,url
 ```
 
@@ -132,10 +123,10 @@ run ID and attempt in the following commands; `RUN_ID` and `ATTEMPT` are
 placeholders:
 
 ```sh
-gh run watch RUN_ID --repo mlops-2627q1-mds-upc/MLOps_Endesa --exit-status
-gh run view RUN_ID --repo mlops-2627q1-mds-upc/MLOps_Endesa \
+gh run watch RUN_ID --repo "$repo" --exit-status
+gh run view RUN_ID --repo "$repo" --attempt ATTEMPT \
   --json headSha,attempt,status,conclusion,url
-gh run download RUN_ID --repo mlops-2627q1-mds-upc/MLOps_Endesa \
+gh run download RUN_ID --repo "$repo" \
   --name release-validation-RUN_ID-ATTEMPT \
   --dir temporary/release-actions-RUN_ID-ATTEMPT
 ```
@@ -143,24 +134,33 @@ gh run download RUN_ID --repo mlops-2627q1-mds-upc/MLOps_Endesa \
 Confirm that `report.json` passed every step including `retrieve`. Check that
 `source.github` records the actual run's `GITHUB_SHA`, `GITHUB_RUN_ID` and
 `GITHUB_RUN_ATTEMPT`, and that the source, data and selected-model identities
-match the intended candidate. Retain failed-run evidence too. PR CI and local retrieval are separate
-evidence; neither substitutes for this authenticated Actions execution. GitHub's
-[manual workflow instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-require the workflow to exist on the default branch even when using `--ref`.
+match the intended candidate. GitHub requires the workflow to exist on
+the [default branch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+before the first manual dispatch.
 
-An `always()` step uses [upload-artifact](https://github.com/actions/upload-artifact)
-to retain JSON reports, handoff checksums, logs and executed parameters for 14 days, including failed
-runs. It excludes data, weights, source copies and credential files. A setup
-failure before the command starts may have only the Actions log. Existing PR
-workflow triggers, check names and credentials remain unchanged.
+### What gets uploaded
+
+The repository is public. After a successful run,
+[`src.release_evidence`](../src/release_evidence.py) checks the original
+handoff and writes a new copy containing the commit and artifact hashes,
+CPU parameters, step timings, counts, case outcomes and thresholds. It
+recomputes the handoff over those files and checks them against the source
+before making the upload directory available. The archive has nine files
+under a single validation ID. The workflow requests 90 days of retention.
+Save the run links, attempts and artifact digests in the release issue while
+the downloads are available.
+
+The upload excludes command lines, machine paths, predictions and logs. The retrieval log records only the exit code.
+A failed check stops the job before upload. Use the job summary to identify
+the failed stage and reproduce it locally with the same commit.
 
 ## Publication handoff for #78
 
 Every completed command also writes `handoff.json` and `handoff.sha256` beside
-`report.json`, including on failure. The handoff is a public summary: it contains
+`report.json`, including on failure. The handoff contains
 canonical repository paths and hashes, without absolute machine paths, command
-arguments, logs, credentials or raw data. Keep detailed reports in the retained
-validation artifact; their hashes let a publication manifest identify the evidence.
+arguments, logs, credentials or raw data. Each handoff identifies the files
+in its own directory. The local and public copies have different hashes.
 
 | Field in handoff schema 1 | Meaning |
 | --- | --- |
@@ -176,7 +176,7 @@ validation artifact; their hashes let a publication manifest identify the eviden
 
 `reports_sha256` covers `report.json`, `identities.json`, `params-cpu2.yaml`,
 `minimum-functionality.json`, `directional/*/{plan,report}.json` and
-`data-check/reports/*.json` when present. `handoff.sha256` hashes the exact bytes
+`data-check/reports/validation.json`. Local runs also hash the GX setup report. `handoff.sha256` hashes the exact bytes
 of `handoff.json`; the handoff has no self-referential digest. Failure summaries
 can omit identities or report files for checks that did not finish. They cannot
 authorize publication.
@@ -184,7 +184,7 @@ authorize publication.
 The publication workflow in #78 can consume this interface without inference:
 
 1. Select an authorized run of `.github/workflows/release-validation.yml` in this
-   repository through the GitHub API. Require a successful `workflow_dispatch`
+   repository. Require a successful `workflow_dispatch`
    run whose `headSha` equals the full image source SHA. Pin its run ID, attempt
    and unexpired `release-validation-RUN_ID-ATTEMPT` artifact; retain its artifact
    ID/digest. Never select a run only because it is the latest successful one.
