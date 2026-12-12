@@ -5,13 +5,15 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 
 import pytest
 
 from src.deployment import release, rollout, rollout_state
-from src.deployment.config import file_sha256, fingerprint
+from src.deployment.__main__ import main as deploy_main
+from src.deployment.config import compute_lock, file_sha256, fingerprint
 from src.deployment.rollout import CheckFailed, Transaction
 from src.deployment.rollout_state import Store, durable_json, read_json
 from tests.test_deployment_release import (  # pylint: disable=unused-import
@@ -55,16 +57,22 @@ class FixtureRunner:
             self.running[config.deployment_id] = False
             result.update(running=False, clean_shutdown=True, exit_code=0, oom_killed=False)
         elif action in ("start", "restore"):
+            was_running = self.running[config.deployment_id]
             if failure != "readiness":
                 self.running[config.deployment_id] = True
             result = deepcopy(self.receipts[config.deployment_id])
+            if action == "restore":
+                result["reused_running"] = was_running
         elif action == "inspect":
             assert self.running[config.deployment_id]
             result = deepcopy(self.receipts[config.deployment_id])
         elif action == "forecast":
-            refused = not self.running[config.deployment_id]
+            refused = (
+                not self.running[config.deployment_id] and failure != "unexpectedly_reachable"
+            )
+            failed = refused or failure not in (None, "unexpectedly_reachable")
             result = {
-                "status": "failed" if failure or refused else "passed",
+                "status": "failed" if failed else "passed",
                 "expect_stopped": False,
                 "inspection_receipt_sha256": fingerprint(request["receipt"]),
                 "request_sha256": fingerprint(request["payload"]),
@@ -74,7 +82,7 @@ class FixtureRunner:
                 "checks": [
                     {
                         "status": None if refused else s,
-                        "passed": not bool(failure or refused),
+                        "passed": not failed,
                         "connection_refused": refused,
                     }
                     for s in (200, 200, 200, 422)
@@ -89,8 +97,8 @@ class FixtureRunner:
             "action": action,
             "config_sha256": config.config_sha256,
             "status": "failed"
-            if failure in ("readiness", "stop", "restore", "forecast")
-            else "passed",
+            if failure in ("readiness", "stop", "restore")
+            else result.get("status", "passed"),
             "result": result,
         }
         if failure == "stop":
@@ -274,6 +282,69 @@ def test_power_loss_leaves_durable_intent_and_requires_explicit_recovery(scenari
     assert resumed.recover(expected, scenario["payload"])["status"] == "failed_recovered"
 
 
+@pytest.fixture
+def interrupted_before_baseline_stop(scenario):
+    """Persist recovery intent without stopping the accepted baseline."""
+    expected = adopt(scenario)
+    runner = scenario["runner"]
+    runner.failures[("endesa75-baseline", "quiesce")] = PowerLoss()
+    with pytest.raises(PowerLoss):
+        deploy(scenario, expected)
+    assert scenario["store"].load()["pending"] is not None
+    assert runner.running["endesa75-baseline"]
+    runner.failures.clear()
+    runner.calls.clear()
+    return scenario, expected
+
+
+@pytest.mark.parametrize(
+    "failure,expected_actions",
+    [
+        (None, ["restore", "forecast"]),
+        ("forecast", ["restore", "forecast", "quiesce", "restore", "forecast"]),
+    ],
+)
+def test_recovery_reuses_baseline_unless_live_checks_fail(
+    interrupted_before_baseline_stop, failure, expected_actions
+):
+    scenario, expected = interrupted_before_baseline_stop
+    runner = scenario["runner"]
+    key = ("endesa75-baseline", "forecast")
+
+    def fail_first_forecast(_slot, action):
+        if action == "forecast" and runner.calls.count(key) == 1:
+            runner.failures[key] = failure
+        else:
+            runner.failures.pop(key, None)
+
+    runner.callback = fail_first_forecast
+    result = scenario["transaction"].recover(expected, scenario["payload"])
+    assert result["status"] == "failed_recovered"
+    assert [action for name, action in runner.calls if name == key[0]] == expected_actions
+    assert runner.running[key[0]]
+    state = scenario["store"].load()
+    assert state["current"]["slot"]["config_sha256"] == expected
+    assert state["pending"] is None
+
+
+@pytest.mark.parametrize("failure", [OSError("fixture verifier unavailable"), "wrong_identity"])
+def test_recovery_preserves_running_baseline_if_http_evidence_is_unavailable(
+    interrupted_before_baseline_stop, failure
+):
+    scenario, expected = interrupted_before_baseline_stop
+    runner = scenario["runner"]
+    runner.failures[("endesa75-baseline", "forecast")] = failure
+
+    with pytest.raises(CheckFailed, match="Recovery failed"):
+        scenario["transaction"].recover(expected, scenario["payload"])
+
+    assert ("endesa75-baseline", "quiesce") not in runner.calls
+    assert runner.running["endesa75-baseline"]
+    state = scenario["store"].load()
+    assert state["current"]["slot"]["config_sha256"] == expected
+    assert state["pending"] is not None
+
+
 def test_term_is_deferred_until_helper_settles_then_recovery_holds_lock(scenario):
     adopt(scenario)
     cancelled = []
@@ -404,6 +475,28 @@ def test_controlled_stop_drill_observes_failed_forecast_and_recovers(scenario):
     assert scenario["store"].load()["current"]["slot"]["config_sha256"] == expected
 
 
+def test_controlled_stop_cannot_promote_a_candidate_even_if_verification_passes(scenario):
+    expected = adopt(scenario)
+    runner = scenario["runner"]
+    runner.failures[("endesa75-candidate", "forecast")] = "unexpectedly_reachable"
+
+    result = scenario["transaction"].deploy(
+        scenario["descriptors"]["candidate"],
+        expected,
+        scenario["payload"],
+        drill_stop_before_forecast=True,
+    )
+
+    assert result["status"] == "failed_recovered"
+    store = scenario["store"]
+    (forecast,) = store.directory.glob("attempts/*/*candidate-forecast.json")
+    assert read_json(forecast)["result"]["status"] == "passed"
+    state = store.load()
+    assert state["current"]["slot"]["config_sha256"] == expected
+    assert state["pending"] is None
+    assert runner.running == {"endesa75-baseline": True, "endesa75-candidate": False}
+
+
 def test_candidate_slot_cannot_be_replayed_after_failed_attempt(scenario):
     adopt(scenario)
     scenario["runner"].failures[("endesa75-candidate", "start")] = "readiness"
@@ -507,6 +600,65 @@ def test_duplicate_json_cannot_hide_missing_identity(tmp_path):
     path.write_text('{"identity":1,"identity":2}')
     with pytest.raises(ValueError, match="Duplicate"):
         read_json(path)
+
+
+def test_provision_then_adopt_share_one_private_lock_under_umask_022(scenario, tmp_path):
+    store = scenario["store"]
+    baseline = scenario["configs"]["baseline"]
+    args = [
+        "--config",
+        read_json(scenario["descriptors"]["baseline"])["config"],
+        "--lock-file",
+        str(store.lock_file),
+        "--output",
+        str(tmp_path / "provision.json"),
+        "provision",
+        "--from-checkpoint",
+        str(scenario["bundle"].checkpoint),
+    ]
+    old_umask = os.umask(0o022)
+    try:
+        assert deploy_main(args) == 0
+        created = store.lock_file.stat()
+        assert stat.S_IMODE(created.st_mode) == 0o600
+        assert adopt(scenario) == baseline.config_sha256
+        assert os.path.samestat(created, store.lock_file.stat())
+        with (
+            store.locked(),
+            pytest.raises(ValueError, match="busy"),
+            compute_lock(store.lock_file),
+        ):
+            pytest.fail("Direct command entered during rollout")
+    finally:
+        os.umask(old_umask)
+        if Path(baseline.checkpoint).exists():
+            Path(baseline.checkpoint).chmod(0o755)
+
+
+@pytest.mark.parametrize("kind", ["wide", "symlink", "hardlink", "fifo"])
+def test_direct_and_rollout_commands_refuse_unsafe_lock_files(tmp_path, kind):
+    state = tmp_path / "service"
+    state.mkdir(mode=0o700)
+    path = state / "transaction.lock"
+    store = Store(state, path, {})
+    if kind == "fifo":
+        os.mkfifo(path, mode=0o600)
+    else:
+        other = state / "other"
+        other.touch(mode=0o600)
+        if kind == "wide":
+            path.touch()
+            path.chmod(0o644)
+        elif kind == "symlink":
+            path.symlink_to(other)
+        else:
+            path.hardlink_to(other)
+    before = path.lstat()
+    for lock in (compute_lock(path), store.locked()):
+        with pytest.raises((ValueError, OSError)), lock:
+            pytest.fail("Unsafe lock was accepted")
+        assert os.path.samestat(before, path.lstat())
+        assert before.st_mode == path.lstat().st_mode
 
 
 def test_inherited_child_retains_lock_after_parent_closes_descriptor(scenario, tmp_path):

@@ -67,8 +67,10 @@ class Transaction:
         if self.cancelled():
             raise InterruptedError("Release interrupted; restore the accepted baseline")
 
-    def prove(self, slot, receipt, inspection, attempt, label, payload):
-        """Promotion and recovery both require an observed forecast for the exact inspection."""
+    def prove(
+        self, slot, receipt, inspection, attempt, label, payload, *, allow_live_failure=False
+    ):
+        """Require complete HTTP proof, or return None for a bound negative recovery check."""
         forecast, proof = self.step(
             slot,
             "forecast",
@@ -78,21 +80,30 @@ class Transaction:
                 "receipt": receipt,
                 "payload": payload,
             },
+            require_pass=not allow_live_failure,
         )
         config = self.store.config(slot)
+        evidence_identity = {
+            "inspection_receipt_sha256": fingerprint(receipt),
+            "request_sha256": fingerprint(payload),
+            "release_manifest_sha256": config.release["manifest_sha256"],
+            "image_reference": config.release["image_reference"],
+            "source_commit": config.source_commit,
+        }
+        if forecast.get("expect_stopped") is not False or any(
+            forecast.get(key) != value for key, value in evidence_identity.items()
+        ):
+            raise CheckFailed("Forecast evidence does not match this release")
+        checks = forecast.get("checks", [])
+        if len(checks) != 4 or any(not isinstance(row.get("passed"), bool) for row in checks):
+            raise CheckFailed("Forecast evidence requires four HTTP check results")
+        checks_passed = all(row["passed"] for row in checks)
+        if allow_live_failure and forecast.get("status") == "failed" and not checks_passed:
+            return None
         if (
             forecast.get("status") != "passed"
-            or forecast.get("expect_stopped") is not False
-            or (
-                forecast.get("inspection_receipt_sha256") != fingerprint(receipt)
-                or forecast.get("request_sha256") != fingerprint(payload)
-                or forecast.get("release_manifest_sha256") != config.release["manifest_sha256"]
-                or forecast.get("image_reference") != config.release["image_reference"]
-                or forecast.get("source_commit") != config.source_commit
-                or [row.get("status") for row in forecast.get("checks", [])]
-                != [200, 200, 200, 422]
-                or any(row.get("passed") is not True for row in forecast.get("checks", []))
-            )
+            or [row.get("status") for row in checks] != [200, 200, 200, 422]
+            or not checks_passed
         ):
             raise CheckFailed("Forecast evidence does not prove this complete release")
         return {"slot": slot, "inspection": inspection, "forecast": proof}
@@ -230,6 +241,8 @@ class Transaction:
                 accepted = self.prove(
                     candidate, receipt, inspection, attempt, "candidate", payload
                 )
+                if drill_stop_before_forecast:
+                    raise CheckFailed("Candidate forecast passed after the controlled stop")
                 self.check_cancelled()
                 state.update(
                     current=accepted,
@@ -260,6 +273,28 @@ class Transaction:
                 )
                 return self.recover_locked(pending_state, payload, type(error).__name__)
 
+    def _restore_baseline(self, baseline, attempt, payload):
+        """Restart a running baseline only after observing failed HTTP checks."""
+        receipt, inspection = self.step(baseline, "restore", attempt, "baseline-restore")
+        reused_running = receipt.get("reused_running") is True
+        restored = self.prove(
+            baseline,
+            receipt,
+            inspection,
+            attempt,
+            "retained" if reused_running else "restored",
+            payload,
+            allow_live_failure=reused_running,
+        )
+        if restored is not None:
+            return restored
+
+        stopped, _ = self.step(baseline, "quiesce", attempt, "baseline-stop", require_pass=False)
+        if stopped.get("running") is not False:
+            raise CheckFailed("Baseline quiescence was not proved")
+        receipt, inspection = self.step(baseline, "restore", attempt, "baseline-restart")
+        return self.prove(baseline, receipt, inspection, attempt, "restored", payload)
+
     def recover_locked(self, state, payload, reason):
         """Retain failure and recovery receipts, refusing success without a restored forecast."""
         pending = state["pending"]
@@ -272,10 +307,7 @@ class Transaction:
             )
             if stopped.get("running") is not False:
                 raise CheckFailed("Candidate quiescence was not proved")
-            # Clear an interrupted parser under its exact ownership before another preflight.
-            self.step(baseline, "quiesce", attempt, "baseline-quiesce", require_pass=False)
-            receipt, inspection = self.step(baseline, "restore", attempt, "baseline-restore")
-            restored = self.prove(baseline, receipt, inspection, attempt, "restored", payload)
+            restored = self._restore_baseline(baseline, attempt, payload)
             self.finish(
                 attempt,
                 "baseline_verified",
