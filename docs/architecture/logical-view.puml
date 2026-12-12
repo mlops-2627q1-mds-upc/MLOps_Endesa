@@ -14,7 +14,7 @@ skinparam ArrowColor #43566B
 skinparam componentBorderColor #43566B
 skinparam componentBackgroundColor #FFFFFF
 
-title Forecasting system components
+title Forecasting system components\n
 
 actor "API client" as client
 
@@ -35,11 +35,13 @@ rectangle "Monitoring" #EFF7F2 {
   component "Demand drift\nAlibi Detect KS" as drift <<component>>
   component "Prometheus" as prom <<component>>
   component "Grafana" as grafana <<component>>
+  component "Alertmanager" as alertmanager <<component>>
   replay --> quality : forecasts and\nreleased actuals
   quality --> exporter : quality report
   replay --> drift : unique released\nobservations
   grafana --> prom : query
   prom --> exporter : scrape
+  prom --> alertmanager : firing and\nresolved alerts
 }
 
 rectangle "Release" #FBF4E7 {
@@ -52,6 +54,7 @@ rectangle "Release" #FBF4E7 {
 database "DVC remote\nData and checkpoint" as dvc
 artifact "Release evidence\nGitHub Actions artifacts" as evidence <<artifact>>
 cloud "Private GHCR" as ghcr
+cloud "Team webhook" as webhook
 
 client --> api : POST /forecast
 replay --> api : POST /forecast
@@ -62,6 +65,7 @@ publication ..> evidence : manifest and receipts
 ghcr ..> rollout : pre-pull by digest
 evidence ..> rollout
 rollout ..> api : deploy
+alertmanager --> webhook : notify
 
 legend bottom
 **«component»** marks a software unit with a specific responsibility.
