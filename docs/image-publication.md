@@ -20,7 +20,7 @@ an image alone as a completed release or delete it to hide a partial attempt.
 
 ## Registry and execution prerequisites
 
-The user selected **private GHCR** at
+We publish the image to **private GHCR** at
 `ghcr.io/mlops-2627q1-mds-upc/endesa-forecast`. The production workflow accepts
 only that destination and uses its short-lived `GITHUB_TOKEN`, with
 `contents: read`, `actions: read` and `packages: write`. It does not create
@@ -48,15 +48,20 @@ package or an error in the identity checks.
 After a push, the workflow requires live HTTP 200/private metadata before it
 creates the manifest or can succeed. It allows at most five package reads, with
 10-second request timeouts and two-second waits for post-push `404` propagation;
-other errors fail immediately. Sanitized pre-build, pre-push and post-push receipts
-are retained as `ghcr-*.json`, including failed/unverified checks. A push followed
-by unverified privacy is a failed release attempt; retain its evidence without
-automatically changing/deleting the package. Metadata checks are observations,
-not a lock against later administrator visibility changes.
+other errors fail immediately. The runner writes the package checks to local files. If GitHub cannot
+confirm visibility after a push, the job fails without a release bundle.
+Check the package before retrying. The workflow never deletes it or changes
+its visibility.
 
 The occupied-tag check also remains active: only an explicit `manifest unknown`
 or `no such manifest` response permits a missing tag; ambiguous registry responses
 stop the attempt even in bootstrap mode. Resolve access separately if needed.
+
+Run both workflows in [this project](release-validation.md#manual-github-workflow).
+Anyone with read access can inspect the published evidence. Package access
+is separate. Check the package's inherited permissions, confirm that this
+workflow can write to it and have a teammate test a pull with their own
+account. See [GitHub's package permissions](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
 
 Review and merge the changes intended for the release before choosing a source.
 Coordinate the freeze with the team. Run validation, publication and deployment
@@ -68,9 +73,11 @@ publication workflow requires the exact dispatch SHA, those identifiers and the
 explicit destination. These commands are a later publication step:
 
 ```sh
-source_sha=$(git rev-parse origin/main)
+set -eu
+repo=mlops-2627q1-mds-upc/MLOps_Endesa
+source_sha=$(gh api "repos/$repo/commits/main" --jq .sha)
 gh workflow run image-publication.yml \
-  --repo mlops-2627q1-mds-upc/MLOps_Endesa --ref main \
+  --repo "$repo" --ref main \
   -f source_sha="$source_sha" \
   -f image_repository=ghcr.io/mlops-2627q1-mds-upc/endesa-forecast \
   -f first_publication=false \
@@ -172,8 +179,8 @@ must also match its Git blob, including files hidden by `assume-unchanged`.
 | `configuration` | Parameters, project/lock/executed-parameter hashes and actual CPU prediction context/horizon, sampling, seed and thread settings |
 | `validation` | Passed status, validator `run_id`, `report_sha256`, `handoff_sha256`, `executed_params_sha256`, relative `evidence_sha256`, source/data hashes, all five GitHub identifiers and selected Actions artifact identity |
 
-The evidence map covers the root summary, identities, executed parameters, every
-step log, data-validation summary, minimum-functionality report, directional
+The evidence map covers the public summary, identities, executed parameters,
+data-validation summary, minimum-functionality report, directional
 plan/report, handoff/checksum and sanitized API receipt. `validation.artifact`
 records repository/workflow, run ID/attempt, artifact ID/name/digest and run URL.
 The original artifact ZIP is rehashed and every archived file is compared with
@@ -206,24 +213,25 @@ requires separate execution authorization. Fixture HTTP tests use synthetic
 identities and cannot supply this evidence.
 
 1. Inspect the actual publication run with
-   `gh run view RUN_ID --json headSha,attempt,status,conclusion,url`. Require
+   `gh run view RUN_ID --repo "$repo" --attempt ATTEMPT --json headSha,attempt,status,conclusion,url`. Require
    `completed`/`success`, the intended source and the selected attempt. Download
    `image-publication-RUN_ID-ATTEMPT` into an ignored release directory with
-   `gh run download RUN_ID --name image-publication-RUN_ID-ATTEMPT --dir RELEASE_DIR`.
-   Both workflows retain artifacts for 14 days. Before either expires, save the
-   validation ZIP, publication bundle and run URLs under an ignored
-   `temporary/releases/<version>/` directory. Put the reviewed manifest and
-   sanitized operator receipts in the team's release evidence record and keep
-   the full bundles in team-controlled storage with the same reader restrictions.
-   Verify that a teammate can retrieve and check the bundle before the Actions
-   copy expires.
+   `gh run download RUN_ID --repo "$repo" --name image-publication-RUN_ID-ATTEMPT --dir RELEASE_DIR`.
+   Both workflows request 90 days of retention in this repository. Record
+   the run links, attempts, artifact IDs, ZIP digests and image reference in
+   [#102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
+   Ask a teammate to download and verify the release before the files expire.
+   The publication ZIP contains the manifest, the checked reports, the original
+   validation ZIP and the run identifiers. Keep operator logs, Docker inspection
+   output and VM receipts out of the release.
 2. Use a separate clean checkout at the manifest's exact `source.git_commit`.
    Install `uv sync --locked --dev`, set the paths below to the downloaded files,
    read the expected digest from the trusted manifest, then run `verify` above.
 
 ```sh
 manifest=/absolute/path/to/RELEASE_DIR/image-publication/manifest.json
-validation_dir=/absolute/path/to/RELEASE_DIR/release-validation/VALIDATION_RUN_ID
+validator_id=$(jq -er '.validation.run_id | select(test("^[0-9a-f]{32}$"))' "$manifest")
+validation_dir="/absolute/path/to/RELEASE_DIR/release-validation/$validator_id"
 mkdir -p temporary
 verification_dir=$(mktemp -d "$(pwd)/temporary/release-check-XXXXXXXX")
 container_name="endesa-${verification_dir##*/}"
