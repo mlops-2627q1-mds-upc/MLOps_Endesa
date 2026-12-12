@@ -6,9 +6,13 @@ Each forecast uses the previous 512 values to predict the next 48 positions.
 
 The reviewed API, container, release and monitoring implementations are on
 `main`. We tested the [monitoring scenarios](docs/monitoring-scenarios.md) locally
-with synthetic inputs and measured serving separately on the course VM. Release
-validation, private image publication, independent startup and the Virtech
-rollback drill remain open. See the [delivery checklist](docs/final-delivery.md).
+with synthetic inputs and measured serving separately on the course VM. The
+[serving architecture](docs/architecture.md) shows the API, deployment and
+request flow. Before validating the final commit, verify that both release
+workflows keep the full evidence private
+([#107](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/107)).
+Private image publication, independent startup and the Virtech rollback drill
+remain open. See the [delivery checklist](docs/final-delivery.md).
 
 ## Dataset and model
 

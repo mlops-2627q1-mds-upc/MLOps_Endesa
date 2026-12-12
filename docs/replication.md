@@ -1,9 +1,8 @@
 # Replication and release evidence
 
-The [final delivery checklist](final-delivery.md) pins the reviewed source on
-`main`. Start with the fast route below, then follow the separate release procedure
-when the commit is frozen. The [report and slides](delivery/README.md) identify
-the same source. Record `git rev-parse HEAD` before reproducing a check.
+The [delivery checklist](final-delivery.md) identifies the implementation used
+by the [draft report and slides](delivery/README.md). The team still needs to
+freeze the release commit. Record `git rev-parse HEAD` before each check.
 
 The [17 October verification record](evidence/submission-replication-2026-10-17.json)
 identifies the exact executed commits, successful repeated DVC reproduction,
@@ -13,7 +12,7 @@ baselines from the combined checks.
 
 ## Environment and fast checks
 
-Clone the organization repository, check out the submitted commit, and follow
+Clone the organization repository, check out the chosen commit, and follow
 [setup](setup.md#setup-from-a-clean-checkout) for Python 3.11 and uv. Then run:
 
 ```sh
@@ -124,29 +123,30 @@ each run. Fresh Alibi uses the separate locked drift environment; Docker scenari
 use a fixture image built from the pinned source and a unique owned target.
 Recorded compact local results are in
 [`monitoring/scenarios/local-evidence-2026-11-12.json`](../monitoring/scenarios/local-evidence-2026-11-12.json).
-The selected-model, registry and target checks are separate:
+The selected-model, registry and target checks have separate prerequisites.
 
-1. Freeze a reviewed `main` commit and record its full SHA. A change to that commit
-   requires matching release evidence.
-2. With separate execution authorization, run
+1. Before dispatching either release workflow, verify the privacy and retention
+   checks in the [delivery checklist](final-delivery.md#remaining-delivery-checklist).
+   A private GHCR image does not protect Actions artifacts or failure logs
+   ([#107](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/107)).
+2. Freeze the reviewed `main` commit. With execution authorization, run
    [bounded release validation](release-validation.md#manual-github-workflow)
-   on that source and retain the authenticated run ID, attempt, artifact ID/digest
-   and complete successful handoff. A historical local pull or fast PR CI does
-   not satisfy this gate.
-3. Follow [private image publication](image-publication.md), retaining the
-   validated source, private metadata observations, immutable image digest and
-   trusted manifest. First publication is explicit and off by default. A 404 is
-   unobserved access/existence evidence.
-4. Verify independent reader access and native Linux amd64 selected-model startup
-   from that digest. Check `/health`, `/ready`, `/forecast` and invalid input;
-   retain actual 200/200/200/422 outcomes, selected weights/run and settings.
-5. Halt any UPC/VPN-dependent step and wait for the user. After separately
-   authorized access and target binding, use the exact
-   [deployment/recovery runbook](deployment-release.md) with a published baseline,
-   persistent lock and expected-current fence; capture restored forecasts and
-   monitoring timestamps. Recorded status alone does not establish target health.
-
-Do not execute target steps merely to test access. This documentation task
-does not initiate VPN/SSH/tunnels, publish an image, submit artifacts, train a
-model or repeat final-test tuning. The [delivery checklist](final-delivery.md)
-records which clean setup/retrieval checks actually ran for this draft.
+   on that SHA. Retain the authenticated run ID, attempt, artifact ID, digest
+   and complete successful handoff. Repeat validation if the source changes.
+3. Follow [private image publication](image-publication.md) at the same SHA.
+   Record the private metadata checks, immutable image digest and trusted
+   manifest. First publication requires explicit selection. A 404 alone leaves
+   package existence and access unknown.
+4. Have an independent reader verify the full evidence, pull the digest and
+   start the selected model on native Linux amd64. Record the weights, run ID
+   and settings, plus HTTP 200 for `/health`, `/ready` and a valid `/forecast`
+   and 422 for invalid input.
+5. With authorized UPC/VPN access and a verified target, follow the
+   [transaction runbook](deployment-release.md) for
+   [#103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103).
+   Start and independently verify a published schema-2 baseline before
+   `adopt`. Use the same `STATE/transaction.lock` from provisioning through
+   rollout. Pin the current configuration for each deployment attempt.
+   After the normal deployment, drill a fresh slot. The runner attempts
+   recovery automatically. Use `recover` only if `status` shows a pending
+   attempt. Keep the restored forecast and target monitoring timestamps.

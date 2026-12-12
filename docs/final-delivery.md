@@ -1,8 +1,8 @@
 # Final delivery and release evidence
 
-**Draft, checked 7 December 2026.** The reviewed implementation is on
+**Draft.** The 7 December implementation reference is
 [`main` at `1f10222`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/1f10222105a88f40be98ffe0f0c097376fa86c66).
-The report and presentation use that commit as their implementation reference.
+The report and presentation refer to this commit.
 [PR #101](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/101) holds the editable delivery draft. The build
 manifest records its document source separately. The team still needs to agree
 on one hand-in source and the release freeze.
@@ -35,6 +35,10 @@ with the selected model.
 | Forecast quality | The [historical subset](../monitoring/quality/validation-subset.json) recorded 61.25–74.93% coverage for the nominal 80% interval, over 30 origins per state. | Full-block calibration and agreed quality policy. |
 | Drift | The [annual phase comparison](../monitoring/drift/seasonal-control-2026-12-05.json) raised historical control alarms from 8 to 11 of 30 state-windows. First detections of declared historical shifts took 56–112 nominal days and some windows were missed. | Investigate the control alarms and assess the detector on a longer replay. |
 
+The [serving architecture](architecture.md#deployment-view) records a 9 December
+smoke check of the locally built candidate on Virtech. The forecast succeeded
+and `/metrics` returned 404. The published release still needs a target check.
+
 The [original local scenario records](../monitoring/scenarios/local-evidence-2026-11-12.json)
 include a failed recovery with a stale Docker port and a slow-request attempt that
 returned 503. They also retain the corrected reruns.
@@ -55,23 +59,38 @@ retrieval failed.
 
 ## Remaining delivery checklist
 
-1. Agree on the hand-in source and the freeze for the reviewed release commit.
-   Agree on a durable, team-only evidence archive in
-   [#102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102) before publication. Agree on the
-   first-publication policy and update the EDN through
-   [#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104).
-2. Run [bounded validation](release-validation.md) on the frozen `main` commit
-   with authenticated DVC retrieval and the selected-model checks. Keep the
+1. Agree on the hand-in source and private GHCR first-publication policy
+   ([#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)).
+   Include the shared deployment lock and full checkpoint verification
+   ([#112](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/112))
+   in the reviewed source before freezing it.
+2. **Before validating or publishing the release**, test both workflows with
+   fixtures on success and controlled failure. Keep the full evidence private
+   from creation and check that public logs and files contain only approved
+   content. Verify a teammate can retrieve and check the evidence and an
+   outside account cannot
+   ([#107](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/107)).
+   Agree on a durable team-only archive for the original bundles and receipts
+   beyond the 14-day Actions retention period
+   ([#102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102)).
+3. Run [bounded validation](release-validation.md) on the frozen `main` commit
+   with authenticated DVC retrieval and selected-model checks. Keep the
    successful run attempt and artifact identity. Revalidate if the commit moves.
-3. [Publish](image-publication.md) the private GHCR digest under the release
-   procedure. Verify private metadata, the manifest and evidence, and native
-   Linux amd64 startup by an independent reader.
-4. With authorized UPC/VPN access, follow the [Virtech runbook](virtech-deployment.md)
+4. [Publish](image-publication.md) the private GHCR image at the validated SHA.
+   Verify private metadata and bind the digest to the manifest. Have a second
+   operator retrieve and verify the archived evidence, pull the image by digest
+   and start the selected checkpoint on native Linux amd64.
+5. With authorized UPC/VPN access, follow the [Virtech runbook](virtech-deployment.md)
    and [transaction runbook](deployment-release.md) for
-   [#103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103). Adopt a verified baseline, record the clean
-   stop and interruption, run the controlled failure and keep the restored
-   forecast and target monitoring receipts.
-5. Complete the EDN and final team contribution assessment. Review the rebuilt
+   [#103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103).
+   Adopt a running, independently verified schema-2 baseline. The historical
+   schema-1 candidate is ineligible. Deploy a fresh slot, record the baseline
+   stop (exit 0, no OOM, within 20 seconds) and bound the interruption with
+   stop, start and first verified forecast times. Run the failure drill on
+   another fresh slot. Expect automatic restoration, `failed_recovered` and
+   exit 1. Use `recover` only if `state.pending` remains set. Retain the
+   restored forecast and target monitoring receipts.
+6. Complete the EDN and final team contribution assessment. Review the rebuilt
    files and rehearse the 15-minute talk. Confirm instructor access and the dates
    in Atenea. The supplied schedule lists 14 December at 23:55 for the report
    and 15 December for the presentation.
