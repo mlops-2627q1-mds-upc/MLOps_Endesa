@@ -115,6 +115,11 @@ Historical training and held-out model results are in
 does not retrain a model, rerun the consumed demand-test comparison, deploy an
 API, or write to the shared experiment store.
 
+After retrieving the selected checkpoint, use the [FR-11 API parity command][api-parity-command]
+on source that includes PR #116. The test compares all 48 HTTP medians with the
+evaluator for each synthetic history under the same CPU and sampling settings.
+It runs the evaluator one history at a time and resets the seed for each one.
+
 ## Local monitoring and release route
 
 The [scenario guide](monitoring-scenarios.md#local-execution) provides bounded
@@ -140,7 +145,8 @@ The selected-model, registry and target checks have separate prerequisites.
 4. Have an independent reader verify the full evidence, pull the digest and
    start the selected model on native Linux amd64. Record the weights, run ID
    and settings, plus HTTP 200 for `/health`, `/ready` and a valid `/forecast`
-   and 422 for invalid input.
+   and 422 for invalid input. Check that `/metadata` reports the same loaded
+   checkpoint and sampling settings as the forecast.
 5. With authorized UPC/VPN access and a verified target, follow the
    [transaction runbook](deployment-release.md) for
    [#103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103).
@@ -150,3 +156,5 @@ The selected-model, registry and target checks have separate prerequisites.
    After the normal deployment, drill a fresh slot. The runner attempts
    recovery automatically. Use `recover` only if `status` shows a pending
    attempt. Keep the restored forecast and target monitoring timestamps.
+
+[api-parity-command]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/289b899d9f514d1fb10d0ecaf7b41bc247c47df0/docs/api.md#selected-checkpoint-comparison-with-the-evaluator-fr-11

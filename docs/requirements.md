@@ -122,8 +122,13 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Agreed (#30); Course M4; inference in [PR #52](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/52),
   API in [#49](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/49).
   *Verify:* endpoint tests and the historical selected-model HTTP smoke in
-  [API verification](api.md#verification). Inference PR #52 and API PR #86 are
-  merged; final-image/target execution remains pending.
+  [API verification](api.md#verification). At `289b899`, Pablo Pérez Cano
+  confirmed that all 48 HTTP medians matched the evaluator for two synthetic
+  512-value histories using the selected checkpoint. The evaluator processed
+  one history at a time with the same CPU and sampling settings as the API,
+  resetting the seed before each history. Repeating TAS after NSW returned the
+  same medians. Published-image and Virtech checks remain pending.
+  [PR #116 review][api-parity-review]
 - **FR-12 Input validation.** Reject invalid input (wrong length, non-numeric or
   non-finite values, unknown state) with a clear error.
   *Source:* Course M4. *Verify:* merged endpoint tests in `tests/test_api.py`,
@@ -147,9 +152,11 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   the training data.
   *Source:* Course M6. *Verify:* merged PR #91 and
   [fresh synthetic Alibi scenarios](monitoring-scenarios.md#recorded-local-results-12-november-2026).
-  Historical validation raised 8/30 control alarms and took 56-112 nominal days
-  for first shift detection, with missed windows retained. No operational
-  detection-delay target or notification delivery is established.
+  The historical comparison recorded alarms in 8 of 30 control state-windows
+  and 11 of 30 using annual phase matching. First detections of declared shifts
+  took 56-112 nominal days, and some shifts were missed. The operational
+  detection-delay target and notification delivery are open.
+  [Historical comparison](../monitoring/drift/seasonal-control-2026-12-05.json)
 
 ### Model testing
 
@@ -192,8 +199,9 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Agreed (#5). *Verify:* tests on context windows and training-only scales.
 - **NFR-4 Portability.** *ISO 25010: flexibility / installability. Scope: system.*
   Setup works on Windows, macOS and Linux with uv and Python 3.11
-  ([setup guide](setup.md)), and later in a container. On Windows, Smart App
-  Control must be off or WSL used.
+  ([setup guide](setup.md)). The [serving container](container.md) targets
+  Linux amd64. The [Windows setup](setup.md#troubleshooting-on-windows)
+  documents the Smart App Control restriction and WSL workaround.
   *Source:* Documented; Course M5. *Verify:* a teammate's clean setup on each OS.
 - **NFR-5 Code quality.** *ISO 25010: maintainability / testability. Scope: system.*
   On every PR, CI runs Ruff (lint and format), Pylint (score at least 9.0 and no
@@ -292,3 +300,5 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 4. **Holiday errors** (FR-8): amend the #5 protocol to record the deferral; revisit once
    the timestamp alignment in #6 is resolved.
 5. **API authentication** (NFR-9): decide whether the demonstration API needs it.
+
+[api-parity-review]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116#pullrequestreview-6312648607

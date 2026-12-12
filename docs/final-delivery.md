@@ -26,8 +26,15 @@ The [CI run on `main`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/acti
 [monitoring configuration](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/47864901722),
 [workflow semantics](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/47864901757) and the
 [synthetic Alibi scenario](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/47864901631).
-These jobs used fixture and synthetic inputs. Release validation runs separately
-with the selected model.
+These jobs used fixture and synthetic inputs. The separate selected-model
+release validation passed on 16 November at `01984a4`. The frozen release
+commit needs its own run. [Actions run, attempt 1][historical-validation]
+
+Pablo Pérez Cano approved the API discovery changes at `289b899`. He started
+the API with the selected checkpoint, used `/metadata` and the complete request
+example in `/docs`, and confirmed the opt-in [FR-11 parity check](requirements.md#serving)
+passed. This review covers the PR source. Independent startup and Virtech
+checks of the published image are pending. [PR #116 review][api-parity-review]
 
 ## Runtime evidence
 
@@ -64,7 +71,8 @@ retrieval failed.
 
 1. Agree on the hand-in source and private GHCR first-publication policy
    ([#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)).
-   Include the shared deployment lock and full checkpoint verification
+   Integrate the API contract changes from [PR #116][api-contract-pr] and
+   include the shared deployment lock and full checkpoint verification
    ([#112](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/112))
    in the reviewed source before freezing it.
 2. **Before validating or publishing the release**, test both workflows with
@@ -82,7 +90,9 @@ retrieval failed.
 4. [Publish](image-publication.md) the private GHCR image at the validated SHA.
    Verify private metadata and bind the digest to the manifest. Have a second
    operator retrieve and verify the archived evidence, pull the image by digest
-   and start the selected checkpoint on native Linux amd64.
+   and start the selected checkpoint on native Linux amd64. Use the documented
+   request example and confirm `/metadata` and `/forecast` report the same
+   checkpoint and sampling settings.
 5. With authorized UPC/VPN access, follow the [Virtech runbook](virtech-deployment.md)
    and [transaction runbook](deployment-release.md) for
    [#103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103).
@@ -97,3 +107,7 @@ retrieval failed.
    files and rehearse the 15-minute talk. Confirm instructor access and the dates
    in Atenea. The supplied schedule lists 14 December at 23:55 for the report
    and 15 December for the presentation.
+
+[api-contract-pr]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116
+[api-parity-review]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116#pullrequestreview-6312648607
+[historical-validation]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/43846769820/attempts/1
