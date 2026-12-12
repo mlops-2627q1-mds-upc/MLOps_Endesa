@@ -1,9 +1,9 @@
-# Replicating the first delivery
+# Replication and release evidence
 
-Use the exact reviewed commit linked from the report cover. `main` and task
-branches can move; record `git rev-parse HEAD` before running anything. The
-submission tag is created only after review and merge. The report and slides
-must identify the same version.
+The [report and slides](delivery/README.md) use the [reviewed implementation at
+`43ffa8b`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/43ffa8be5495c43eba611893214daa64059deacd).
+Record `git rev-parse HEAD` before comparing results. The [delivery record](final-delivery.md)
+links each result to the run that produced it.
 
 The [17 October verification record](evidence/submission-replication-2026-10-17.json)
 identifies the exact executed commits, successful repeated DVC reproduction,
@@ -13,7 +13,7 @@ baselines from the combined checks.
 
 ## Environment and fast checks
 
-Clone the organization repository, check out the submitted commit, and follow
+Clone the organization repository, check out the reviewed commit, and follow
 [setup](setup.md#setup-from-a-clean-checkout) for Python 3.11 and uv. Then run:
 
 ```sh
@@ -29,7 +29,7 @@ checks skip when their DVC inputs are absent, and real-model checks are opt-in.
 The coverage percentage changes with the measured source and available tests;
 do not copy a percentage from a different commit or environment.
 
-## Retrieve and validate artifacts
+## Retrieve and validate data and model artifacts
 
 DVC and MLflow authentication are separate. Use your own authorized DagsHub
 account; [the evaluation guide](evaluation.md#reproduction) provides an in-memory
@@ -37,17 +37,17 @@ DVC configuration example. Keep credentials out of Git and commands saved in
 shell history. Once authentication is available:
 
 ```sh
-uv run dvc pull -r origin
-uv run dvc status
-uv run dvc repro
-make coverage
+uv run --locked dvc pull -r origin
+uv run --locked dvc status
+uv run --locked dvc repro
 ```
 
 The unrestricted pull includes raw data, processed blocks and the selected
 checkpoint (approximately 176 MiB), not just raw data. To retrieve only data:
 
 ```sh
-uv run dvc pull data/raw.dvc data/processed/train.parquet data/processed/validation.parquet data/processed/test.parquet data/processed/origins.parquet -r origin
+uv run --locked dvc pull -r origin data/raw.dvc split
+uv run --locked dvc status data/raw.dvc split
 ```
 
 The successful validation report has `success: true`, zero failures and **118
@@ -116,3 +116,33 @@ Historical training and held-out model results are in
 [Experiment 004](experiments/004-chronos-fine-tuning.md). This replication route
 does not retrain a model, rerun the consumed demand-test comparison, deploy an
 API, or write to the shared experiment store.
+
+## Local monitoring and release route
+
+The [scenario guide](monitoring-scenarios.md#local-execution) provides bounded
+in-process controls that load no checkpoint. Use a fresh output directory for
+each run. Fresh Alibi uses the separate locked drift environment; Docker scenarios
+use a fixture image built from the pinned source and a unique owned target.
+Recorded compact local results are in
+[`monitoring/scenarios/local-evidence-2026-11-12.json`](../monitoring/scenarios/local-evidence-2026-11-12.json).
+
+## Published images and recovery
+
+On 12 December we [validated the selected model](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/49009274205)
+and published two private builds of the same commit. The
+[Virtech record](evidence/virtech-release-2026-12-12.md) gives both digests,
+the stop and restart times, and the checks we ran from the VM and a Mac.
+A reviewer can compare the receipts with that record without changing the service.
+
+For a new release, use the following procedure with the team's release operator.
+
+1. Record the full reviewed commit and run [release validation](release-validation.md#manual-github-workflow).
+   Save the run ID, attempt and artifact digest with the downloaded archive.
+2. Follow the [private publication guide](image-publication.md). Verify the
+   package visibility and manifest, then pull the image by digest on Linux amd64.
+3. With the selected checkpoint mounted read-only, check health, readiness, a
+   forecast and an invalid request. Expect HTTP 200, 200, 200 and 422.
+4. On the authorised Virtech VM, follow the [rollout runbook](deployment-release.md).
+   Record the baseline and its settings before deployment. After a controlled
+   failure, verify the restored identity and repeat the four HTTP checks from
+   a separate client. Save the receipts and timestamps with the release.

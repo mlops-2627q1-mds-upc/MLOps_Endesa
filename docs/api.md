@@ -12,7 +12,7 @@ selected artifact using your authorized DVC access:
 
 ```sh
 uv sync --locked --dev --extra forecast
-uv run dvc pull models/chronos-t5-small-fine-tuned.dvc
+uv run --locked --extra forecast dvc pull -r origin models/chronos-t5-small-fine-tuned.dvc
 uv run --extra forecast uvicorn src.api.app:create_app --factory \
   --host 127.0.0.1 --port 8000 --workers 1
 ```
