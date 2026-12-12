@@ -147,8 +147,10 @@ owner adoption in this monitoring change. The measurements in
 [#76 / PR #93](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/93)
 remain experimental evidence. A recorded owner decision and comparable final
 source/model/target measurements are required before using them as thresholds.
-No capacity alert is enabled here. The separate #75 runbook records historical
-Virtech candidate evidence; this configuration has not been deployed there.
+No capacity alert is enabled here.
+The [Virtech test](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/126)
+used an isolated network and a local receiver. Delivery to the team still
+needs verification.
 
 Without Docker, use the locked Python environment and a matching native
 Prometheus 3.15.1 `promtool` binary from its
@@ -219,6 +221,51 @@ alert must fire, and all must recover after successful scrapes. Native Prometheu
 checks and static Grafana provisioning checks do not establish Grafana rendering,
 container collection, deployment or target capacity. Record those results
 separately when run.
+
+## Watching a release during a switch
+
+Compose scrapes its own API at `api:8000`. The [release commands](deployment-release.md)
+start a separate container. To watch that container through a switch, point
+Prometheus at the **shared host port**. Starting the whole Compose stack
+would give you a second API and could hide the outage.
+
+On the observer machine, forward local `127.0.0.1:18075` through the
+[SSH tunnel](virtech-deployment.md) to the VM's configured loopback port.
+Check the model identity and a forecast against the release record first.
+The November image returns 404 for `/metrics` and cannot serve this check.
+
+Use native Prometheus and promtool 3.15.1. Start only Alertmanager with
+the private settings above, using a test receiver for a drill. Keep the
+default local Alertmanager port (9093). From the repository root run
+`docker compose -f monitoring/service/compose.yml up -d --no-deps alertmanager`.
+With port 9090 free, run this in a separate shell at the repository root.
+
+```sh
+set -eu
+curl -fsS http://127.0.0.1:18075/metrics | grep '^endesa_model_ready 1'
+curl -fsS http://127.0.0.1:9093/-/ready
+work=$(mktemp -d)
+cp -R monitoring/service/rules "$work/"
+sed -e 's/api:8000/127.0.0.1:18075/' \
+    -e 's/alertmanager:9093/127.0.0.1:9093/' \
+    monitoring/service/prometheus.yml > "$work/prometheus.yml"
+promtool check config "$work/prometheus.yml"
+prometheus --config.file="$work/prometheus.yml" \
+  --storage.tsdb.path="$work/data" --storage.tsdb.retention.time=1h \
+  --web.listen-address=127.0.0.1:9090
+```
+
+At `http://127.0.0.1:9090/targets`, verify the forecast target is
+`127.0.0.1:18075`. Check `up{job="forecast-api"}` and
+`endesa_model_ready` before and after the switch. A dropped tunnel also
+breaks the scrape. Check the VM's loopback endpoint before attributing an
+alert to the API. A short gap may end before the one-minute hold expires.
+
+Stop this Prometheus process when finished. Keep the temporary directory
+until you have saved the observations you need. Stop the dedicated
+Alertmanager project and close the tunnel. This check covers the release
+API and notifications. The Compose Grafana dashboard still reads the
+Compose Prometheus instance.
 
 ## Contract for #83 and #84
 
