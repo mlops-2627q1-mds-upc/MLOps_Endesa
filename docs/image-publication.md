@@ -58,6 +58,11 @@ The occupied-tag check also remains active: only an explicit `manifest unknown`
 or `no such manifest` response permits a missing tag; ambiguous registry responses
 stop the attempt even in bootstrap mode. Resolve access separately if needed.
 
+Run both workflows in the [private evidence repository](release-validation.md#manual-github-workflow).
+Verify team access and package permissions there before the first release.
+The image label continues to identify the public project that contains the code.
+The validation receipt identifies the private repository that ran it.
+
 Review and merge the changes intended for the release before choosing a source.
 Coordinate the freeze with the team. Run validation, publication and deployment
 against the same commit, in that order. If `main` moves after validation, run
@@ -68,9 +73,12 @@ publication workflow requires the exact dispatch SHA, those identifiers and the
 explicit destination. These commands are a later publication step:
 
 ```sh
+set -eu
+evidence_repo=mlops-2627q1-mds-upc/MLOps_Endesa-release-evidence
 source_sha=$(git rev-parse origin/main)
+test "$(gh api "repos/$evidence_repo" --jq .visibility)" = private
 gh workflow run image-publication.yml \
-  --repo mlops-2627q1-mds-upc/MLOps_Endesa --ref main \
+  --repo "$evidence_repo" --ref main \
   -f source_sha="$source_sha" \
   -f image_repository=ghcr.io/mlops-2627q1-mds-upc/endesa-forecast \
   -f first_publication=false \
@@ -80,7 +88,7 @@ gh workflow run image-publication.yml \
   -f validation_artifact_digest=sha256:ARTIFACT_ZIP_SHA256
 ```
 
-The API lookup requires `workflow_dispatch`, `completed`/`success`, this
+The API lookup requires `workflow_dispatch`, `completed`/`success`, the private
 repository's release-validation workflow on `main`, exact source/attempt, and an
 unexpired artifact for that attempt. It compares all five recorded
 `source.github` fields, including workflow ref; artifacts outside the attempt's
@@ -206,10 +214,10 @@ requires separate execution authorization. Fixture HTTP tests use synthetic
 identities and cannot supply this evidence.
 
 1. Inspect the actual publication run with
-   `gh run view RUN_ID --json headSha,attempt,status,conclusion,url`. Require
+   `gh run view RUN_ID --repo "$evidence_repo" --attempt ATTEMPT --json headSha,attempt,status,conclusion,url`. Require
    `completed`/`success`, the intended source and the selected attempt. Download
    `image-publication-RUN_ID-ATTEMPT` into an ignored release directory with
-   `gh run download RUN_ID --name image-publication-RUN_ID-ATTEMPT --dir RELEASE_DIR`.
+   `gh run download RUN_ID --repo "$evidence_repo" --name image-publication-RUN_ID-ATTEMPT --dir RELEASE_DIR`.
    Both workflows retain artifacts for 14 days. Before either expires, save the
    validation ZIP, publication bundle and run URLs under an ignored
    `temporary/releases/<version>/` directory. Put the reviewed manifest and
