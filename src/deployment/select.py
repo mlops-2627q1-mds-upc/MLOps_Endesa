@@ -63,8 +63,8 @@ def main(argv=None):
             port=args.port,
         )
         config.validate()
-        verify_release(config)
-        config.verify_artifacts(args.from_checkpoint)
+        binding = verify_release(config)
+        config.verify_artifacts(args.from_checkpoint, release=binding)
         write_new(args.output, config.as_dict())
         print(json.dumps({"config_sha256": config.config_sha256, "output": str(args.output)}))
         return 0

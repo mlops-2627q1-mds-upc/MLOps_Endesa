@@ -5,13 +5,15 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 
 import pytest
 
 from src.deployment import release, rollout, rollout_state
-from src.deployment.config import file_sha256, fingerprint
+from src.deployment.__main__ import main as deploy_main
+from src.deployment.config import compute_lock, file_sha256, fingerprint
 from src.deployment.rollout import CheckFailed, Transaction
 from src.deployment.rollout_state import Store, durable_json, read_json
 from tests.test_deployment_release import (  # pylint: disable=unused-import
@@ -507,6 +509,65 @@ def test_duplicate_json_cannot_hide_missing_identity(tmp_path):
     path.write_text('{"identity":1,"identity":2}')
     with pytest.raises(ValueError, match="Duplicate"):
         read_json(path)
+
+
+def test_provision_then_adopt_share_one_private_lock_under_umask_022(scenario, tmp_path):
+    store = scenario["store"]
+    baseline = scenario["configs"]["baseline"]
+    args = [
+        "--config",
+        read_json(scenario["descriptors"]["baseline"])["config"],
+        "--lock-file",
+        str(store.lock_file),
+        "--output",
+        str(tmp_path / "provision.json"),
+        "provision",
+        "--from-checkpoint",
+        str(scenario["bundle"].checkpoint),
+    ]
+    old_umask = os.umask(0o022)
+    try:
+        assert deploy_main(args) == 0
+        created = store.lock_file.stat()
+        assert stat.S_IMODE(created.st_mode) == 0o600
+        assert adopt(scenario) == baseline.config_sha256
+        assert os.path.samestat(created, store.lock_file.stat())
+        with (
+            store.locked(),
+            pytest.raises(ValueError, match="busy"),
+            compute_lock(store.lock_file),
+        ):
+            pytest.fail("Direct command entered during rollout")
+    finally:
+        os.umask(old_umask)
+        if Path(baseline.checkpoint).exists():
+            Path(baseline.checkpoint).chmod(0o755)
+
+
+@pytest.mark.parametrize("kind", ["wide", "symlink", "hardlink", "fifo"])
+def test_direct_and_rollout_commands_refuse_unsafe_lock_files(tmp_path, kind):
+    state = tmp_path / "service"
+    state.mkdir(mode=0o700)
+    path = state / "transaction.lock"
+    store = Store(state, path, {})
+    if kind == "fifo":
+        os.mkfifo(path, mode=0o600)
+    else:
+        other = state / "other"
+        other.touch(mode=0o600)
+        if kind == "wide":
+            path.touch()
+            path.chmod(0o644)
+        elif kind == "symlink":
+            path.symlink_to(other)
+        else:
+            path.hardlink_to(other)
+    before = path.lstat()
+    for lock in (compute_lock(path), store.locked()):
+        with pytest.raises((ValueError, OSError)), lock:
+            pytest.fail("Unsafe lock was accepted")
+        assert os.path.samestat(before, path.lstat())
+        assert before.st_mode == path.lstat().st_mode
 
 
 def test_inherited_child_retains_lock_after_parent_closes_descriptor(scenario, tmp_path):

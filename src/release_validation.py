@@ -62,13 +62,13 @@ def _hash(path: Path, algorithm: str = "sha256") -> str:
     return digest.hexdigest()
 
 
-def _dvc_hash(path: Path) -> str:
+def dvc_hash(path: Path) -> str:
     """Hash these unfiltered artifact directories using DVC's sorted MD5 manifest."""
     if path.is_symlink():
         raise ValueError(f"Artifact members must not be symlinks: {path}")
     if not path.is_dir():
         return _hash(path, "md5")
-    children = sorted(path.rglob("*"))
+    children = sorted(path.rglob("*"), key=lambda child: child.relative_to(path).as_posix())
     if any(child.is_symlink() for child in children):
         raise ValueError(f"Artifact members must not be symlinks: {path}")
     entries = [
@@ -94,7 +94,7 @@ def verify_artifacts(data_dir: Path, checkpoint: Path) -> dict:
     artifacts = {}
     for name, wanted in expected.items():
         path = checkpoint if name == MODEL else data_dir / Path(name).relative_to("data")
-        actual = _dvc_hash(path)
+        actual = dvc_hash(path)
         if actual != wanted:
             raise ValueError(f"DVC identity mismatch for {name}: expected {wanted}, got {actual}")
         artifacts[name] = {"path": str(path), "md5": actual}

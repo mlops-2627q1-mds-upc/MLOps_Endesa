@@ -82,7 +82,7 @@ def seal_receipts(receipts):
 
 @pytest.fixture
 def receipts(tmp_path):
-    """Use tracked configuration/identities with explicitly fabricated test outcomes."""
+    """Use tracked settings and a tiny local checkpoint with fabricated test outcomes."""
     root = tmp_path / "source"
     root.mkdir()
     names = (
@@ -92,8 +92,6 @@ def receipts(tmp_path):
         "dvc.yaml",
         "dvc.lock",
         "data/raw.dvc",
-        f"{release.MODEL}.dvc",
-        f"{release.MODEL}.provenance.json",
         "tests/test_minimum_functionality_model.py",
         release.VALIDATION_WORKFLOW,
     )
@@ -101,6 +99,21 @@ def receipts(tmp_path):
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(release.ROOT / name, target)
+    checkpoint = tmp_path / release.MODEL
+    checkpoint.mkdir(parents=True)
+    (checkpoint / "model.safetensors").write_bytes(b"fixture weights")
+    (checkpoint / "config.json").write_text('{"model_type": "t5"}')
+    (checkpoint / "generation_config.json").write_text('{"top_k": 50}')
+    write_json(
+        root / f"{release.MODEL}.provenance.json",
+        {
+            "schema_version": 1,
+            "model_safetensors_sha256": release._hash(checkpoint / "model.safetensors"),
+            "training_run_id": "1" * 32,
+        },
+    )
+    model_out = {"md5": validation.dvc_hash(checkpoint), "path": checkpoint.name}
+    (root / f"{release.MODEL}.dvc").write_text(yaml.safe_dump({"outs": [model_out]}))
     (root / "src").mkdir()
     (root / "src/__init__.py").write_text('"""Fixture source, never executed."""\n')
     subprocess.run(["git", "init", "--quiet", str(root)], check=True)
@@ -270,6 +283,7 @@ def receipts(tmp_path):
     inspection.write_text(json.dumps(image))
     result = SimpleNamespace(
         root=root,
+        checkpoint=checkpoint,
         directory=directory,
         report=report,
         sha=sha,

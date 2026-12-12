@@ -212,7 +212,7 @@ class Deployment:
         target = self.target()
         if release is None:
             verify_source(self.config.source_commit)
-        artifacts = self.config.verify_artifacts()
+        artifacts = self.config.verify_artifacts(release=release)
         image = self.image(release)
         code = (
             "import json; from src.api.settings import Settings; "
@@ -271,7 +271,7 @@ class Deployment:
         """Copy only verified selected bytes to a new slot; never overwrite a checkpoint."""
         release = verify_release(self.config)
         self.config.verify_target()
-        verified = self.config.verify_artifacts(source)
+        verified = self.config.verify_artifacts(source, release=release)
         destination = Path(self.config.checkpoint)
         destination.mkdir(exist_ok=False)
         for relative in verified["checkpoint_files"]:
@@ -284,7 +284,10 @@ class Deployment:
             if folder.is_dir():
                 folder.chmod(0o555)
         destination.chmod(0o555)
-        return {**self.config.verify_artifacts(), **({"release": release} if release else {})}
+        return {
+            **self.config.verify_artifacts(release=release),
+            **({"release": release} if release else {}),
+        }
 
     def start(self) -> dict:
         """Create a new isolated name, or resume only its matching stopped container."""
