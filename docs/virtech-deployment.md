@@ -87,7 +87,7 @@ normal Uvicorn command, non-root user and the current clean source tree. The ima
 label alone is not cryptographic source attestation; retain the actual build log.
 
 Retrieve only `models/chronos-t5-small-fine-tuned` through existing authorized DVC
-access (`uv run dvc pull models/chronos-t5-small-fine-tuned.dvc` in an isolated
+access (`uv run --locked dvc pull -r origin models/chronos-t5-small-fine-tuned.dvc` in an isolated
 prepared checkout), or transfer an already verified artifact over authenticated
 SSH/scp to a **new** incoming directory. Do not copy credentials into the image.
 The tracked DVC directory is `0377ee21f89c25da36b95db59841c3d4.dir`; selected weights

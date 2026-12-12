@@ -11,12 +11,17 @@ selected checkpoint, prediction settings and hashes of the complete retained
 validation reports. It calls #77's public `check_handoff` without inference;
 validation runs separately before publication.
 
-Implementation and fixture tests do not establish publication. Package-reader
-access, human peer review, merged dependencies, an actual successful workflow
-and an independent pull/start check remain release prerequisites. A failed push
-or manifest step can leave a registry image without a completed release record;
-retain that run's evidence and investigate before another dispatch. Never treat
-an image alone as a completed release or delete it to hide a partial attempt.
+On 12 December we published two private builds of `43ffa8b`. Virtech
+pulled both by digest and served a forecast with each. The [release record](evidence/virtech-release-2026-12-12.md)
+links the validation, publication and recovery results.
+[Pablo independently pulled RC2](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/128#pullrequestreview-6314811460)
+using his own account and verified its digest and source revision.
+
+For each release, check peer review and merged dependencies before running
+the workflow. Retain the successful run and verify that a reader can pull
+and start the image. A failed push or manifest step can leave an image
+without a complete release record. Keep the evidence and investigate
+before retrying.
 
 ## Registry and execution prerequisites
 
@@ -24,8 +29,8 @@ We publish the image to **private GHCR** at
 `ghcr.io/mlops-2627q1-mds-upc/endesa-forecast`. The production workflow accepts
 only that destination and uses its short-lived `GITHUB_TOKEN`, with
 `contents: read`, `actions: read` and `packages: write`. It does not create
-credentials or change visibility/access settings. Package existence, workflow
-publication access and independent reader access still require runtime evidence.
+credentials or change visibility/access settings. Record the package visibility,
+workflow result and reader check for each new publication.
 
 Before the build and immediately before the push, `src.ghcr_privacy` authenticates
 read-only repository/organization checks and reads the [package metadata API](https://docs.github.com/en/rest/packages/packages#get-a-package-for-an-organization):
