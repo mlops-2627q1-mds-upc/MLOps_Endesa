@@ -17,6 +17,8 @@ from src.api import app as api
 from src.api.schemas import ForecastMetadata, ForecastResponse
 from src.api.settings import Settings
 from src.modeling.predict import SELECTED_CHECKPOINT
+from src.monitoring_scenarios import fixture_service
+from src.monitoring_scenarios import service as scenario_service
 from src.splits import PARAMS_PATH
 
 
@@ -463,3 +465,21 @@ def test_openapi_errors_match_public_detail_messages(service, path, method, stat
     media = paths[path][method]["responses"][status]["content"]["application/json"]
     assert media["example"]["detail"] in messages
     assert media["schema"]["properties"]["detail"]["enum"] == messages
+
+
+def test_scenario_metadata_matches_the_forecast_without_reading_faults(tmp_path, monkeypatch):
+    fault = tmp_path / "fault.json"
+    monkeypatch.setenv("ENDESA_SCENARIO_FAULT", str(fault))
+    with TestClient(fixture_service.create_app()) as client:
+        # Prediction requires a fault instruction. Discovery must work before one exists.
+        metadata = client.get("/metadata").raise_for_status().json()
+        assert not fault.exists()
+        assert metadata["checkpoint"] == {"sha256": "0" * 64, "training_run_id": "0" * 32}
+        assert scenario_service.PAYLOAD["state"] in metadata.pop("supported_states")
+        scenario_service.publish_fault(tmp_path, 0)
+        forecast = (
+            client.post("/forecast", json=scenario_service.PAYLOAD).raise_for_status().json()
+        )
+        assert metadata == {
+            k: v for k, v in forecast.items() if k not in {"state", "p10", "p50", "p90"}
+        }
