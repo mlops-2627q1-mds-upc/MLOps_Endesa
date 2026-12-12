@@ -304,7 +304,8 @@ identities and cannot supply this evidence.
    `completed`/`success`, the intended source and the selected attempt. Download
    `image-publication-RUN_ID-ATTEMPT` into an ignored release directory with
    `gh run download RUN_ID --name image-publication-RUN_ID-ATTEMPT --dir RELEASE_DIR`.
-   Put the verified evidence in the team's [release archive](#retain-release-evidence).
+   Both workflows retain artifacts for 14 days. Before either expires, save the
+   verified evidence in the team's [release archive](#retain-release-evidence).
 2. Use a separate clean checkout at the manifest's exact `source.git_commit`.
    Install `uv sync --locked --dev`, set the paths below to the downloaded files,
    read the expected digest from the trusted manifest, then run `verify` above.
