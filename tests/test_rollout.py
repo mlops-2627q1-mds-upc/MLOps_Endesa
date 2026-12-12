@@ -57,16 +57,22 @@ class FixtureRunner:
             self.running[config.deployment_id] = False
             result.update(running=False, clean_shutdown=True, exit_code=0, oom_killed=False)
         elif action in ("start", "restore"):
+            was_running = self.running[config.deployment_id]
             if failure != "readiness":
                 self.running[config.deployment_id] = True
             result = deepcopy(self.receipts[config.deployment_id])
+            if action == "restore":
+                result["reused_running"] = was_running
         elif action == "inspect":
             assert self.running[config.deployment_id]
             result = deepcopy(self.receipts[config.deployment_id])
         elif action == "forecast":
-            refused = not self.running[config.deployment_id]
+            refused = (
+                not self.running[config.deployment_id] and failure != "unexpectedly_reachable"
+            )
+            failed = refused or failure not in (None, "unexpectedly_reachable")
             result = {
-                "status": "failed" if failure or refused else "passed",
+                "status": "failed" if failed else "passed",
                 "expect_stopped": False,
                 "inspection_receipt_sha256": fingerprint(request["receipt"]),
                 "request_sha256": fingerprint(request["payload"]),
@@ -76,7 +82,7 @@ class FixtureRunner:
                 "checks": [
                     {
                         "status": None if refused else s,
-                        "passed": not bool(failure or refused),
+                        "passed": not failed,
                         "connection_refused": refused,
                     }
                     for s in (200, 200, 200, 422)
@@ -91,8 +97,8 @@ class FixtureRunner:
             "action": action,
             "config_sha256": config.config_sha256,
             "status": "failed"
-            if failure in ("readiness", "stop", "restore", "forecast")
-            else "passed",
+            if failure in ("readiness", "stop", "restore")
+            else result.get("status", "passed"),
             "result": result,
         }
         if failure == "stop":
@@ -276,6 +282,69 @@ def test_power_loss_leaves_durable_intent_and_requires_explicit_recovery(scenari
     assert resumed.recover(expected, scenario["payload"])["status"] == "failed_recovered"
 
 
+@pytest.fixture
+def interrupted_before_baseline_stop(scenario):
+    """Persist recovery intent without stopping the accepted baseline."""
+    expected = adopt(scenario)
+    runner = scenario["runner"]
+    runner.failures[("endesa75-baseline", "quiesce")] = PowerLoss()
+    with pytest.raises(PowerLoss):
+        deploy(scenario, expected)
+    assert scenario["store"].load()["pending"] is not None
+    assert runner.running["endesa75-baseline"]
+    runner.failures.clear()
+    runner.calls.clear()
+    return scenario, expected
+
+
+@pytest.mark.parametrize(
+    "failure,expected_actions",
+    [
+        (None, ["restore", "forecast"]),
+        ("forecast", ["restore", "forecast", "quiesce", "restore", "forecast"]),
+    ],
+)
+def test_recovery_reuses_baseline_unless_live_checks_fail(
+    interrupted_before_baseline_stop, failure, expected_actions
+):
+    scenario, expected = interrupted_before_baseline_stop
+    runner = scenario["runner"]
+    key = ("endesa75-baseline", "forecast")
+
+    def fail_first_forecast(_slot, action):
+        if action == "forecast" and runner.calls.count(key) == 1:
+            runner.failures[key] = failure
+        else:
+            runner.failures.pop(key, None)
+
+    runner.callback = fail_first_forecast
+    result = scenario["transaction"].recover(expected, scenario["payload"])
+    assert result["status"] == "failed_recovered"
+    assert [action for name, action in runner.calls if name == key[0]] == expected_actions
+    assert runner.running[key[0]]
+    state = scenario["store"].load()
+    assert state["current"]["slot"]["config_sha256"] == expected
+    assert state["pending"] is None
+
+
+@pytest.mark.parametrize("failure", [OSError("fixture verifier unavailable"), "wrong_identity"])
+def test_recovery_preserves_running_baseline_if_http_evidence_is_unavailable(
+    interrupted_before_baseline_stop, failure
+):
+    scenario, expected = interrupted_before_baseline_stop
+    runner = scenario["runner"]
+    runner.failures[("endesa75-baseline", "forecast")] = failure
+
+    with pytest.raises(CheckFailed, match="Recovery failed"):
+        scenario["transaction"].recover(expected, scenario["payload"])
+
+    assert ("endesa75-baseline", "quiesce") not in runner.calls
+    assert runner.running["endesa75-baseline"]
+    state = scenario["store"].load()
+    assert state["current"]["slot"]["config_sha256"] == expected
+    assert state["pending"] is not None
+
+
 def test_term_is_deferred_until_helper_settles_then_recovery_holds_lock(scenario):
     adopt(scenario)
     cancelled = []
@@ -404,6 +473,28 @@ def test_controlled_stop_drill_observes_failed_forecast_and_recovers(scenario):
     assert report["status"] == "failed"
     assert all(row["connection_refused"] for row in report["checks"])
     assert scenario["store"].load()["current"]["slot"]["config_sha256"] == expected
+
+
+def test_controlled_stop_cannot_promote_a_candidate_even_if_verification_passes(scenario):
+    expected = adopt(scenario)
+    runner = scenario["runner"]
+    runner.failures[("endesa75-candidate", "forecast")] = "unexpectedly_reachable"
+
+    result = scenario["transaction"].deploy(
+        scenario["descriptors"]["candidate"],
+        expected,
+        scenario["payload"],
+        drill_stop_before_forecast=True,
+    )
+
+    assert result["status"] == "failed_recovered"
+    store = scenario["store"]
+    (forecast,) = store.directory.glob("attempts/*/*candidate-forecast.json")
+    assert read_json(forecast)["result"]["status"] == "passed"
+    state = store.load()
+    assert state["current"]["slot"]["config_sha256"] == expected
+    assert state["pending"] is None
+    assert runner.running == {"endesa75-baseline": True, "endesa75-candidate": False}
 
 
 def test_candidate_slot_cannot_be_replayed_after_failed_attempt(scenario):

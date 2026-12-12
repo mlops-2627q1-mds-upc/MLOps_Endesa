@@ -194,19 +194,24 @@ This records the requested drill, waits for real candidate readiness, stops only
 the owned candidate and executes the actual HTTP verifier against its direct
 target loopback port. Expect connection-refusal/failed-forecast evidence, followed
 by restoration of the exact baseline image/model/config and an actual passing
-200/200/200/422 forecast report. The same `deploy` command attempts recovery
-automatically. Expect `failed_recovered` and exit 1. Check that `status` retains
-the baseline identity and shows `state.pending: null`. The runner rejects
+200/200/200/422 forecast report. A passing candidate check after the deliberate
+stop is unexpected and also triggers recovery. The same `deploy` command
+attempts recovery automatically. Expect `failed_recovered` and exit 1.
+Check that `status` retains the baseline identity and shows
+`state.pending: null`. The runner rejects
 `recover` when nothing is pending. Retain the candidate's clean-stop result
 separately. Exit 137 or OOM never proves clean stop.
 Malformed manifest rejection happens before baseline stop and is a separate check.
 
-Recovery quiesces the exact owned candidate, clears only a matching interrupted
-#75 parser container, and restarts the baseline through its retained source's
-helpers. It preserves service containers, images and checkpoint/params slots.
-An unclean candidate exit remains recorded even when service recovery succeeds.
-If candidate quiescence, baseline readiness, manifest/config verification or the
-restored forecast fails, `pending` remains and the command fails. Inspect the
+Recovery quiesces the exact owned candidate and clears any matching interrupted
+#75 parser. It verifies a running baseline in place through its retained source's
+helpers. If the HTTP report for that release records a failed check, recovery
+stops it and tries one restart. If it cannot obtain a valid report, recovery
+leaves the baseline running and retains the pending attempt. A stopped baseline
+starts through the same helpers. Recovery preserves service containers, images
+and checkpoint/params slots. An unclean candidate exit remains recorded even if
+service recovery succeeds. If candidate quiescence, baseline readiness,
+manifest/config verification or the final forecast check fails, `pending` remains and the command fails. Inspect the
 immutable records, restore missing exact dependencies/access if necessary and
 use `recover` only if `status` still shows a pending attempt and a separate
 recovery has been authorized.
