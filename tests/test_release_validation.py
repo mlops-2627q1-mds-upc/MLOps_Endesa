@@ -30,6 +30,9 @@ def artifacts(tmp_path, monkeypatch):
     model.mkdir(parents=True)
     (model / "model.safetensors").write_bytes(b"fixture weights")
     (model / "config.json").write_text("{}")
+    # DVC sorts full POSIX names, so config.json precedes config/extra.json.
+    (model / "config").mkdir()
+    (model / "config/extra.json").write_text("{}")
     with Repo(str(root)) as repo:
         repo.add([str(data / "raw"), str(model)])
     outputs = []

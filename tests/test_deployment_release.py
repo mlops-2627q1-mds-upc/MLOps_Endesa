@@ -11,7 +11,8 @@ from threading import Thread
 import pytest
 
 from src import release_manifest
-from src.deployment import release, runtime
+from src.deployment import config as configuration
+from src.deployment import release, runtime, select
 from src.deployment import verify as client
 from src.deployment.config import COMMAND, DeploymentConfig, file_sha256, fingerprint, write_new
 from tests.test_release_manifest import manifest as fixture_manifest
@@ -28,8 +29,10 @@ def bound_release(release_receipts, tmp_path, monkeypatch):  # noqa: F811
     path = tmp_path / "manifest.json"
     write_new(path, manifest)
     monkeypatch.setattr(release, "ROOT", bundle.root)
-    # The file map is an inspection fixture; no weights are created or downloaded.
-    files = {"model.safetensors": manifest["model"]["weights_sha256"], "config.json": "0" * 64}
+    provenance = bundle.root / f"{release_manifest.MODEL}.provenance.json"
+    monkeypatch.setattr(configuration, "PROVENANCE", provenance)
+    monkeypatch.setattr(select, "PROVENANCE", provenance)
+    files = configuration.checkpoint_files(bundle.checkpoint)
     config = DeploymentConfig(
         schema_version=2,
         deployment_id="endesa75-release-fixture",
@@ -77,6 +80,72 @@ def bound_release(release_receipts, tmp_path, monkeypatch):  # noqa: F811
         "verified": verified,
     }
     return bundle, config, receipt
+
+
+@pytest.mark.parametrize("changed", [None, "config.json", "generation_config.json", "extra.json"])
+def test_selection_checks_published_directory_before_writing_config(
+    bound_release, tmp_path, changed, capsys
+):
+    bundle, config, _ = bound_release
+    output = tmp_path / "deployment.json"
+    if changed:
+        (bundle.checkpoint / changed).write_text("{}")
+    args = [
+        "--deployment-id",
+        config.deployment_id,
+        "--target-hostname",
+        config.target_hostname,
+        "--source-commit",
+        config.source_commit,
+        "--image-id",
+        config.image_id,
+        "--docker-socket",
+        config.docker_socket,
+        "--from-checkpoint",
+        str(bundle.checkpoint),
+        "--checkpoint",
+        config.checkpoint,
+        "--params",
+        config.params,
+        "--cpu-threads",
+        str(config.cpu_threads),
+        "--memory-mb",
+        str(config.memory_mb),
+        "--port",
+        str(config.port),
+        "--release-manifest",
+        config.release["manifest"],
+        "--validation-dir",
+        config.release["validation_dir"],
+        "--image-reference",
+        config.release["image_reference"],
+        "--output",
+        str(output),
+    ]
+    if changed:
+        assert select.main(args) == 1
+        assert "directory differs from the validated release" in capsys.readouterr().err
+        assert not output.exists()
+    else:
+        assert select.main(args) == 0
+        assert DeploymentConfig.load(output) == config
+
+
+def test_new_local_fingerprint_cannot_authorize_changed_config(bound_release, monkeypatch):
+    bundle, config, _ = bound_release
+    (bundle.checkpoint / "config.json").write_text('{"model_type": "changed"}')
+    files = configuration.checkpoint_files(bundle.checkpoint)
+    assert files["model.safetensors"] == config.checkpoint_sha256
+    config = replace(config, checkpoint_tree_sha256=fingerprint(files))
+    with pytest.raises(ValueError, match="directory differs from the validated release"):
+        runtime.Deployment(config).provision(bundle.checkpoint)
+    assert not Path(config.checkpoint).exists()
+
+    deployment = runtime.Deployment(replace(config, checkpoint=str(bundle.checkpoint)))
+    monkeypatch.setattr(deployment, "target", dict)
+    monkeypatch.setattr(deployment, "docker", lambda *_: pytest.fail("Docker was invoked"))
+    with pytest.raises(ValueError, match="directory differs from the validated release"):
+        deployment.preflight()
 
 
 def test_schema_roundtrip_and_candidate_hash_compatibility(bound_release, tmp_path):
@@ -209,11 +278,11 @@ def test_release_image_checks_actual_registry_digest_and_platform(
 def test_preflight_compares_parsed_image_settings_with_verified_release(
     bound_release, monkeypatch, changed_settings
 ):
-    _, config, receipt = bound_release
+    bundle, config, receipt = bound_release
+    config = replace(config, checkpoint=str(bundle.checkpoint))
     expected = receipt["verified"]
     deployment = runtime.Deployment(config)
     monkeypatch.setattr(deployment, "target", dict)
-    monkeypatch.setattr(DeploymentConfig, "verify_artifacts", lambda self: expected)
     monkeypatch.setattr(deployment, "image", lambda binding: expected["image"])
     observed = deepcopy({"checkpoint": expected["checkpoint"], "settings": expected["settings"]})
     if changed_settings:

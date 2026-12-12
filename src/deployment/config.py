@@ -7,9 +7,11 @@ from dataclasses import dataclass, fields
 import fcntl
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import socket
+import stat
 
 ROOT = Path(__file__).resolve().parents[2]
 PROVENANCE = ROOT / "models/chronos-t5-small-fine-tuned.provenance.json"
@@ -76,16 +78,27 @@ def absolute_path(value) -> bool:
 
 @contextmanager
 def compute_lock(path: Path):
-    """Hold an advisory lock across the entire operation and its child lifetimes."""
-    with path.open("a", encoding="utf-8") as handle:
+    """Share one private inode across direct commands, rollouts and recovery helpers."""
+    descriptor = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        metadata = os.fstat(descriptor)
+        if (
+            metadata.st_uid != os.geteuid()
+            or not stat.S_ISREG(metadata.st_mode)
+            or stat.S_IMODE(metadata.st_mode) != 0o600
+            or metadata.st_nlink != 1
+        ):
+            raise ValueError("Unsafe transaction lock ownership or permissions")
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
-            raise ValueError("Compute lock is busy; retry after its owner finishes") from error
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            raise ValueError(
+                "Deployment lock is busy, including recovery or an orphan helper"
+            ) from error
+        yield descriptor
+    finally:
+        # Explicit LOCK_UN would also unlock a surviving helper's inherited descriptor.
+        os.close(descriptor)
 
 
 @dataclass(frozen=True)
@@ -201,7 +214,9 @@ class DeploymentConfig:  # pylint: disable=too-many-instance-attributes
                 "Configured target_hostname differs from this host's socket.getfqdn()"
             )
 
-    def verify_artifacts(self, checkpoint: Path | None = None) -> dict:
+    def verify_artifacts(
+        self, checkpoint: Path | None = None, *, release: dict | None = None
+    ) -> dict:
         """Reuse serving validation and verify all selected bytes before mounting."""
         checkpoint = checkpoint if checkpoint is not None else Path(self.checkpoint)
         manifest = checkpoint_files(checkpoint)
@@ -209,6 +224,14 @@ class DeploymentConfig:  # pylint: disable=too-many-instance-attributes
             fingerprint(manifest) != self.checkpoint_tree_sha256
         ):
             raise ValueError("Checkpoint bytes differ from selected deployment configuration")
+        if self.schema_version == 2:
+            # Only published slots use the full locked release environment.
+            from src.release_validation import dvc_hash  # pylint: disable=import-outside-toplevel
+
+            if release is None or release["manifest_sha256"] != self.release["manifest_sha256"]:
+                raise ValueError("Checkpoint verification requires the pinned release")
+            if dvc_hash(checkpoint) != release["manifest"]["model"]["dvc_md5"]:
+                raise ValueError("Checkpoint directory differs from the validated release")
         # Older DVC artifacts carry lineage only in the tracked sibling provenance.
         # If embedded metadata exists, it must agree as the serving loader requires.
         metadata = checkpoint / "training_metadata.json"

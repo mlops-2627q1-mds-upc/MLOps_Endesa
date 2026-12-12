@@ -7,17 +7,10 @@ candidate check fails. Every deployment attempt holds the same exclusive lock
 through its recovery forecast. A failed candidate returns exit 1 even after
 successful recovery.
 
-This implementation integrates #75/PR #94 at
-`01ed11b93da2ea0f5ac050b8502359339bdf664d`, including #78/PR #98 at
-`fad4e155554902834bfc09802ac78c834d14354d`, #77/PR #87 at
-`147e4500a086f4b5ceb7d58c0d121923c6b86915` and #50/PR #88 at
-`6bd12575d7b80a1166b2370c0a98790ef7ad5075`. It also integrates #78's workflow
-context repair at `d6ded8cb954afc7df02af78ee997a883dea246c3`, with an automatic
-semantic check and an invalid-context regression fixture. Publication workflow
-execution remains a separate authorized step. Required human reviews, integrated
-real-model validation, publication, independent startup and target execution
-remain pending. Fixture tests establish transaction behavior using fabricated
-release evidence and local helper packages. They execute no selected model.
+[Issue #103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103)
+tracks the Virtech deployment and rollback drill. Fixture tests use fabricated
+release evidence. The drill requires receipts from the published image and
+selected model on the verified target.
 
 ## Prerequisites and access
 
@@ -47,10 +40,10 @@ host binding, the same persistent lock/state directory and reviewed secret acces
 before automation can use this contract. Do not expose SSH or the API publicly to
 make a workflow reachable.
 
-Keep a dedicated controller checkout at the reviewed #79 source with its full
+Keep a dedicated controller checkout at the reviewed source with its full
 `uv sync --locked --dev` environment. Also retain each slot's own clean checkout
 at its manifest's exact source/tree and its own locked `.venv`. The controller
-calls the unchanged #75 helpers in that slot's Python process, which reuses
+calls the deployment helpers in that slot's Python process, which reuses
 #78's `verify_manifest` through `src.deployment.release`. This permits recovery
 to a different source/model/config without validating it against the candidate's
 provenance. Never move a retained checkout or update it in place.
@@ -64,10 +57,9 @@ host/socket/loopback port. Read-only mount parents must be traversable by UID
 10001; the private state directory is not a model mount. Preserve images, model
 caches, weights, previous containers and all trusted bundles.
 
-An historical schema-1 candidate cannot be adopted as a published baseline.
-Prepare and verify a schema-2 baseline first, including the independent client
-checks in #75. Adoption runs another target-local real forecast; it does not
-replace the separate-client access check.
+The historical schema-1 candidate cannot be adopted. Start a published schema-2
+baseline and verify it through the independent client in #75. Leave the other
+slots stopped for `deploy`. Adoption runs a separate target-local forecast.
 
 ## Manual workflow
 
@@ -92,7 +84,10 @@ cd "$CONTROL"
 
 Compare the computed pin with the one independently obtained through the verified
 console/SSH host binding before using it. Reuse the retained directory on later
-attempts. Do not recreate it to bypass a busy lock or pending transaction.
+attempts. Set `DEPLOY_LOCK="$STATE/transaction.lock"` before provisioning.
+The first command creates the lock with mode 0600 even under umask 022. Direct
+commands and rollout reject unsafe ownership, mode, symlinks and extra hard
+links. Never delete or replace the lock to bypass a busy or rejected file.
 
 Verify both trusted bundles offline in their respective source checkouts before
 preparation. Run this once per slot, with that slot's paths and immutable digest:
@@ -199,9 +194,11 @@ This records the requested drill, waits for real candidate readiness, stops only
 the owned candidate and executes the actual HTTP verifier against its direct
 target loopback port. Expect connection-refusal/failed-forecast evidence, followed
 by restoration of the exact baseline image/model/config and an actual passing
-200/200/200/422 forecast report. The command returns `failed_recovered`/exit 1;
-status must retain the baseline identity and show `pending: null`. Retain the
-candidate's clean-stop result separately. Exit 137 or OOM never proves clean stop.
+200/200/200/422 forecast report. The same `deploy` command attempts recovery
+automatically. Expect `failed_recovered` and exit 1. Check that `status` retains
+the baseline identity and shows `state.pending: null`. The runner rejects
+`recover` when nothing is pending. Retain the candidate's clean-stop result
+separately. Exit 137 or OOM never proves clean stop.
 Malformed manifest rejection happens before baseline stop and is a separate check.
 
 Recovery quiesces the exact owned candidate, clears only a matching interrupted
@@ -211,7 +208,8 @@ An unclean candidate exit remains recorded even when service recovery succeeds.
 If candidate quiescence, baseline readiness, manifest/config verification or the
 restored forecast fails, `pending` remains and the command fails. Inspect the
 immutable records, restore missing exact dependencies/access if necessary and
-authorize a separate recovery attempt:
+use `recover` only if `status` still shows a pending attempt and a separate
+recovery has been authorized.
 
 ```sh
 "$PY" -m src.deployment.rollout --state-dir "$STATE" \
@@ -265,8 +263,6 @@ deployment success. `state.last_result` references that decision summary; inspec
 the pointer and commit receipt together. Hashes in historical commit receipts
 refer to state bytes at that generation, before later state transitions.
 
-Link final source/fixture CI independently from the trusted real validation and
-publication runs, registry digest, native independent-startup evidence, actual
-target/drill/recovery evidence and peer review. Keep #79 open until the runtime
-acceptance and human review exist. Assess consequential proposals in the ignored
-issue-specific notes; preserve the separate EDN PR #97 without inventing approval.
+Link the fixture CI separately from release validation, publication, registry
+digest, independent startup, target deployment and recovery evidence. Keep the
+actual stop, start and forecast times with the #103 receipts.
