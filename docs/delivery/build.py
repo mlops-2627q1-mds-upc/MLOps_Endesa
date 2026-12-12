@@ -54,6 +54,7 @@ DOCUMENTS = (
     "docs/forecast-invariance.md",
     "docs/experiments/008-selected-checkpoint-behaviour.md",
     "docs/container.md",
+    "docs/inference.md",
     "docs/release-validation.md",
     "docs/image-publication.md",
     "docs/virtech-deployment.md",

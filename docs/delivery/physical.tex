@@ -35,30 +35,39 @@
 \node[head] at (2.76,7.66) {FIB Virtech VM 2245};
 \node[head] at (7.68,7.66) {1 vCPU};
 \node[head] at (10.08,7.66) {3,936 MiB RAM \quad Ubuntu 20.04.6};
-\node[box,minimum width=5.1cm] (deploy) at (8.28,8.95)
-  {\textbf{Rollout controller}\\Two private builds};
+\node[box,minimum width=5.1cm] (slots) at (8.28,8.95)
+  {\textbf{Prepared release slots}\\Image digest and manifest};
+\node[box,minimum width=3.37cm] (deploy) at (3.20,8.95)
+  {\textbf{Rollout controller}\\Switch and verify};
 \node[box,minimum width=4.76cm] (files) at (13.64,8.95)
   {\role{artifact}\\\textbf{Model files and settings}};
-\draw[link] (record.south) -- node[note,left,pos=.39]{check results} (record.south |- deploy.north);
-\draw[link] (image.south) -- node[note,right,pos=.45]{pull from\\GHCR} (image.south |- deploy.north);
+\draw[link] (record.south) -- node[note,left,pos=.39]{verify manifest} (record.south |- slots.north);
+\draw[link] (image.south) -- node[note,left,pos=.48]{pull by digest\\before rollout} (image.south |- slots.north);
+\draw[link] (slots) -- (deploy);
 \draw[link] (dvc.east) -- (16.32,1.66) |- (files.east);
 \node[note,rotate=90,fill=white] at (16.32,5.86) {model files};
-\draw[area,fill=white] (.32,10.48) rectangle (16.18,14.35);
-\node[head] at (7.2,10.90) {Docker Engine \role{executionEnvironment}};
-\node[box,minimum width=5.57cm,minimum height=1.62cm,fill=blue!5] (api) at (3.53,12.01)
-  {\role{container}\\\textbf{Forecast API} \enspace 1 worker, 2 threads\\Loopback to port \texttt{8000}};
-\node[box,minimum width=3.33cm,minimum height=1.62cm] (prom) at (9.50,12.01)
-  {\role{container}\\\textbf{Prometheus}\\Port 9090};
-\node[box,minimum width=2.93cm,minimum height=1.62cm] (grafana) at (14.40,12.01)
-  {\role{container}\\\textbf{Grafana}\\Port 3000};
-\draw[link] (ssh.south) -- node[note,right,pos=.31]{SSH tunnel\\to the VM} (ssh.south |- api.north);
-\draw[link] (deploy.west) -- (4.13,8.95) -- node[note,left,pos=.45]{switch} (4.13,11.20);
-\draw[link] (files.south) -- (13.64,9.98) -- node[note,below,pos=.35]{read only} (5.62,9.98) -- (5.62,11.20);
-\draw[link] (grafana) -- node[note,above]{query} (prom);
-\draw[link] (prom) -- node[note,above]{read} node[note,below]{\texttt{/metrics}} (api);
-\node[box,minimum width=3.33cm,minimum height=.85cm] (alerts) at (9.50,13.69) {\textbf{Alertmanager}};
-\node[box,minimum width=2.93cm,minimum height=.85cm] (webhook) at (14.40,13.69) {Test receiver};
-\draw[link] (prom) -- (alerts);
-\draw[link] (alerts) -- node[note,above]{POST} (webhook);
-\node[note] at (3.53,13.69) {12 December rehearsal network};
+\draw[area,fill=white] (.32,10.48) rectangle (6.14,14.35);
+\node[head] at (1.45,10.91) {GHCR rollout};
+\node[box,minimum width=4.85cm,minimum height=1.65cm,fill=blue!5] (api) at (3.23,12.40)
+  {\role{container}\\\textbf{Forecast API}\\1 worker, 2 threads};
+\node[note] at (3.23,13.78) {RC1 or RC2 on a loopback port};
+\draw[link] (ssh.south) -- (2.05,6.12) -- (.64,6.12) -- (.64,11.05) -- (1.12,11.05) -- (1.12,11.575);
+\node[note] at (3.10,5.48) {SSH tunnel};
+\draw[link] (deploy.south) -- (3.20,10.22) -- (5.12,10.22) -- (5.12,11.575);
+\draw[link] (files.south) -- (13.64,10.03) -- node[note,below,pos=.37]{read only} (5.82,10.03) -- (5.82,12.40) -- (api.east);
+\draw[area,fill=white,dashed] (6.48,10.48) rectangle (16.18,14.35);
+\node[head] at (6.81,10.91) {Separate rehearsal network \enspace / \enspace 12 December};
+\node[box,minimum width=2.48cm,minimum height=1.38cm] (testapi) at (8.05,12.12)
+  {\textbf{Rehearsal API}\\Local image};
+\node[box,minimum width=2.37cm,minimum height=1.38cm] (prom) at (11.85,12.12)
+  {\textbf{Prometheus}\\Port 9090};
+\node[box,minimum width=2.00cm,minimum height=1.38cm] (grafana) at (14.91,12.12)
+  {\textbf{Grafana}\\Port 3000};
+\node[box,minimum width=2.56cm,minimum height=.85cm] (alerts) at (11.69,13.66) {\textbf{Alertmanager}};
+\node[box,minimum width=2.14cm,minimum height=.85cm] (webhook) at (14.86,13.66) {Test receiver};
+\draw[link] (grafana) -- (prom);
+\draw[link] (prom) -- node[note,above]{read} (testapi);
+\draw[link] (prom.south) -- (prom.south |- alerts.north);
+\draw[link] (alerts) -- (webhook);
+\node[note] at (8.36,13.66) {Alert fired and cleared};
 \end{tikzpicture}

@@ -52,6 +52,8 @@ publication had to match that run, its attempt and the results ZIP digest.
 We built two private images of the same code. Their digests differ. Holding
 the checkpoint and settings fixed let us test deployment in isolation.
 We verified the manifests and pulled both by digest on the Linux VM.
+Pablo pulled RC2 with his own account and checked the digest and revision.
+GHCR rejected his anonymous manifest request.
 We reached the baseline through SSH and checked health, readiness, a
 forecast and a short request. The responses were 200, 200, 200 and 422.
 [Sources] docs/evidence/virtech-release-2026-12-12.md and Actions runs
@@ -63,8 +65,9 @@ four HTTP checks in 34.6 seconds and became the baseline. When we tried to switc
 we stopped a new RC1 container after readiness and before its first forecast.
 All four connections failed. The controller detected the failure and restored
 the same RC2 container. Verification ended 31.0 seconds after the failed
-checks, or 65.2 seconds from the request to stop RC2. This includes the
-forecast and the invalid request, so the exact downtime was shorter.
+checks, or 65.2 seconds from the request to stop RC2. These times include
+a forecast and an invalid request. They give an upper bound on the interruption.
+We did not measure exactly how long clients lost access.
 In the earlier rehearsal a script always restarted the baseline. It used
 a temporary registry without GHCR or src.deployment.rollout. That recovery
 took 30.1 seconds after the failed checks, 58.0 from the initial stop

@@ -66,8 +66,8 @@ The ZIP contains editable delivery sources, versioned figure inputs, the EDN
 entries, the [Virtech rehearsal](../evidence/virtech-2026-12-12.md),
 the [published-image tests](../evidence/virtech-release-2026-12-12.md),
 the Alertmanager configuration, delivery runbooks, cards and requirements.
-For DVC retrieval, use Annex C. Some historical guides omit `-r origin` or name individual
-Parquet files where DVC needs the `split` stage.
+For DVC retrieval, use Annex C. Specify the remote with `-r origin` and use the
+`split` stage to restore all four Parquet files.
 
 Extract the ZIP into an empty folder and rerun the same build command, including `--final` for the
 final edition. Use `git archive <reviewed-sha>` for the separate software
@@ -97,7 +97,9 @@ ignored `temporary/`.
 Pau Adal drew the original component, deployment and sequence diagrams.
 The three M4 figures adapt the team’s [reviewed PlantUML versions](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/d6ca5d6a14f0bc6d3379fdde279eda79d350bfe8/docs/architecture)
 in [PR #108](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/108).
-Each caption links to its source. The print versions are editable TikZ so
+The [revised deployment view](../architecture/deployment-view.puml) shows
+the two private builds and the checks that remain for monitoring. Each caption
+links to its source. The print versions are editable TikZ so
 the report builds offline with the same command.
 
 | Reviewed view | Print source | What to check when updating |

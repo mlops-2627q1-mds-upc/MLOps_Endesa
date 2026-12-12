@@ -24,8 +24,9 @@
   }%
 }
 \newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
+\newcommand{\docpin}{9b08dd5dc5ff92140ff146ad62c6cb00f7851910}
 \newcommand{\chartheight}{4.4cm}
-\newcommand{\source}[2]{\par\vspace{.15cm}{\scriptsize Source: \href{\repo/blob/\MainSource/#1}{#2}\par}}
+\newcommand{\source}[2]{\par\vspace{.15cm}{\scriptsize Source: \href{\repo/blob/\docpin/#1}{#2}\par}}
 \newcommand{\bigfact}[1]{{\fontsize{36}{39}\selectfont\bfseries #1}}
 \input{data-values.tex}
 \title{How we restored the forecast service}
@@ -78,7 +79,7 @@ We forecast on nominal half-hour positions. The civil-clock alignment is unresol
 \vspace{.3cm}
 Missing weights abort startup. Prediction failure returns 503.\par
 Try the 512-value Tasmanian example in \texttt{/docs}.
-{\scriptsize \href{\repo/blob/1fa39529c969c4465c22e8b03686c97622190f29/docs/api.md}{Forecast and metadata API, PRs \#86 and \#116}}
+{\scriptsize \href{\repo/blob/\docpin/docs/api.md}{Forecast and metadata API, PRs \#86 and \#116}}
 \end{frame}
 
 \begin{frame}{We mount the model read-only}
@@ -119,7 +120,7 @@ On Virtech we loaded the selected checkpoint.
 \vspace{.5cm}
 \href{\repo/actions/runs/49009274205/attempts/1}{We validated one checkpoint for both builds, RC1 and RC2.}\par
 \vspace{.15cm}
-{\small Virtech pulled both images by digest. We checked the baseline forecast over SSH.}\par
+{\small Virtech pulled both images by digest. \href{\repo/pull/128\#pullrequestreview-6314811460}{Pablo also pulled RC2 with his own account.}}\par
 \vspace{.15cm}
 {\scriptsize Publication runs for \href{\repo/actions/runs/49009637242}{\texttt{v0.1.0-rc.1}}
 and \href{\repo/actions/runs/49009878739}{\texttt{v0.1.0-rc.2}}. Full digests in the source ZIP.}
@@ -143,7 +144,7 @@ From the failed RC1 checks until restored RC2 passed all four
 \href{\repo/blob/\MainSource/docs/evidence/virtech-2026-12-12.md}{temporary registry rehearsal},
 our script restored service 30.1 s after failure.}\par
 \vspace{.15cm}
-{\scriptsize See the \href{\repo/blob/d9fa80c26a607953c7762bec6b61f136767d83ef/docs/evidence/virtech-release-2026-12-12.md}{Virtech release record} for the four checks and timestamps.}
+{\scriptsize See the \href{\repo/blob/\docpin/docs/evidence/virtech-release-2026-12-12.md}{Virtech release record} for the four checks and timestamps.}
 \end{frame}
 
 \begin{frame}{CI passed on \texttt{\MainSourceShort}}
@@ -275,6 +276,6 @@ Exit code 1 tells the operator the update failed. The controller
 restored the previous release automatically.\par\vspace{.4cm}
 {\small We still need to confirm delivery to the team's webhook and test
 forecast intervals over a full validation year.}
-\source{docs/deployment-release.md}{Rollout and recovery procedure}
+\source{docs/deployment-release.md}{Rollout procedure and the 12 December results}
 \end{frame}
 \end{document}

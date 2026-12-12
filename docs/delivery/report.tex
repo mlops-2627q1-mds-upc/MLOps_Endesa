@@ -45,7 +45,7 @@
 \newcommand{\lead}[1]{{\sffamily\large\color{ink}#1\par}}
 \newcommand{\kicker}[1]{{\sffamily\small\bfseries\color{accent}#1\par}}
 \newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
-\newcommand{\docpin}{1fa39529c969c4465c22e8b03686c97622190f29}
+\newcommand{\docpin}{9b08dd5dc5ff92140ff146ad62c6cb00f7851910}
 \newcommand{\chartheight}{5.55cm}
 \newcommand{\umlview}[2]{\href{\repo/blob/d6ca5d6a14f0bc6d3379fdde279eda79d350bfe8/docs/architecture/#1.puml}{#2}}
 \newcommand{\pr}[1]{\href{\repo/pull/#1}{PR~\##1}}
@@ -587,10 +587,10 @@ that only accepts connections from the VM itself.
 
 \begin{exhibit}
 \resizebox{\linewidth}{!}{\input{physical.tex}}
-\captionof{figure}{\umlview{deployment-view}{Where the software runs.}
-Virtech pulled both private images by digest and served the model over
-an SSH tunnel. In a separate rehearsal on 12 December, Alertmanager sent
-both notifications to a temporary receiver.}\label{fig:deployment}
+\captionof{figure}{\docfile{architecture/deployment-view.puml}{Where the software runs.}
+We pulled both images by digest before the controller switched the API.
+The dashed box shows the separate network where we tested alert delivery
+with a local build and a temporary receiver.}\label{fig:deployment}
 \end{exhibit}
 
 The API we checked on 9 December returned a forecast but had no
@@ -709,7 +709,7 @@ A dedicated network for the API, Prometheus, Grafana and Alertmanager. A
 \file{monitoring/quality/compose.yml}{Compose override} adds the quality exporter. &
 A healthy container could still lack a host port mapping. We added an HTTP
 probe through the published loopback port to catch that failure. \\[4pt]
-\file{docs/virtech-deployment.md}{Virtech candidate} &
+\docfile{virtech-deployment.md}{Virtech candidate} &
 Image ID \texttt{780d8e3c4f05} at source \texttt{9624711}, with the trained
 model. We sent requests from another computer. &
 The model served forecasts across restart and recovery. The candidate
@@ -777,7 +777,7 @@ and model checks. GitHub stored the results as artifact
 
 Validation has 15 minutes within a 30-minute job. It omits training,
 invariance tests and test scoring. The
-\file{docs/image-publication.md}{publication workflow} verifies the SHA-256 of
+\docfile{image-publication.md}{publication workflow} verifies the SHA-256 of
 the results ZIP and requires a successful run on the same commit. Actions
 retains these reports for 90 days.
 
@@ -802,12 +802,14 @@ We checked the registry manifests from a Mac. Virtech pulled each image
 by its full digest. We mounted the same checkpoint read-only for both,
 with two CPU threads and a 1,800~MiB limit. Using an SSH tunnel to a
 separate port, we checked health, readiness, a forecast and a short request
-on the first build. We received 200, 200, 200 and 422 respectively. This
-verified the image on the VM. We have yet to check whether a second team
-member can pull the private package.
+on the first build. We received 200, 200, 200 and 422 respectively.
+
+GHCR rejected an anonymous request for the RC2 manifest.
+\href{\repo/pull/128\#pullrequestreview-6314811460}{Pablo pulled RC2}
+using his own account and verified the digest and source revision.
 
 The three Actions archives expire on 12 March 2027. For the full digests
-and VM timings, see the \href{\repo/blob/d9fa80c26a607953c7762bec6b61f136767d83ef/docs/evidence/virtech-release-2026-12-12.md}{Virtech release record}. We include a copy in the source ZIP.
+and VM timings, see the \docfile{evidence/virtech-release-2026-12-12.md}{Virtech release record}. We include a copy in the source ZIP.
 
 \topic{M5 \enspace / \enspace Rollout and rollback}
 \subsubsection{What happens when an update fails}\label{sec:rollback}
@@ -1223,7 +1225,7 @@ NFR-6, 8\newline Resource use &
 one-hour evaluation caps set during the pilot. &
 One timeout has no energy record. We have yet to measure serving energy.\\[6pt]
 FR-11 to 13\newline NFR-4, 7, 9, 12\newline Service behaviour &
-\file{tests/test_api.py}{Endpoint tests}, \file{docs/container.md}{container checks}
+\file{tests/test_api.py}{Endpoint tests}, \docfile{container.md}{container checks}
 and \file{docs/experiments/009-serving-benchmark.md}{VM measurements}. &
 The controller restored the published baseline on Virtech
 (Section~\ref{sec:rollback}). We still need latency and uptime targets
