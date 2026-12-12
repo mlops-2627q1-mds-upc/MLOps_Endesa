@@ -8,9 +8,12 @@ through its recovery forecast. A failed candidate returns exit 1 even after
 successful recovery.
 
 [Issue #103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103)
-tracks the Virtech deployment and rollback drill. Fixture tests use fabricated
-release evidence. The drill requires receipts from the published image and
-selected model on the verified target.
+tracks the [12 December Virtech drill](evidence/virtech-release-2026-12-12.md).
+The controller switched between two private GHCR builds of the same commit
+and restored the accepted container after a deliberate failure. We verified
+the restored forecast on the VM and from a separate client. The
+[earlier rehearsal](evidence/virtech-2026-12-12.md) used a temporary registry
+and a separate script.
 
 ## Prerequisites and access
 
