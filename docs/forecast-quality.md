@@ -136,10 +136,19 @@ The combined dashboard provider replaces the base stack's `service.yml`, whose
 mount point already exists under its read-only provisioning directory; it retains
 both the service and quality dashboards.
 
+The combined stack requires the [service alert receiver](monitoring-service.md#alerts-and-checks).
+Set `ALERTMANAGER_WEBHOOK_URL_FILE` to an absolute path outside the repository.
+The private file must contain only the authorized webhook URL. Use a dedicated
+test receiver for outage drills. `ALERTMANAGER_PORT` selects the loopback port
+(default 9093). Prometheus always sends service alerts to `alertmanager:9093`
+on the Compose network.
+
 ```sh
 export QUALITY_REPORT_DIR="$PWD/temporary/quality"
 export COMPOSE_PROJECT_NAME="endesa-quality-$(date +%s)"
 export GIT_SHA="$(git rev-parse HEAD)"
+export ALERTMANAGER_WEBHOOK_URL_FILE="/absolute/path/outside/the/repo/webhook-url"
+export ALERTMANAGER_PORT=9093  # Choose another unused port if needed.
 # Set FORECAST_CHECKPOINT_DIR and GRAFANA_ADMIN_PASSWORD for the local stack.
 # Choose unused FORECAST_PORT, PROMETHEUS_PORT and GRAFANA_PORT before starting.
 docker compose -f monitoring/service/compose.yml -f monitoring/quality/compose.yml config --quiet
@@ -160,8 +169,8 @@ current availability. No numerical coverage/error threshold is configured.
 After a controlled report rename or an age-limit breach, availability must become
 0 and quality measurements must disappear; restore and atomically refresh the
 report to recover. Stopping the exporter must set `up{job="forecast-quality"}` to
-0 and remove current panel measurements. These conditions are evidence-display
-checks, with no external notification receiver or quality alert threshold.
+0 and remove current panel measurements. These quality checks remain visible
+on the dashboard only. The webhook receives firing and resolved service alerts.
 
 Stop only the selected project after inspection, retaining its data and unrelated
 resources:

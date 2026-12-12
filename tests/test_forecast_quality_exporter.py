@@ -261,11 +261,16 @@ def test_quality_compose_preserves_loopback_service_monitoring():
     )
     assert all(
         port.startswith("127.0.0.1:")
-        for name in ("api", "prometheus", "grafana")
+        for name in ("api", "prometheus", "alertmanager", "grafana")
         for port in service["services"][name]["ports"]
     )
     assert all("ro" in volume or volume["read_only"] for volume in exporter["volumes"])
     assert not any("model" in str(volume) for volume in exporter["volumes"])
+    # Compose replaces the entire file mounted here, including alert routing.
+    assert quality["services"]["prometheus"]["volumes"] == [
+        "../quality/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+    ]
+    assert "alertmanager" not in quality["services"]
     scrape = yaml.safe_load((ROOT / "monitoring/quality/prometheus.yml").read_text())
     base_scrape = yaml.safe_load((ROOT / "monitoring/service/prometheus.yml").read_text())
     jobs = {job["job_name"]: job for job in scrape["scrape_configs"]}
@@ -274,6 +279,7 @@ def test_quality_compose_preserves_loopback_service_monitoring():
     assert {name: jobs[name] for name in base_jobs} == base_jobs
     assert scrape["global"] == base_scrape["global"]
     assert scrape["rule_files"] == base_scrape["rule_files"]
+    assert scrape["alerting"] == base_scrape["alerting"]
     assert jobs["forecast-quality"]["static_configs"] == [{"targets": ["quality:9101"]}]
     assert jobs["forecast-quality"]["metrics_path"] == "/metrics"
 
