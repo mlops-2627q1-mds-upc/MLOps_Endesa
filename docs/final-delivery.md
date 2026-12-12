@@ -3,9 +3,12 @@
 **Draft.** The 7 December implementation reference is
 [`main` at `1f10222`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/1f10222105a88f40be98ffe0f0c097376fa86c66).
 The report and presentation refer to this commit.
-[PR #101](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/101) holds the editable delivery draft. The build
-manifest records its document source separately. The team still needs to agree
-on one hand-in source and the release freeze.
+[PR #101](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/101)
+contains the original delivery draft.
+[PR #111](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/111)
+revises the report source and its diagrams. The build manifest records the
+document source separately. The team still needs to agree on one hand-in
+source and the release freeze.
 
 ## Reviewed implementation
 
@@ -31,7 +34,7 @@ with the selected model.
 | Check | Observation | Remaining evidence |
 | --- | --- | --- |
 | Serving | The historical [VM benchmark](experiments/009-serving-benchmark.md) completed 47 forecasts in each of two runs with zero HTTP errors. Both benchmark stops returned exit 137 with no OOM recorded. | Startup by an independent reader and clean stop, rollout and rollback on Virtech with the published image. |
-| Service monitoring | The [December Docker outage rerun](../monitoring/scenarios/docker-outage-reproduction-2026-12-06.json) used a fresh synthetic fixture locally. The alert fired after 63.62 seconds, cleared after restart and the forecast returned HTTP 200. | Live target scrapes and monitoring. Alert evaluation is local. The slow-request scenario has a histogram observation and no latency alert. |
+| Service monitoring | The [December Docker outage rerun](../monitoring/scenarios/docker-outage-reproduction-2026-12-06.json) used a fresh synthetic fixture locally. The alert fired after 63.62 seconds, cleared after restart and the forecast returned HTTP 200. | Verify scrapes, dashboards and delivery to the team from Virtech. The [proposed webhook route](architecture.md#open-requirements-and-automation) covers service alerts. The slow-request scenario recorded a histogram observation without a latency alert. |
 | Forecast quality | The [historical subset](../monitoring/quality/validation-subset.json) recorded 61.25–74.93% coverage for the nominal 80% interval, over 30 origins per state. | Full-block calibration and agreed quality policy. |
 | Drift | The [annual phase comparison](../monitoring/drift/seasonal-control-2026-12-05.json) raised historical control alarms from 8 to 11 of 30 state-windows. First detections of declared historical shifts took 56–112 nominal days and some windows were missed. | Investigate the control alarms and assess the detector on a longer replay. |
 

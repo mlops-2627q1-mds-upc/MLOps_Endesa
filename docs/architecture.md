@@ -127,9 +127,16 @@ Compose configuration. [API failures](api.md#health-and-failures) ·
   that discussion.
 - Decide whether the demo needs application-level authentication (NFR-9)
   and set the interval coverage target from validation results (NFR-17).
-- Set latency and resource alert thresholds. The current Prometheus rules
-  cover scrape, readiness and missing telemetry. Notification routing
-  remains open. [Requirements](requirements.md) · [Alert rules](monitoring-service.md#alerts-and-checks)
+- Set latency and resource alert thresholds. The
+  [service rules](monitoring-service.md#alerts-and-checks)
+  cover scrape failures, readiness and missing telemetry.
+  See the [open requirements](requirements.md).
+- Verify that the team receives both firing and resolved alerts from Virtech.
+  The proposed local Compose configuration in [PR #110](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/110)
+  routes service alerts through Alertmanager to an operator-supplied webhook.
+  [PR #121](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/121)
+  preserves that route when the forecast quality exporter is enabled.
+  Quality measurements remain on the dashboard without alert thresholds.
 
 Training and model selection are run by hand and tracked in
 [MLflow on DagsHub](mlflow.md).

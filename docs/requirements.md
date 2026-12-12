@@ -114,9 +114,11 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 - **FR-11 Forecast endpoint.** Accept a state and its 512 most recent values; return
   48 point forecasts (the median of the sampled trajectories) and their 10th and
   90th percentiles (an 80% interval), with the model version and the value scale.
-  The service is stateless; the state is used for input validation, logging and
-  monitoring, not by the model. A date-based replay for monitoring is a separate
-  script, not an endpoint.
+  The stateless API validates and returns the state label. The model receives
+  only the history values. The original requirement called for a separate
+  date-based replay script. The [replay client](replay.md) records forecasts
+  by state outside the API and orders histories by source position because
+  civil timestamps remain unverified.
   *Source:* Agreed (#30); Course M4; inference in [PR #52](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/52),
   API in [#49](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/49).
   *Verify:* endpoint tests and the historical selected-model HTTP smoke in
