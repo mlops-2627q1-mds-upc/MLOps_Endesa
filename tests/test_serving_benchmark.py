@@ -4,6 +4,7 @@ from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import importlib.util
 import json
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -27,13 +28,22 @@ FIXTURE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(FIXTURE)
 
 
+requires_flock = pytest.mark.skipif(
+    importlib.util.find_spec("fcntl") is None, reason="Requires POSIX file locking"
+)
+requires_supervision = pytest.mark.skipif(
+    importlib.util.find_spec("fcntl") is None or not hasattr(os, "killpg"),
+    reason="Benchmark supervision requires POSIX file locking and process groups",
+)
+
+
 @pytest.fixture
 def plan():
-    """Use the same fixture declaration as the documented subprocess smoke."""
+    """Use a fixed synthetic memory budget without probing POSIX hardware APIs."""
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
-    return FIXTURE.fixture_plan(port, Path(__file__).resolve().parents[1])
+    return FIXTURE.fixture_plan(port, Path(__file__).resolve().parents[1], memory_bytes=2**30)
 
 
 class Clock:
@@ -586,6 +596,7 @@ def test_stalled_http_body_is_a_request_timeout(plan):
 
 
 @pytest.mark.parametrize("launched", [False, True])
+@requires_supervision
 def test_external_watchdog_keeps_evidence_and_respects_launch_ownership(
     plan, tmp_path, monkeypatch, launched
 ):
@@ -627,6 +638,7 @@ def test_external_watchdog_keeps_evidence_and_respects_launch_ownership(
 
 @pytest.mark.parametrize("record", ["lifecycle", "lifecycle_intent", None])
 @pytest.mark.parametrize("cleanup_ok", [False, True])
+@requires_supervision
 def test_nonzero_worker_exit_cleans_launched_daemon(
     plan, tmp_path, monkeypatch, record, cleanup_ok
 ):
@@ -663,6 +675,7 @@ def test_nonzero_worker_exit_cleans_launched_daemon(
     assert outcome["cleanup_verified"] == (cleanup_ok if record else True)
 
 
+@requires_supervision
 def test_nonzero_worker_cannot_emit_passing_confirmation(plan, tmp_path, monkeypatch):
     """A complete-looking worker report remains untrusted after exit 7."""
     plan["evidence_kind"] = "selected-target"
@@ -753,6 +766,15 @@ def test_early_service_exit_is_failed_startup_without_forecasts(plan, tmp_path):
     assert report["cleanup_verified"]
 
 
+def test_missing_lock_support_refuses_supervision_before_creating_files(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "fcntl", None)
+    path = tmp_path / "compute.lock"
+    with pytest.raises(RuntimeError, match="POSIX file locking"), runtime.compute_lock(path):
+        pytest.fail("Benchmark must never proceed without the lock")
+    assert not path.exists()
+
+
+@requires_flock
 def test_compute_lock_excludes_another_process(tmp_path):
     path = tmp_path / "compute.lock"
     with runtime.compute_lock(path):
@@ -783,6 +805,7 @@ def test_occupied_port_refuses_launch_and_never_runs_cleanup(plan, tmp_path):
     assert not marker.exists()
 
 
+@requires_supervision
 def test_owned_http_lifecycle_report_and_cleanup(plan, tmp_path):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))

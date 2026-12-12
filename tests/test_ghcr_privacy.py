@@ -253,6 +253,10 @@ def test_cli_explicit_first_publication_records_unobserved_without_claiming_priv
     assert json.loads(capsys.readouterr().out) == receipt
 
 
+@pytest.mark.skipif(
+    os.name != "posix" or not os.access("/bin/bash", os.X_OK),
+    reason="Workflow fixture requires executable POSIX scripts and /bin/bash",
+)
 def test_failed_post_check_prevents_manifest_creation_in_actual_workflow_script(tmp_path):
     workflow = yaml.safe_load((ROOT / ".github/workflows/image-publication.yml").read_text())
     script = next(

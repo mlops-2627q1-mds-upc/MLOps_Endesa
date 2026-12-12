@@ -1,0 +1,43 @@
+name: Windows portability
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-portability.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "src/deployment/**"
+      - "src/benchmark_runtime.py"
+      - "src/serving_benchmark.py"
+      - "src/ghcr_privacy.py"
+      - "tests/conftest.py"
+      - "tests/fixtures/benchmark_http.py"
+      - "tests/test_deployment*.py"
+      - "tests/test_rollout*.py"
+      - "tests/test_serving_benchmark.py"
+      - "tests/test_ghcr_privacy.py"
+      - "tests/test_portability.py"
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    name: Windows / collection and portable fixtures
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.32"
+          python-version: "3.11"
+      - name: Install locked development dependencies
+        run: uv sync --locked --dev
+      - name: Collect the full suite on native Windows
+        run: uv run --locked pytest --collect-only -q -rs
+      - name: Exercise portable benchmark, registry and checkout fixtures
+        run: uv run --locked pytest -q -rs tests/test_serving_benchmark.py tests/test_ghcr_privacy.py tests/test_portability.py
