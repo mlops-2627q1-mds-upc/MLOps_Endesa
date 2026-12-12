@@ -4,15 +4,16 @@ The quality consumer scores selected-model forecasts and the stored lag48 season
 baseline on exactly the same released journal joins. It runs separately from the
 forecast API and uses only the public [replay reader](replay.md) methods.
 
-Run from the checkout with the journal's exact train/validation artifacts and
-`params.yaml` available:
+Complete the [60-origin replay](replay.md#run-a-bounded-validation-range) and
+run from the same checkout with its train/validation artifacts and `params.yaml`.
+The shared journal also supplies the [first drift window](drift.md#replay-consumption-and-retry-behavior).
 
 ```sh
-python -m src.forecast_quality \
-  --journal reports/replay/run.sqlite \
+uv run --locked --dev python -m src.forecast_quality \
+  --journal reports/replay/validation.sqlite \
   --data-dir data/processed --params params.yaml \
   --minimum-samples 30 --max-steps 100000 --page-size 1000 \
-  > temporary/forecast-quality.json
+  > reports/replay/forecast-quality.json
 ```
 
 The command writes deterministic JSON to stdout. A failure returns a nonzero exit
@@ -34,8 +35,11 @@ Coverage is the fraction satisfying `p10 <= observed <= p90`; width is the mean
 `p90 - p10` over those same matched rows. Values retain the source scale. Positions
 refer to 30-minute steps, rather than recovered wall-clock timestamps.
 
-The default minimum is 30 matched rows **per reported group**, declared before
-scoring. It is an evidence-display threshold, not a claim of independent samples
+The default minimum is 30 matched rows **per reported group**. A fully released
+origin contributes 48 rows to its state aggregate and one to each horizon.
+Thus each state needs 30 such origins to display all 48 horizons. The shared
+example yields 60 matches in each of 240 state/horizon groups and 14,400 in
+total. This minimum is a display threshold, not a claim of independent samples
 or statistical power. `no_forecasts`, `pending_observations` and
 `insufficient_samples` groups contain null metrics for both model roles, alongside
 their actual counts. A group with enough released samples may still have pending
@@ -49,7 +53,10 @@ Overlapping targets contribute separate forecast errors and remain correlated.
 Empirical coverage describes this replay; nominal p10/p90 does not establish
 calibrated 80% coverage, and no coverage SLO is defined.
 
-Counts and all paginated rows share one committed read transaction. Duplicate
+Counts and all paginated rows share one committed read transaction. The reader
+checks each linked observation against the forecast's state and target position.
+Swapping observations between states at the same position fails before scoring,
+even when the release times and total counts still agree. Duplicate
 exports do not add errors twice; conflicting IDs, forecasts, identities, joins,
 overlapping truth values or release positions fail the report. Counts, complete
 48-step forecasts and the chronological request prefix are checked. Each row
@@ -88,7 +95,7 @@ after a successful report command so readers see a complete file version:
 ```sh
 mkdir -p temporary/quality
 python -m src.forecast_quality \
-  --journal reports/replay/run.sqlite --data-dir data/processed --params params.yaml \
+  --journal reports/replay/validation.sqlite --data-dir data/processed --params params.yaml \
   --minimum-samples 30 > temporary/quality/report.json.tmp && \
   mv temporary/quality/report.json.tmp temporary/quality/report.json
 ENDESA_QUALITY_REPORT="$PWD/temporary/quality/report.json" \
