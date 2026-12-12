@@ -27,8 +27,8 @@ progress; its status fields are updated manually after checks and review.
 
 The [serving architecture](architecture.md) covers the API, deployment and
 request flow. Its evidence includes the [Virtech benchmark](experiments/009-serving-benchmark.md)
-and the 9 December API smoke check. Follow issue
-[#74](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/74) for the review.
+and the 9 December API smoke check. [PR #108](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/108)
+records the architecture review.
 
 ## Engineering decisions for M4-M6
 

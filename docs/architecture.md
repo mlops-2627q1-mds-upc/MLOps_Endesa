@@ -1,10 +1,10 @@
 # Serving architecture
 
-One FastAPI process serves the selected Chronos checkpoint on the FIB Virtech
-VM. Clients send a complete history with each request. The historical replay
-uses the same API and keeps its progress and observations in a separate SQLite
-journal. GitHub Actions validates releases and builds the image. An operator
-runs deployments on the VM. [Issue #74][architecture-issue]
+The design uses one FastAPI process on the FIB Virtech VM to serve the selected
+Chronos checkpoint. Clients send a complete history with each request. Historical
+replay uses the same API and keeps its progress and observations in a separate
+SQLite journal. GitHub Actions validates releases and builds the image. An
+operator runs deployments on the VM. [Issue #74][architecture-issue]
 
 The three views cover component responsibilities, deployment and one request.
 The sources are editable [PlantUML](architecture/). To rebuild the PNGs, run
@@ -15,11 +15,11 @@ from the repository root.
 
 | Topic | Decision and reason | Evidence |
 | --- | --- | --- |
-| Serving mode | Return one forecast per HTTP request. The request contains all the input the model needs, and replay can call the same endpoint window by window. A scheduled batch job would add a scheduler and an output store for a workload that is driven by requests. | [API](api.md), [replay](replay.md), [Pablo's review note][serving-review] |
-| Component boundaries | Keep the API stateless with respect to forecast history. Replay owns the journal, and quality and drift checks consume its records outside the request path. The app records operational metrics. | [EDN-014](edn/0014-serving-architecture.md), [service monitoring](monitoring-service.md) |
+| Serving mode | Serve the model on demand through a stateless REST API. A client sends the full history and gets one forecast back. The replay client calls the same endpoint for each window. | [EDN-014](edn/0014-serving-architecture.md), [API](api.md), [replay](replay.md) |
+| Component boundaries | Replay keeps its progress and delayed observations in SQLite. Quality and drift checks read the journal outside the request path. The API records operational metrics. | [EDN-014](edn/0014-serving-architecture.md), [service monitoring](monitoring-service.md) |
 | Model lifecycle | Create one predictor at startup. Loading the checkpoint on each request would repeat the startup work. A load failure aborts startup. | [EDN-015](edn/0015-api-model-lifecycle.md) |
 | Packaging | Build a CPU image that carries checkpoint provenance. Fetch the selected weights from DVC and mount them read-only at runtime. The baked-in provenance pins which weights the image accepts. | [EDN-016](edn/0016-serving-container.md), [container](container.md) |
-| Deployment | Use one service on the course VM. One model process fits the VM and keeps deployment and diagnosis manageable for the team. A release uses two prepared slots on that VM, so a failed candidate can restore the working image, checkpoint and configuration. | [EDN-022](edn/0022-virtech-deployment.md), [deployment and recovery](deployment-release.md) |
+| Deployment | One model process fits the course VM. The single-port stop/start swap uses two prepared release slots. One release serves at a time. If candidate verification fails, the transaction restores the baseline image, checkpoint and configuration. | [EDN-022](edn/0022-virtech-deployment.md), [deployment and recovery](deployment-release.md) |
 
 ## Deployment target
 
@@ -46,9 +46,9 @@ those providers are estimates.
 On 2 November, two isolated runs on Virtech served 94 requests without HTTP
 errors. Warm p95 was 4.791 s and 5.028 s at concurrency 1. At concurrency 2 it
 rose to 9.189 s and 9.363 s, while throughput stayed around 0.22 requests/s.
-The model took about 15 s to become ready. Peak container memory was 1.36 GB
-under a 2 GiB limit. These runs used one synthetic history with one worker
-and two Torch threads. [Serving benchmark](experiments/009-serving-benchmark.md)
+The model took about 15 s to become ready. Peak container memory was about
+1.266 GiB under a 2 GiB limit. These runs used one synthetic history with one
+worker and two Torch threads. [Serving benchmark](experiments/009-serving-benchmark.md)
 
 ## API and model lifecycle
 
@@ -57,6 +57,11 @@ first. The service returns three arrays, `p10`, `p50` and `p90`, each with
 48 positions in the source scale, plus the loaded checkpoint's identity.
 The state labels the request. `/health` checks the process and `/ready`
 checks that the predictor loaded. [API contract](api.md)
+
+The logical view shows the API in the 7 December report reference. PR #116
+adds `GET /metadata` so a client can read the supported states, input length,
+horizon, scale and loaded model before sending a forecast request. It also
+adds a complete 512-value example to `/docs`. [PR #116][api-contract-pr]
 
 At startup the app reads `FORECAST_CHECKPOINT`, `FORECAST_PARAMS_PATH` and
 `FORECAST_CPU_THREADS` (default 2). The loader checks the mounted weights
@@ -67,9 +72,10 @@ configuration](container.md)
 The VM publishes the API on loopback. Reviewers reach it through SSH port
 forwarding. A deploy uses a 20-second stop grace period and leaves Docker
 automatic restarts off. The operator prepares the release slots and pulls
-their images by digest before running `deploy`. The transaction verifies
-the candidate and restores the baseline on failure. `recover` resumes a
-recovery that remains pending after an interruption or a failed restoration.
+their images by digest before running `deploy`. The transaction stops the
+baseline before starting the candidate on the shared port, so the swap interrupts
+serving. `recover` resumes a recovery that remains pending after an interruption
+or a failed restoration.
 [Virtech runbook](virtech-deployment.md) · [Release runbook](deployment-release.md)
 
 ## Logical view
@@ -84,10 +90,12 @@ the monitoring stack. Grafana reads from Prometheus. See [replay](replay.md),
 [forecast quality](forecast-quality.md) and [drift](drift.md).
 
 The release validation job retrieves its inputs from DVC. The publication
-workflow pushes the image to private GHCR and keeps the release manifest
-and validation evidence in GitHub Actions artifacts. The manifest ties the
-image digest to the source, checkpoint, configuration and validation run.
-[Publication workflow](image-publication.md)
+workflow is designed to push the image to private GHCR and retain the release
+manifest in GitHub Actions. The manifest ties the digest to the source,
+checkpoint, configuration and validation run. First successful publication is
+pending. PR #123 proposes running both workflows in a private repository
+so their artifacts and logs stay private. [Publication workflow](image-publication.md) ·
+[#78][publication-issue] · [PR #123][private-evidence-pr]
 
 ## Deployment view
 
@@ -102,11 +110,12 @@ ordered p10, p50 and p90 values from the selected checkpoint. The host port `180
 loopback and the container had a 2.75 GiB memory limit.
 [November deployment record](virtech-deployment.md)
 
-The build on the VM returned 404 for `/metrics`. Prometheus and Grafana are
-configured in the Compose stack and have local test evidence. The grey
-dashes mark first publication to GHCR, the release rollout and rollback
-drill, and monitoring on the VM. Each needs its own check. [Monitoring
-scenarios](monitoring-scenarios.md) · [#78][publication-issue] ·
+The November build returned 404 for `/metrics`. On 12 December we tested
+two newer builds on a separate port on the same VM. Prometheus picked up
+the API metrics and Grafana showed the service going down and coming back.
+The [test record][rollout-issue] covers the local images. The dashed steps
+in the diagram still need to run with the published image.
+[Monitoring scenarios](monitoring-scenarios.md) · [#78][publication-issue] ·
 [#102][archive-issue] · [#103][rollout-issue]
 
 ## Forecast sequence
@@ -127,9 +136,16 @@ Compose configuration. [API failures](api.md#health-and-failures) ·
   that discussion.
 - Decide whether the demo needs application-level authentication (NFR-9)
   and set the interval coverage target from validation results (NFR-17).
-- Set latency and resource alert thresholds. The current Prometheus rules
-  cover scrape, readiness and missing telemetry. Notification routing
-  remains open. [Requirements](requirements.md) · [Alert rules](monitoring-service.md#alerts-and-checks)
+- Set latency and resource alert thresholds. The
+  [service rules](monitoring-service.md#alerts-and-checks)
+  cover scrape failures, readiness and missing telemetry.
+  See the [open requirements](requirements.md).
+- Verify that the team receives both firing and resolved alerts from Virtech.
+  The proposed local Compose configuration in [PR #110](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/110)
+  routes service alerts through Alertmanager to an operator-supplied webhook.
+  [PR #121](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/121)
+  preserves that route when the forecast quality exporter is enabled.
+  Quality measurements remain on the dashboard without alert thresholds.
 
 Training and model selection are run by hand and tracked in
 [MLflow on DagsHub](mlflow.md).
@@ -141,10 +157,11 @@ would need an automated training and validation pipeline that delivers
 the new model to serving. [Google Cloud maturity levels][maturity]
 
 [architecture-issue]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/74
-[serving-review]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/74#issuecomment-6748899606
+[api-contract-pr]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116
 [access-evidence]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/74#issuecomment-6577891457
 [course-guide]: https://github.com/mlops-2627q1-mds-upc/MLOps-2627q1-demos/blob/main/docs/deployment/01_deploy_general.md
 [publication-issue]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/78
+[private-evidence-pr]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/123
 [archive-issue]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102
 [rollout-issue]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103
 [maturity]: https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning
