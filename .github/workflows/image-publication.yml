@@ -47,7 +47,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  context:
+    uses: ./.github/workflows/release-context.yml
   publish:
+    needs: context
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35

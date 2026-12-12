@@ -1,0 +1,33 @@
+name: Check private release repository
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require private execution at the reviewed main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source_repo=mlops-2627q1-mds-upc/MLOps_Endesa
+          if [[ "$GITHUB_REPOSITORY" != "$source_repo-release-evidence" || "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'Run releases on main in the private evidence repository.' >&2
+            exit 1
+          fi
+          visibility=$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)
+          if [[ "$visibility" != private ]]; then
+            echo 'The release repository must be private.' >&2
+            exit 1
+          fi
+          reviewed=$(gh api "repos/$source_repo/commits/main" --jq .sha)
+          if [[ ! "$reviewed" =~ ^[0-9a-f]{40}$ || "$reviewed" != "$GITHUB_SHA" ]]; then
+            echo 'The dispatch commit must match the source repository main branch.' >&2
+            exit 1
+          fi

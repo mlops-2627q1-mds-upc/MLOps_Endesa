@@ -48,8 +48,8 @@ def seal_receipts(receipts):
         "conclusion": "success",
         "run_started_at": "2026-11-12T00:00:00Z",
         "updated_at": "2026-11-12T00:02:00Z",
-        "repository": {"full_name": release.GITHUB_REPOSITORY, "id": 42},
-        "head_repository": {"full_name": release.GITHUB_REPOSITORY, "id": 42},
+        "repository": {"full_name": release.EVIDENCE_REPOSITORY, "id": 42, "private": True},
+        "head_repository": {"full_name": release.EVIDENCE_REPOSITORY, "id": 42, "private": True},
     }
     artifact = {
         "id": 456,
@@ -96,6 +96,7 @@ def receipts(tmp_path):
         f"{release.MODEL}.provenance.json",
         "tests/test_minimum_functionality_model.py",
         release.VALIDATION_WORKFLOW,
+        ".github/workflows/release-context.yml",
     )
     for name in names:
         target = root / name
@@ -162,8 +163,8 @@ def receipts(tmp_path):
             "GITHUB_SHA": sha,
             "GITHUB_RUN_ID": "123",
             "GITHUB_RUN_ATTEMPT": "1",
-            "GITHUB_REPOSITORY": release.GITHUB_REPOSITORY,
-            "GITHUB_WORKFLOW_REF": f"{release.GITHUB_REPOSITORY}/{release.VALIDATION_WORKFLOW}@refs/heads/main",
+            "GITHUB_REPOSITORY": release.EVIDENCE_REPOSITORY,
+            "GITHUB_WORKFLOW_REF": f"{release.EVIDENCE_REPOSITORY}/{release.VALIDATION_WORKFLOW}@refs/heads/main",
         },
     }
     steps = []
@@ -533,6 +534,14 @@ def test_cli_rejections_are_specific_and_do_not_echo_untrusted_values(
         ("id", 999),
         ("head_branch", "unreviewed-branch"),
         ("repository", {"id": 1, "full_name": "foreign/repository"}),
+        ("repository", {"id": 42, "full_name": release.GITHUB_REPOSITORY, "private": False}),
+        ("repository", {"id": 42, "full_name": release.EVIDENCE_REPOSITORY, "private": False}),
+        ("repository", {"id": 42, "full_name": release.EVIDENCE_REPOSITORY}),
+        (
+            "head_repository",
+            {"id": 42, "full_name": release.EVIDENCE_REPOSITORY, "private": False},
+        ),
+        ("head_repository", {"id": 44, "full_name": release.EVIDENCE_REPOSITORY, "private": True}),
         ("head_repository", {"id": 1, "full_name": "foreign/repository"}),
     ],
 )

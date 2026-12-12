@@ -179,6 +179,7 @@ def _source_record() -> dict:
         f"{MODEL}.provenance.json",
         "tests/test_minimum_functionality_model.py",
         ".github/workflows/release-validation.yml",
+        ".github/workflows/release-context.yml",
     ]
     files += [str(p.relative_to(ROOT)) for p in sorted((ROOT / "src").rglob("*.py"))]
     return {

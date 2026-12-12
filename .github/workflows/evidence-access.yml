@@ -1,0 +1,35 @@
+name: Test private evidence access
+
+on:
+  workflow_dispatch:
+    inputs:
+      fail:
+        description: Fail deliberately before uploading the synthetic receipt
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  context:
+    uses: ./.github/workflows/release-context.yml
+  probe:
+    needs: context
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Write a synthetic receipt without release credentials
+        env:
+          FAIL_PROBE: ${{ inputs.fail }}
+        run: |
+          printf 'Synthetic access check. Requested failure = %s\n' "$FAIL_PROBE" > probe.txt
+          test "$FAIL_PROBE" = false
+      - name: Save the receipt for either outcome
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: access-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: probe.txt
+          if-no-files-found: error
+          retention-days: 1

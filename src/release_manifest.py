@@ -33,6 +33,7 @@ from src.release_validation import (
 
 ROOT = Path(__file__).resolve().parents[1]
 GITHUB_REPOSITORY = "mlops-2627q1-mds-upc/MLOps_Endesa"
+EVIDENCE_REPOSITORY = f"{GITHUB_REPOSITORY}-release-evidence"
 VALIDATION_WORKFLOW = ".github/workflows/release-validation.yml"
 ARCHIVE_LIMIT = 32 * 1024 * 1024
 SHA256 = r"[0-9a-f]{64}"
@@ -145,6 +146,7 @@ def _source_hashes(root: Path) -> dict:
         f"{MODEL}.provenance.json",
         "tests/test_minimum_functionality_model.py",
         VALIDATION_WORKFLOW,
+        ".github/workflows/release-context.yml",
     ]
     names += [name for name in _git(root, "ls-files", "src").splitlines() if name.endswith(".py")]
     return {name: _hash(_file(root, name)) for name in names}
@@ -166,8 +168,11 @@ def artifact_record(run: dict, artifact: dict, selection: dict) -> dict:
         "Pin the Actions artifact SHA-256 digest",
     )
     _require(
-        run["repository"]["full_name"] == GITHUB_REPOSITORY
-        and run["head_repository"]["full_name"] == GITHUB_REPOSITORY
+        run["repository"]["full_name"] == EVIDENCE_REPOSITORY
+        and run["head_repository"]["full_name"] == EVIDENCE_REPOSITORY
+        and run["repository"].get("private") is True
+        and run["head_repository"].get("private") is True
+        and run["repository"]["id"] == run["head_repository"]["id"]
         and run["path"] == VALIDATION_WORKFLOW
         and run["head_branch"] == "main"
         and run["event"] == "workflow_dispatch"
@@ -196,14 +201,14 @@ def artifact_record(run: dict, artifact: dict, selection: dict) -> dict:
         "Selected artifact is missing, expired, mismatched or outside this run attempt",
     )
     return {
-        "repository": GITHUB_REPOSITORY,
+        "repository": EVIDENCE_REPOSITORY,
         "workflow": VALIDATION_WORKFLOW,
         "run_id": str(run["id"]),
         "run_attempt": str(run["run_attempt"]),
         "id": artifact["id"],
         "name": name,
         "digest": artifact["digest"],
-        "url": f"https://github.com/{GITHUB_REPOSITORY}/actions/runs/{run['id']}/attempts/{run['run_attempt']}",
+        "url": f"https://github.com/{EVIDENCE_REPOSITORY}/actions/runs/{run['id']}/attempts/{run['run_attempt']}",
     }
 
 
@@ -293,7 +298,7 @@ def ingest(archive: Path, run: dict, artifact: dict, selection: dict, output_dir
     }
     receipt["run"].update(
         {
-            key: {name: run[key][name] for name in ("full_name", "id")}
+            key: {name: run[key][name] for name in ("full_name", "id", "private")}
             for key in ("repository", "head_repository")
         }
     )
@@ -493,11 +498,11 @@ def candidate(validation_dir: Path, source_sha: str, *, root: Path | None = None
     _require(receipt["selection"]["source_sha"] == source_sha, "Actions receipt source mismatch")
     artifact = artifact_record(receipt["run"], receipt["artifact"], receipt["selection"])
     github = {
-        "GITHUB_REPOSITORY": GITHUB_REPOSITORY,
+        "GITHUB_REPOSITORY": EVIDENCE_REPOSITORY,
         "GITHUB_RUN_ID": artifact["run_id"],
         "GITHUB_RUN_ATTEMPT": artifact["run_attempt"],
         "GITHUB_SHA": source_sha,
-        "GITHUB_WORKFLOW_REF": f"{GITHUB_REPOSITORY}/{VALIDATION_WORKFLOW}@refs/heads/main",
+        "GITHUB_WORKFLOW_REF": f"{EVIDENCE_REPOSITORY}/{VALIDATION_WORKFLOW}@refs/heads/main",
     }
     _require(
         report["source"]["github"] == github, "GitHub run/attempt/workflow attribution mismatch"

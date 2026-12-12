@@ -554,6 +554,7 @@ def test_source_record_binds_build_configuration_and_workflow(artifacts, monkeyp
         "dvc.yaml",
         "tests/test_minimum_functionality_model.py",
         ".github/workflows/release-validation.yml",
+        ".github/workflows/release-context.yml",
         "src/release_validation.py",
     ):
         path = artifacts.root / name
@@ -573,4 +574,5 @@ def test_source_record_binds_build_configuration_and_workflow(artifacts, monkeyp
         "uv.lock",
         "src/release_validation.py",
         ".github/workflows/release-validation.yml",
+        ".github/workflows/release-context.yml",
     } <= source["sha256"].keys()

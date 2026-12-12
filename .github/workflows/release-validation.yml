@@ -11,7 +11,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  context:
+    uses: ./.github/workflows/release-context.yml
   validate:
+    needs: context
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
