@@ -1,39 +1,43 @@
-# EDN-015: One model per API lifecycle
+# EDN-015: Loading the model once when the API starts
 
 - **Date:** 2026-11-11 (recorded).
 - **Milestone:** M4
-- **Activity / Topic:** API lifecycle (#49)
+- **Activity / Topic:** Starting and testing the API (#49)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
+- **Status:** Original entry reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
-I chose an application factory that loads the selected model once at startup. Forecast
-requests use the loaded instance, while health and readiness probes remain responsive
-during inference.
+Since every request uses the same model, I decided to load it once when the
+API starts. We then use it to predict the next 48 half-hour periods from the
+last 512 readings.
 
 ## Rationale
 
-Loading per request would repeat expensive work; an import-time singleton would make
-lifecycle tests harder. I kept a strict 512-input/48-output contract and rejected
-invalid model startup rather than leaving a permanently unavailable service.
+I didn't want users to wait for the model to load every time they asked for a
+forecast. Loading it as soon as Python imports the code would also make it
+difficult to test what happens when the files are missing.
 
 ## AI Involvement
 
-Solution generation; Other. Codex implemented the factory, schemas and error handling,
-wrote tests and ran the real-model HTTP smoke check.
+I compared both options with Codex, which wrote the code to start the API,
+check requests and handle errors. It also wrote the tests and sent a request
+to the API with the trained model. *(Alternative assessment, solution
+generation and other)*
 
 ## Response to AI
 
-Other. I used implementation and testing support.
+I kept the option of using a substitute that returns a known forecast. That
+way, we could run the same API tests without downloading the model each time.
+*(Other)*
 
 ## Assessment of the AI Contribution
 
-I retained the factory and injected test predictor because they let routine tests
-exercise the production lifecycle without loading model weights. The blocked-predictor
-test also checks probe responsiveness.
+In one of the tests, the prediction deliberately took longer. We could still
+ask the API whether it was ready and get a reply while we waited for the
+forecast.
 
 ## Other Evidence
 
-[PR #86](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/86). The HTTP smoke
-checks interface behaviour, not target capacity.
+[API tests](../../tests/test_api.py), [request with the trained model](../api.md) and
+[PR #86](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/86).

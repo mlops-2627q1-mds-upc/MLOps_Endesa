@@ -553,27 +553,29 @@ request and saves the server from having to maintain each client's history.
 
 \begin{exhibit}
 \resizebox{\linewidth}{!}{\input{report-architecture.tex}}
-\captionof{figure}{Logical architecture of the integrated code. Arrows trace
-data flow. Prometheus pulls the API and quality metrics. Alibi Detect writes
-a separate drift assessment. Only the replay client journals its requests.}
+\captionof{figure}{How we make and evaluate a forecast. The program that
+sends the requests saves each prediction in SQLite. Prometheus collects
+the measurements for Grafana, and Alibi Detect checks for changes in demand
+separately.}
 \end{exhibit}
 
-The FastAPI application factory gives the model the same lifetime as the
-worker. Startup reads the parameters, verifies the checkpoint and creates
-one predictor. A missing file aborts startup. Falling back to untuned
-Chronos would let a valid-looking response conceal a change of model.
+FastAPI loads the model once when it starts. We check the files against
+the model we chose on the validation set. If a file is missing or belongs
+to a different model, the API stops. Otherwise we could get a plausible
+forecast from the original Chronos model without realising it.
 
-Forecast handlers run in the thread pool. The predictor takes a lock around
-Torch sampling and restores the process random state on exit, so concurrent
-calls cannot mix their samples. An asynchronous readiness probe can still
-answer during inference. A second forecast may have to wait for the first. Section~\ref{sec:capacity} measures the effect on the VM.
+Two requests can arrive at the same time, but the model generates samples
+for one forecast at a time. Both requests use the same random number
+generator in Torch, so we save its state and restore it after each call.
+The API can still answer a request to check whether it's ready. We measured
+how long a second client had to wait in Section~\ref{sec:capacity}.
 
 \subsubsection{Cloud provider and physical architecture}
 FIB offered a Virtech VM for the course. We could use it to test Linux
 containers and a separate client over a private connection without provisioning
 a paid service. The account's 24~GiB disk allowance ruled out the 30~GiB
 Ubuntu 24.04 template. We chose the 20~GiB template with Ubuntu 20.04.6
-and measured the guest before deploying (EDN-022).
+and checked the resources available on the machine (EDN-022).
 
 \begin{exhibit}
 \resizebox{\linewidth}{!}{\input{physical.tex}}
@@ -649,18 +651,17 @@ Discard the result and investigate the predictor.\\\bottomrule
 \topic{M5 \enspace / \enspace Containers and deployment}
 \subsection{M5. Packaging and delivering the service}
 \subsubsection{Container and orchestration}
-The same source tree contains a training pipeline and a small HTTP service.
-We wanted an operator to be able to rebuild the service without sending
-training data or model weights to the Docker builder. The
-\file{.dockerignore}{build context} admits only the runtime files the
-\file{Dockerfile}{Dockerfile} needs. We pin the Python and uv images by
-digest and install the locked CPU serving group for Linux amd64.
+We already store the trained model in DVC, so we left the model files out
+of the Docker image to avoid keeping two copies. Anyone running the service
+needs access to both. The \file{.dockerignore}{list of files
+we include} keeps the training data out of the build. The
+\file{Dockerfile}{Dockerfile} specifies the exact Python and uv images and
+installs the libraries we need to run the model on a Linux amd64 CPU.
 
-The container runs as UID and GID 10001, with a read-only root filesystem
-and bounded temporary storage. The image carries the expected provenance.
-The operator mounts the model read-only and the loader checks its SHA-256.
-Keeping the weights outside the image avoids copying them into each build.
-It also means an operator who can pull the image still needs access to DVC.
+The container runs as user and group 10001. It can write to a limited
+temporary folder but only read the model files and the rest of the file
+system. At startup the API compares the SHA-256 of the model file with
+the value we saved in the image.
 
 \begin{exhibit}
 \captionof{table}{We used different environments to answer different questions.}
@@ -668,16 +669,15 @@ It also means an operator who can pull the image still needs access to DVC.
 Environment & What ran & What we learned \\\midrule
 \href{\repo/actions/runs/47864901735}{Container CI} &
 Linux amd64 build, import and user checks, missing-weight startup and a synthetic predictor in the test harness. &
-The image ran without root and rejected a missing checkpoint. The fixture
-exercised the HTTP contract. \\[4pt]
+The API ran without administrator rights and refused to start without the model. We tested requests with a simple substitute. \\[4pt]
 \file{monitoring/service/compose.yml}{Local Compose} &
 A private network for the API, Prometheus and Grafana. A
 \file{monitoring/quality/compose.yml}{Compose override} adds the quality exporter. &
 A healthy container could still lack a host port mapping. We added an HTTP
 probe through the published loopback port to catch that failure. \\[4pt]
 \file{docs/virtech-deployment.md}{Virtech candidate} &
-Image ID \texttt{780d8e3c4f05} at source \texttt{9624711}, with the selected
-checkpoint. A separate client tested the API. &
+Image ID \texttt{780d8e3c4f05} at source \texttt{9624711}, with the trained
+model. We sent requests from another computer. &
 The model served forecasts across restart and recovery. The candidate
 predates the merged service metrics. \\\bottomrule
 \end{tabularx}
@@ -706,10 +706,10 @@ On \pr{42} we forced lint and test failures separately. The
 checks passing while GitHub still required peer review.
 
 We automate routine checks on pull requests and pushes to \texttt{main}.
-The release path starts manually because it needs access to the shared
-artifacts and more compute. A reviewer can follow one model revision through
-the \file{.github/workflows/release-validation.yml}{validation workflow}
-and see which later steps still require evidence.
+Before a release, we start a
+\file{.github/workflows/release-validation.yml}{separate test} by hand.
+It takes longer because we download the data and the trained model and
+run predictions. It also requires access to the private files.
 
 \begin{exhibit}
 \captionof{table}{Release evidence by source revision. A check applies to the
@@ -733,32 +733,30 @@ model validation cannot qualify this revision for publication.\\\bottomrule
 \end{tabularx}
 \end{exhibit}
 
-The validation command has a 900-second budget within a 30-minute Actions job.
-It skips training, invariance and test-set scoring. The
-\file{docs/image-publication.md}{publication workflow} checks the successful
-run and attempt against the downloaded archive digest, then compares the
-source, locks, settings and model identity before building. A changed commit
-requires fresh validation. Private GitHub Container Registry (GHCR) publication
-also requires a positive visibility check after the push. A missing package
-response alone cannot establish privacy.
+We allow 15 minutes for these checks within a 30-minute GitHub Actions
+job. We leave out training, the invariance tests and evaluation on the
+test set. Before building the image, the \file{docs/image-publication.md}{publication
+workflow} checks that the downloaded results came from the successful
+run and that the code, library versions, settings and model still match.
+If we change the code, we repeat the tests. After uploading the image to
+GitHub Container Registry we also have to verify that it's private.
 
 \subsubsection{What happens when an update fails}
-The \file{docs/deployment-release.md}{rollout tool} requires two complete
-release records, one for the accepted baseline and one for the candidate.
-Each must identify its published image digest, model and configuration.
-The November VM build lacks that release record, so it cannot act as the
-baseline for this drill.
+To go back to an earlier version we need to know exactly which Docker
+image, model and settings it used. The \file{docs/deployment-release.md}{update
+procedure} requires this information for both versions. We don't have
+that record for the version we ran in November, so we can't use it for this test.
 
-Under one exclusive lock, the operator verifies a baseline forecast and
-records the pending change. The two containers share one loopback port.
-Clients lose access between stopping the baseline and starting the candidate.
-The controller checks a forecast before accepting the change. If that check
-fails, it restores the baseline and verifies another forecast. Even after
-successful recovery the command returns 1, so a failed update remains visible.
+Only one update can run at a time. We check that the API returns a
+forecast, save the details of the change and stop the running version.
+Both versions use the same port, so users have to wait while we switch.
+If the updated API fails to return a forecast, the program restores the
+previous version and checks another forecast. Even if that works, the
+command returns 1 to tell us the update failed.
 
-The \file{tests/test_rollout.py}{transaction tests} use fixtures. We still need
-a private image digest and an independent Linux amd64 startup before we can
-measure the interruption and verify recovery on Virtech.
+So far we've \file{tests/test_rollout.py}{simulated these failures}.
+Before timing the interruption and testing recovery on Virtech, we still
+need to publish the private image and have someone else start it on Linux amd64.
 
 \topic{M6 \enspace / \enspace Resources and latency}
 \subsection{M6. Monitoring forecasts and the service}
@@ -788,7 +786,7 @@ latency guarantee or a claim about maximum capacity.
 The two containers took 14.833 and 15.544 seconds to become ready. Peak
 container memory reached 1.266~GiB. Both stops returned code 137 after the
 benchmark's one-second timeout. The out-of-memory and limit-hit counters
-stayed at zero. The benchmark therefore leaves graceful shutdown within one second unproven.
+stayed at zero. Neither copy stopped cleanly within the second we allowed.
 
 \kicker{What the dashboard measures}
 In the integrated service, Prometheus scrapes \texttt{/metrics} every 15
@@ -797,12 +795,11 @@ grouping unknown paths under one label. Scrapes do not count as forecast
 traffic. The Grafana dashboard shows completed request durations and calls
 in progress. That last count excludes work still waiting to enter the handler.
 
-For the \file{docs/monitoring-service.md}{resource panels} we use the rate
-of CPU seconds and process resident memory. Neither gives the container's
-memory high-water mark, which we read directly for the benchmark. On a
-platform where the collector cannot read Linux process data, the API reports
-that the samples are unavailable. A missing measurement must never look
-like an idle process using zero memory.
+The \file{docs/monitoring-service.md}{CPU and memory graphs} cover the API
+process. We measured peak memory for the whole container separately during
+the timing tests. The tool that collects the readings uses Linux files,
+so on macOS we leave a gap in the graph. A zero would suggest the API
+was idle even when it was answering requests.
 
 \topic{M6 \enspace / \enspace Fault injection and recovery}
 \subsubsection{Service failure and recovery}
@@ -836,7 +833,7 @@ Signal & First check and consequence \\\midrule
 No target series & Inspect the scrape job and target discovery. Request counts cannot establish availability while the target is missing.\\[3pt]
 Target present, \texttt{up} equals 0 & Check the API process, port binding and scrape error.
 A client may still reach a different route, as the December VM check illustrates.\\[3pt]
-Successful scrape, model unavailable & Check \texttt{/ready}, the checkpoint mount and startup logs before retrying.\\[3pt]
+Successful scrape, model unavailable & Check \texttt{/ready} and the startup log. Can the API read the model files?\\[3pt]
 Model ready, duration rising & Compare request rate with calls in progress and CPU use. Try a single client before increasing concurrency.\\\bottomrule
 \end{tabularx}
 \end{exhibit}
@@ -850,23 +847,23 @@ the fault file, although the log could not establish the original cause.
 
 \topic{M6 \enspace / \enspace Forecast quality}
 \subsubsection{Scoring forecasts as observations arrive}
-The replay client records each forecast in SQLite with its source and model
-identity. A target at position $t$ becomes visible to monitoring at
-$t+1+\mathrm{delay}$. This simulates late reporting without changing what
-the next forecast can use as history. SQLite lets a writer resume a run
-while readers score a consistent snapshot.
+We saved each forecast in SQLite together with the data and model
+versions. If the simulation stops, we can pick up where we left off.
+We let the program that scores forecasts see the reading at position
+$t$ only at $t+1+\mathrm{delay}$. That delay affects when we can measure
+the error, while the next forecast can still use the latest readings.
 
-In the \file{docs/replay.md}{overlap test}, two states each had forecasts at
-origins 512 and 513. With delay 2, the monitor had six matches and 186
-pending steps at clock 516. At 563 it had 192 matches, but only 98 distinct
-state and position pairs. Both forecasts of a shared target deserve a score.
-For drift detection we count that observation once.
+In a \file{docs/replay.md}{test with simulated data}, we asked for two
+forecasts half an hour apart in each of two states. In each state the two
+forecasts shared 47 of their 48 half-hour periods. We could therefore
+score 192 predictions against just 98 readings. For the test of changes
+in demand, each actual reading counts once.
 
 \subsubsection{The nominal 80\% interval missed one observation in three}
 The selected model's \file{monitoring/quality/validation-subset.json}{historical replay}
 covered the first 30 of 365 validation origins per state. It produced
-150 forecasts at a four-step reporting delay. We compared each median with
-the lag-48 forecast on exactly the same released observations.
+150 forecasts at a four-step reporting delay. We compared the median forecast with a forecast that repeats the previous
+48 readings, using the same actual values for both.
 
 \begin{exhibit}
 \captionof{table}{Results per state on 1,440 matched steps. MAE and mean
@@ -892,10 +889,11 @@ steps fell inside (\Empirical\%). The model beat the daily rule on point error i
 We would examine misses by horizon before relying on the intervals for a
 decision. This subset cannot establish full-year coverage.
 
-The \file{docs/forecast-quality.md}{quality report} withholds scores for
-groups below 30 matches by default. The exporter removes measurements when the
-report goes missing or ages past 300 seconds. That timer measures how recently
-we wrote the file. The replay clock tells us how far the observations progressed.
+We chose to \file{docs/forecast-quality.md}{show a score} only once we had
+at least 30 comparisons for that group. The dashboard hides the scores if
+the report disappears or goes five minutes without an update. This tells
+us when we last calculated the errors. The simulation has its own clock
+that determines which readings we can use.
 
 \topic{M6 \enspace / \enspace Drift and feedback}
 \subsubsection{Demand drift and the time needed to detect it}
@@ -960,7 +958,7 @@ need to approve the candidate before release validation and rollout.
 \section{Self-evaluation of the project}
 \subsection{What changed our judgement}
 Several of our checks gave reassuring results for the wrong reason. On Windows the weekly forecast had the right score but a different
-target hash. The fine-tuned checkpoint passed every minimum-functionality
+target hash. The fine-tuned model passed every minimum-functionality
 test while losing accuracy on all six repeating patterns. During an outage
 the alert cleared before the client could reach the service. In each case,
 a second observation changed what we could conclude.
@@ -1002,11 +1000,15 @@ we had fixed it in advance. Sindri chose seed 8 on validation. Pablo reviewed
 that choice and the test path before the run. Sampling stayed at seed 7.
 
 Claude Code drafted the initial report and wrote the first versions of the GX configuration and validation code. We used
-Codex for source checks, experiment tracking, checkpoint provenance and
-behaviour tests. It implemented parts of the API, release tools and monitoring
-and ran controlled scenarios. For this revision it rebuilt the data checks,
-compared stored predictions and drafted the text and figures. Annex~A records
-the individual decisions and how the people involved assessed the work.
+Codex to check the data sources, record experiments and test the model.
+It also helped us trace the model files back to the training run.
+
+Dídac proposed the changes in EDN-013 to EDN-023 and made the final decisions.
+He discussed alternatives with Codex, returning to them as the results came in.
+For example, the demand test raised 8 alarms in 30 comparisons on the original
+data. Dídac decided to investigate these changes and leave automatic alerts off. Codex helped write and test the API, release tools
+and monitoring code and ran the simulations. For this report it repeated
+the data checks, compared saved predictions and drafted the text and figures.
 
 \topic{References}
 \input{references.tex}
@@ -1049,11 +1051,10 @@ Monitoring &
 \topic{Annex A \enspace / \enspace Decision records}
 \appendix
 \section{Engineering Decision Notebook}
-The following 23 entries come from the \href{\repo/tree/\docpin/docs/edn}{notebook files}
-in the delivery draft. Each entry describes the decision at the time its
-author recorded it. Later work can change the implementation status.
-For example, the team merged the serving and monitoring decisions in
-\pr{97}. The publication and rollback proposals remain outside this annex.
+This annex covers the 23 entries in the \href{\repo/tree/\docpin/docs/edn}{delivery draft of the notebook}.
+Dídac explains his decisions in EDN-013 to EDN-023, which Pablo reviewed
+in \pr{97}. The team still needs to discuss the two proposals on publishing
+the API and restoring an earlier version, so we left them out of this annex.
 
 {\small
 \input{edn-annex.tex}
@@ -1230,8 +1231,8 @@ hashes before attributing a difference to the predictor. These commands
 leave the test block out of forecast scoring.
 
 \kicker{4 \quad Inspect a selected-model response}
-The \file{docs/api.md}{API guide} covers retrieval of the separate checkpoint
-and local startup with one worker. Run the example in Section~\ref{sec:api}
+The \file{docs/api.md}{API guide} explains how to download the trained model
+and start the API locally with one worker. Run the example in Section~\ref{sec:api}
 and compare its identifiers with the \file{models/chronos-t5-small-fine-tuned.provenance.json}{provenance file}.
 Follow with a history of 511 values and expect HTTP 422. Verifying a published
 image on Virtech requires the separate procedure in Section~\ref{sec:release}.

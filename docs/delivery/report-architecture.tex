@@ -4,15 +4,15 @@
   store/.style={box,fill=ink!6,draw=ink!45},
   flow/.style={->,ink!80,thick},flowtext/.style={font=\footnotesize\sffamily,text=ink,align=center}]
 \node[box] (client) at (0,0) {\bfseries Replay client\\512 observations};
-\node[box] (api) at (5.95,0) {\bfseries FastAPI\\one loaded predictor};
-\node[store] (model) at (11.9,0) {\bfseries Checkpoint\\weights and provenance};
-\node[store] (db) at (0,-2.55) {\bfseries SQLite journal\\forecasts and actuals};
-\node[box] (quality) at (5.95,-2.55) {\bfseries Offline consumers\\quality and drift};
+\node[box] (api) at (5.95,0) {\bfseries FastAPI\\one copy of the model};
+\node[store] (model) at (11.9,0) {\bfseries Trained model\\files and training run};
+\node[store] (db) at (0,-2.55) {\bfseries SQLite database\\forecasts and readings};
+\node[box] (quality) at (5.95,-2.55) {\bfseries Model monitoring\\errors and demand changes};
 \node[box] (metrics) at (11.9,-2.55) {\bfseries Prometheus\\Grafana dashboards};
 \draw[flow,<->] (client) -- node[above,flowtext]{HTTP} (api);
 \draw[flow] (model) -- node[above,flowtext]{startup} (api);
 \draw[flow] (client) -- node[left,flowtext]{write} (db);
-\draw[flow] (db) -- node[above,flowtext]{released} node[below,flowtext]{rows} (quality);
+\draw[flow] (db) -- node[above,flowtext]{available} node[below,flowtext]{readings} (quality);
 \draw[flow] (quality) -- node[above,flowtext]{quality} node[below,flowtext]{exporter} (metrics);
 \draw[flow] (api.south) -- ++(0,-.69) -| node[pos=.25,above,flowtext]{service metrics} (metrics.north);
 \end{tikzpicture}
