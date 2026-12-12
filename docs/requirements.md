@@ -114,9 +114,11 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 - **FR-11 Forecast endpoint.** Accept a state and its 512 most recent values; return
   48 point forecasts (the median of the sampled trajectories) and their 10th and
   90th percentiles (an 80% interval), with the model version and the value scale.
-  The service is stateless; the state is used for input validation, logging and
-  monitoring, not by the model. A date-based replay for monitoring is a separate
-  script, not an endpoint.
+  The stateless API validates and returns the state label. The model receives
+  only the history values. The original requirement called for a separate
+  date-based replay script. The [replay client](replay.md) records forecasts
+  by state outside the API and orders histories by source position because
+  civil timestamps remain unverified.
   *Source:* Agreed (#30); Course M4; inference in [PR #52](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/52),
   API in [#49](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/49).
   *Verify:* endpoint tests and the historical selected-model HTTP smoke in
@@ -207,11 +209,13 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Course M3. *Verify:* `energy.*` metrics on each run.
 - **NFR-7 Latency.** *ISO 25010: performance efficiency / time behaviour. Scope:
   system.* A 48-step forecast for one state returns within *X* seconds at the 95th
-  percentile on the serving machine. The historical
-  [2 November VM experiment](experiments/009-serving-benchmark.md) measured c1
-  warm p95 of 4.791/5.028 s and c2 p95 of 9.189/9.363 s in discovery/confirmation,
-  with 20 warm requests per phase. Its source, image and VM identity are retained.
-  This small, unadopted experiment does not qualify the final release.
+  percentile on the serving machine. In the [2 November Virtech
+  benchmark](experiments/009-serving-benchmark.md), warm p95 for the selected
+  model was 4.791 s in discovery and 5.028 s in confirmation at concurrency 1
+  (c1). At concurrency 2 (c2), it was 9.189 s and 9.363 s respectively. Each
+  phase used 20 warm requests. These measurements describe the historical
+  candidate. The [serving architecture](architecture.md#deployment-target)
+  documents the target and the limits of the comparison.
   *Source:* Agreed (#30) to measure first. *Verify:* load test. *X*: **Open**,
   set from the serving-machine measurement with a margin.
 - **NFR-8 Compute budget.** *ISO 25010: performance efficiency / resource
