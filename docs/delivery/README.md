@@ -71,3 +71,19 @@ then rehearse using the guide. The build does not claim a rehearsal, human revie
 PDF/UA conformance, fresh DVC retrieval, selected-model inference, release
 publication or target deployment. Generated PDFs, bundles and QA stay local and
 ignored; the user controls any later distribution or submission.
+
+## Architecture diagrams in the report
+
+Pau Adal drew the original component, deployment and sequence diagrams.
+The three M4 figures adapt the team’s [reviewed PlantUML versions](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/d6ca5d6a14f0bc6d3379fdde279eda79d350bfe8/docs/architecture)
+in [PR #108](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/108).
+Each caption links to its source. The print versions are editable TikZ so
+the report builds offline with the same command.
+
+| Reviewed view | Print source | What to check when updating |
+| --- | --- | --- |
+| Components | [report-architecture.tex](report-architecture.tex) | The quality exporter reads forecast scores. Demand drift uses the available observations separately. |
+| Deployment | [physical.tex](physical.tex) | Distinguish the image tested on Virtech from publication, recovery and monitoring steps still to verify. |
+| Forecast request | [forecast-sequence.tex](forecast-sequence.tex) | Check the HTTP responses in the API and the local Prometheus interval. |
+
+The slides still use their own summary in [architecture.tex](architecture.tex).

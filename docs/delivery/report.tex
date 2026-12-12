@@ -46,6 +46,7 @@
 \newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
 \newcommand{\docpin}{d7f7ef57b4cf2c800b894f143c9fc5566022c55b}
 \newcommand{\chartheight}{5.55cm}
+\newcommand{\umlview}[2]{\href{\repo/blob/d6ca5d6a14f0bc6d3379fdde279eda79d350bfe8/docs/architecture/#1.puml}{#2}}
 \newcommand{\pr}[1]{\href{\repo/pull/#1}{PR~\##1}}
 \newcommand{\issue}[1]{\href{\repo/issues/#1}{issue~\##1}}
 \newcommand{\file}[2]{\href{\repo/blob/\MainSource/#1}{#2}}
@@ -542,53 +543,66 @@ We stopped the first invariance run after 88 of 140 calls when the configured
 four Torch threads overrode our two-thread limit. The rerun changed only the
 thread count. We kept the interruption record beside the completed results.
 
-\topic{M4 \enspace / \enspace Architecture}
+\topic{M4 \enspace / \enspace Logical architecture}
 \subsection{M4. Serving the selected model}
 \subsubsection{Logical architecture}
-A reviewer can ask for one forecast without creating a replay or waiting
-for a daily job. We chose synchronous HTTP for that use. Batch prediction
-would suit a fixed backtest, but we also needed to test an individual request
-and observe failures as they happened. Sending all 512 values costs a larger
-request and saves the server from having to maintain each client's history.
+We wanted to ask for a single forecast and see the result straight away.
+We therefore chose a synchronous HTTP request. Each client sends the last
+512 readings, so the API does not have to keep a history for each user.
+For the simulations we used a separate program to send requests in order
+and save the forecasts in SQLite.
+
+We adapted Pau Adal's three UML diagrams from \pr{108} for this report.
+Figure~\ref{fig:logical} shows how we can check the forecasts and look for
+changes in demand without making the client wait.
 
 \begin{exhibit}
 \resizebox{\linewidth}{!}{\input{report-architecture.tex}}
-\captionof{figure}{How we make and evaluate a forecast. The program that
-sends the requests saves each prediction in SQLite. Prometheus collects
-the measurements for Grafana, and Alibi Detect checks for changes in demand
-separately.}
+\captionof{figure}{\umlview{logical-view}{Components of the forecasting system.}
+Solid arrows show calls and data used during a run. Dashed arrows show the
+release process. Components such as FastAPI run code. Artifacts such as the Docker
+image are files that we can store and share.}\label{fig:logical}
 \end{exhibit}
 
-FastAPI loads the model once when it starts. We check the files against
-the model we chose on the validation set. If a file is missing or belongs
+FastAPI loads the model once at startup. If the files are missing or belong
 to a different model, the API stops. Otherwise we could get a plausible
 forecast from the original Chronos model without realising it.
 
-Two requests can arrive at the same time, but the model generates samples
-for one forecast at a time. Both requests use the same random number
-generator in Torch, so we save its state and restore it after each call.
-The API can still answer a request to check whether it's ready. We measured
-how long a second client had to wait in Section~\ref{sec:capacity}.
+Two clients can send requests at once, but Chronos samples one forecast at
+a time. Both calls use the same random number generator in Torch, so we save
+its state and restore it after each call. The API can still answer readiness
+checks. Section~\ref{sec:capacity} shows how long the second client waited.
 
+\topic{M4 \enspace / \enspace Deployment}
 \subsubsection{Cloud provider and physical architecture}
-FIB offered a Virtech VM for the course. We could use it to test Linux
-containers and a separate client over a private connection without provisioning
-a paid service. The account's 24~GiB disk allowance ruled out the 30~GiB
-Ubuntu 24.04 template. We chose the 20~GiB template with Ubuntu 20.04.6
-and checked the resources available on the machine (EDN-022).
+FIB offered a Virtech virtual machine for the course. We could run Docker
+on Linux and send requests from another computer without paying for a cloud
+service. Our account allowed 24~GiB of disk space. The Ubuntu 24.04 template
+needed 30~GiB, so we chose the 20~GiB template with Ubuntu 20.04.6 (EDN-022).
+
+Figure~\ref{fig:deployment} shows which parts of the design we tested on
+Virtech. We connected through SSH and sent a forecast request to a port
+that only accepts connections from the VM itself.
 
 \begin{exhibit}
 \resizebox{\linewidth}{!}{\input{physical.tex}}
-\captionof{figure}{The Virtech candidate used one worker with two Torch
-threads. SSH forwards the client connection to a loopback port. The local
-monitoring experiments used a separate Docker environment.}
+\captionof{figure}{\umlview{deployment-view}{Where the software runs.}
+Dashed lines mark steps we still have to verify on Virtech or in the registry.
+The workstation is the device. Docker and the Actions runner are execution
+environments. Each container runs a service. The artifacts include the code,
+test results, model files and image.}\label{fig:deployment}
 \end{exhibit}
 
-We kept the API private while the team considers authentication. Another
-worker would load another copy of the model on the same single CPU. We
-chose one worker and benchmarked a second client before considering more
-capacity. A host failure still takes the service down. With
-\verb|--restart=no|, an operator must restart it after a crash or reboot.
+We built the image on Virtech and gave the API read-only access to the model
+from DVC and the settings from the repository. On 9 December the API returned
+a forecast, but \mbox{\texttt{GET /metrics}} returned 404. We tested Prometheus
+and Grafana in our local Docker setup. Section~\ref{sec:release} explains
+what we still need to check with the published image.
+
+We chose one worker because a second one would load another copy of the
+model and share the same CPU. The API stays private while we consider how
+to authenticate users. If the VM fails, the service stops. With
+\verb|--restart=no| we have to start it again after a crash or reboot.
 
 \topic{M4 \enspace / \enspace API design and testing}
 \subsubsection{API design and a reproducible request}\label{sec:api}
@@ -647,6 +661,26 @@ Crossed quantiles, wrong shape or a revision that disagrees with the weights has
 Discard the result and investigate the predictor.\\\bottomrule
 \end{tabularx}
 \end{exhibit}
+
+\topic{M4 \enspace / \enspace Forecast request}
+\kicker{What happens when a client asks for a forecast}
+Figure~\ref{fig:sequence} follows the request in Section~\ref{sec:api}.
+Two different failures give the client a 503. If no model is loaded,
+\texttt{/ready} also returns 503. If Chronos fails on one request, the
+model can still be ready for the next one.
+
+\begin{exhibit}
+\resizebox{\linewidth}{!}{\input{forecast-sequence.tex}}
+\captionof{figure}{\umlview{forecast-sequence}{One forecast request.}
+Read from top to bottom. Solid arrows show calls and dashed arrows show
+replies. The \textit{alt} block shows the possible outcomes. Prometheus
+requests measurements independently of the client.}\label{fig:sequence}
+\end{exhibit}
+
+The \file{src/api/metrics.py}{middleware} measures how long the API takes to handle each
+request. We count a forecast as in progress from the moment
+we call the model until we finish checking its output. A request with 511
+readings counts as an HTTP error without ever reaching Chronos.
 
 \topic{M5 \enspace / \enspace Containers and deployment}
 \subsection{M5. Packaging and delivering the service}
@@ -1007,8 +1041,9 @@ Dídac proposed the changes in EDN-013 to EDN-023 and made the final decisions.
 He discussed alternatives with Codex, returning to them as the results came in.
 For example, the demand test raised 8 alarms in 30 comparisons on the original
 data. Dídac decided to investigate these changes and leave automatic alerts off. Codex helped write and test the API, release tools
-and monitoring code and ran the simulations. For this report it repeated
-the data checks, compared saved predictions and drafted the text and figures.
+and monitoring code and ran the simulations. For the report, Codex checked
+the data, compared predictions, drafted text and charts and helped adapt
+Pau's diagrams.
 
 \topic{References}
 \input{references.tex}
