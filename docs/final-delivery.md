@@ -46,8 +46,10 @@ four checks finished 31.0 seconds after the failed checks on RC1, or
 65.2 seconds from the request to stop RC2. These times bound the interruption. The command returned exit code
 1 with `failed_recovered` and cleared the pending update. The VM and a
 Mac client checked the fixed TAS input before the upgrade, after it and
-after recovery. All six responses had the same 48 medians. We still need
-to confirm a second team member can pull the package.
+after recovery. All six responses had the same 48 medians. In his
+[independent check](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/128#pullrequestreview-6314811460),
+Pablo pulled RC2 by digest with his own account. The image matched the
+published digest and source commit. An anonymous manifest request failed.
 
 The three Actions archives expire on 12 March 2027. The source ZIP contains
 the release record. Keep the original archives separately for later verification.
@@ -80,8 +82,8 @@ returned 200.
 
 1. Use Annex C for data retrieval. On a clean checkout, run
    `dvc pull -r origin data/raw.dvc split` and fetch the model separately with
-   `dvc pull -r origin models/chronos-t5-small-fine-tuned.dvc`. Some older
-   examples omit the remote or select individual Parquet files.
+   `dvc pull -r origin models/chronos-t5-small-fine-tuned.dvc`. The
+   [replication guide](replication.md) gives the checks for each step.
 2. Follow the [build guide](delivery/README.md) to reproduce the report, slides
    and source ZIP offline. Check the build manifest, the 23 decision records
    in Annex A and the team's contribution statement in Section 1.2.

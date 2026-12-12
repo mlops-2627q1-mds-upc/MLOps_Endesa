@@ -41,7 +41,9 @@ The accepted containers stopped in 1.70 and 1.82 seconds. Both exited 0 without 
 
 ## Verification from two machines
 
-We checked the first build, the upgraded service and the restored service from both the VM and a separate Mac client over SSH. Each time, health, readiness and a valid forecast returned 200. A short request returned 422. For Tasmania we used 512 copies of −1.5, then removed one value for the invalid request. All six successful responses had the same 48 medians. Their SHA-256 was `8661e0dd7f1f4865611bbbbe94e28d93acfc3049bbc888f666f066a8c47d5f0e` using Python's `json.dumps(response["p50"], separators=(",", ":")).encode()`. This checks serving consistency on one synthetic input. It cannot establish forecast accuracy or whether another team member can pull the private package.
+We checked the first build, the upgraded service and the restored service from both the VM and a separate Mac client over SSH. Each time, health, readiness and a valid forecast returned 200. A short request returned 422. For Tasmania we used 512 copies of −1.5, then removed one value for the invalid request. All six successful responses had the same 48 medians. Their SHA-256 was `8661e0dd7f1f4865611bbbbe94e28d93acfc3049bbc888f666f066a8c47d5f0e` using Python's `json.dumps(response["p50"], separators=(",", ":")).encode()`. This checks serving consistency on one synthetic input. Measuring forecast accuracy requires observations.
+
+[Pablo checked registry access independently](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/128#pullrequestreview-6314811460) on 12 December. An anonymous request for the RC2 manifest returned `unauthorized`. With his own account he pulled RC2 by digest and verified the Linux amd64 platform, image digest and source revision `43ffa8b`. The startup and forecast checks above ran on Virtech.
 
 At 18:36:10 UTC, the restored API returned metadata and reported `endesa_model_ready 1`. The original service kept the same container ID and zero restarts. Both services passed health and readiness at the end of the drill.
 
