@@ -231,7 +231,8 @@ identities and cannot supply this evidence.
 
 ```sh
 manifest=/absolute/path/to/RELEASE_DIR/image-publication/manifest.json
-validation_dir=/absolute/path/to/RELEASE_DIR/release-validation/VALIDATION_RUN_ID
+validator_id=$(jq -er '.validation.run_id | select(test("^[0-9a-f]{32}$"))' "$manifest")
+validation_dir="/absolute/path/to/RELEASE_DIR/release-validation/$validator_id"
 mkdir -p temporary
 verification_dir=$(mktemp -d "$(pwd)/temporary/release-check-XXXXXXXX")
 container_name="endesa-${verification_dir##*/}"
