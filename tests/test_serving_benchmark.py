@@ -274,11 +274,17 @@ def test_benchmark_checks_the_served_api_contract_without_a_model(plan, change):
         prediction["checkpoint"]["training_run_id"] = "1" * 32
     predictor = Mock()
     predictor.predict.return_value = prediction
+    predictor.metadata.return_value = {
+        k: v for k, v in prediction.items() if k in plan["expected"]
+    }
     factory = Mock(return_value=predictor)
     settings = Settings()
     with TestClient(create_app(settings, factory)) as client:
         assert client.get("/health").status_code == 200
         assert client.get("/ready").status_code == 200
+        metadata = client.get("/metadata").raise_for_status().json()
+        assert plan["request"]["state"] in metadata.pop("supported_states")
+        assert metadata == predictor.metadata.return_value
         response = client.post("/forecast", json=plan["request"])
     assert response.status_code == 200
     assert benchmark.validate_forecast(response.json(), plan) is (change is None)

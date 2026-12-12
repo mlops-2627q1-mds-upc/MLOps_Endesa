@@ -140,6 +140,7 @@ def test_missing_fields_and_malformed_json_are_controlled(service, body):
 def test_lifecycle_loads_once_and_clears_model_on_shutdown(prediction):
     predictor = Mock()
     predictor.predict.return_value = prediction
+    predictor.metadata.return_value = prediction
     factory = Mock(return_value=predictor)
     application = api.create_app(Settings(), factory)
     client = TestClient(application)
@@ -312,7 +313,11 @@ def test_environment_settings_are_captured_once(monkeypatch, prediction):
     monkeypatch.setenv("FORECAST_PARAMS_PATH", "/configured/params.yaml")
     monkeypatch.setenv("FORECAST_CHECKPOINT", "/configured/model")
     monkeypatch.setenv("FORECAST_CPU_THREADS", "1")
-    factory = Mock(return_value=SimpleNamespace(predict=lambda _history: deepcopy(prediction)))
+    factory = Mock(
+        return_value=SimpleNamespace(
+            predict=lambda _history: deepcopy(prediction), metadata=lambda: deepcopy(prediction)
+        )
+    )
     application = api.create_app(predictor_factory=factory)
     monkeypatch.setenv("FORECAST_CPU_THREADS", "invalid")
     monkeypatch.setenv("FORECAST_CHECKPOINT", "/later/model")

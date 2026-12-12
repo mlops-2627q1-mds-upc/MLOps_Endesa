@@ -5,10 +5,27 @@ import json
 import subprocess
 from types import SimpleNamespace
 
+from fastapi.testclient import TestClient
 import pytest
 
-from src.monitoring_scenarios import runner, service
+from src.monitoring_scenarios import fixture_service, runner, service
 from src.monitoring_scenarios.experiments import delayed_observation
+
+
+def test_scenario_metadata_matches_the_forecast_without_reading_faults(tmp_path, monkeypatch):
+    fault = tmp_path / "fault.json"
+    monkeypatch.setenv("ENDESA_SCENARIO_FAULT", str(fault))
+    with TestClient(fixture_service.create_app()) as client:
+        # Prediction requires a fault instruction. Discovery must work before one exists.
+        metadata = client.get("/metadata").raise_for_status().json()
+        assert not fault.exists()
+        assert metadata["checkpoint"] == {"sha256": "0" * 64, "training_run_id": "0" * 32}
+        assert service.PAYLOAD["state"] in metadata.pop("supported_states")
+        service.publish_fault(tmp_path, 0)
+        forecast = client.post("/forecast", json=service.PAYLOAD).raise_for_status().json()
+        assert metadata == {
+            k: v for k, v in forecast.items() if k not in {"state", "p10", "p50", "p90"}
+        }
 
 
 @pytest.mark.parametrize("scenario", ["normal", "service-unavailable", "slow-request"])

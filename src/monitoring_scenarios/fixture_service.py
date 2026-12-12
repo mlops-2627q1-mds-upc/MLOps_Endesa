@@ -8,7 +8,7 @@ import time
 from src.api.app import create_app as forecast_app
 
 
-class ScenarioPredictor:  # pylint: disable=too-few-public-methods
+class ScenarioPredictor:
     """Read a bounded delay from a run-owned file; never load model weights."""
 
     def __init__(self, fault: Path | None = None):
@@ -24,6 +24,12 @@ class ScenarioPredictor:  # pylint: disable=too-few-public-methods
             "p10": [history[-1] - 1] * 48,
             "p50": [history[-1]] * 48,
             "p90": [history[-1] + 1] * 48,
+            **self.metadata(),
+        }
+
+    def metadata(self):
+        """Describe the fictional model without reading or applying the injected delay."""
+        return {
             "model_id": "chronos-t5-small-fine-tuned",
             "model_revision": "local-sha256:" + "0" * 64,
             "checkpoint": {"sha256": "0" * 64, "training_run_id": "0" * 32},
