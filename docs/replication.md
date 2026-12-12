@@ -45,8 +45,13 @@ The unrestricted pull includes raw data, processed blocks and the selected
 checkpoint (approximately 176 MiB), not just raw data. To retrieve only data:
 
 ```sh
-uv run dvc pull data/raw.dvc data/processed/train.parquet data/processed/validation.parquet data/processed/test.parquet data/processed/origins.parquet -r origin
+uv run --locked dvc pull -r origin data/raw.dvc split
 ```
+
+Use the stage name `split` once. When we listed its four outputs alongside
+`data/raw.dvc`, DVC returned success but restored only the raw data. Check
+that `data/processed` contains `train.parquet`, `validation.parquet`,
+`test.parquet` and `origins.parquet` before running validation.
 
 The successful validation report has `success: true`, zero failures and **118
 aggregate checks: 74 GX expectations and 44 Python checks**. The Python checks
