@@ -12,6 +12,8 @@ from threading import Thread
 
 import pytest
 
+pytest.importorskip("fcntl", reason="The deployment helpers require POSIX file locking")
+
 from src.deployment import config as configuration
 from src.deployment import runtime
 from src.deployment import verify as client

@@ -10,6 +10,8 @@ from threading import Thread
 
 import pytest
 
+pytest.importorskip("fcntl", reason="The deployment helpers require POSIX file locking")
+
 from src import release_manifest
 from src.deployment import release, runtime
 from src.deployment import verify as client
