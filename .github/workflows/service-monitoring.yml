@@ -20,14 +20,17 @@ jobs:
       COMPOSE_PROJECT_NAME: endesa-monitoring-config
       GIT_SHA: ${{ github.sha }}
       FORECAST_CHECKPOINT_DIR: /tmp/validation-only-checkpoint
+      QUALITY_REPORT_DIR: /tmp/validation-only-quality
       GRAFANA_ADMIN_PASSWORD: validation-only-placeholder
       ALERTMANAGER_WEBHOOK_URL_FILE: /tmp/validation-only-webhook-url
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Validate private Compose configuration
-        run: docker compose -f monitoring/service/compose.yml config --quiet
+      - name: Validate service and combined quality Compose configurations
+        run: |
+          docker compose -f monitoring/service/compose.yml config --quiet
+          docker compose -f monitoring/service/compose.yml -f monitoring/quality/compose.yml config --quiet
       - name: Validate Prometheus configuration, alerts and dashboard queries
         run: |
           docker run --rm --network none --workdir /etc/prometheus \
@@ -39,6 +42,15 @@ jobs:
           docker run --rm --network none --workdir /etc/prometheus \
             --mount "type=bind,src=$GITHUB_WORKSPACE/monitoring/service,dst=/etc/prometheus,readonly" \
             --entrypoint /bin/promtool "$PROMETHEUS_IMAGE" test rules rules/tests.yml rules/dashboard-tests.yml
+      - name: Validate the quality overlay with the service alert rules
+        run: |
+          docker run --rm --network none --workdir /etc/prometheus \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/monitoring/quality/prometheus.yml,dst=/etc/prometheus/prometheus.yml,readonly" \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/monitoring/service/rules,dst=/etc/prometheus/rules,readonly" \
+            --entrypoint /bin/promtool "$PROMETHEUS_IMAGE" check config prometheus.yml
+          docker run --rm --network none --workdir /quality \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/monitoring/quality,dst=/quality,readonly" \
+            --entrypoint /bin/promtool "$PROMETHEUS_IMAGE" test rules dashboard-tests.yml
       - name: Validate Alertmanager configuration
         run: |
           docker run --rm --network none --workdir /etc/alertmanager \
