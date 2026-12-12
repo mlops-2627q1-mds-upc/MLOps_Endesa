@@ -1,43 +1,45 @@
-# EDN-019: Use SQLite for restartable historical replay
+# EDN-019: Resuming a simulation without counting forecasts twice
 
 - **Date:** 2026-11-11 (recorded).
 - **Milestone:** M6
-- **Activity / Topic:** Replay and delayed observations (#81)
+- **Activity / Topic:** Simulating forecasts with historical data (#81)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
+- **Status:** Original entry reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
-I chose one SQLite journal per replay run, with immutable source/model identity,
-transactional progress and a retry budget that survives restarts. Replay releases
-observations to monitoring according to its positional clock.
+I chose SQLite to save our forecasts and keep track of where to continue if
+the simulation stops. Each run has its own database.
 
 ## Rationale
 
-CSV would need separate cursor, deduplication and recovery mechanisms; a remote event
-service would add another deployment dependency. SQLite gives readers a consistent
-snapshot while the writer commits. Unique observations prevent overlapping forecasts
-from inflating drift samples.
+With a CSV file I could save the predictions, but I'd also have to keep a
+separate record of which requests had failed and how many times we'd tried
+them. If the program stopped between the two updates, the records could
+disagree.
 
 ## AI Involvement
 
-Solution generation; Other. Codex developed the transaction and recovery details for the
-SQLite approach I chose, then implemented and tested them. Agent review found and
-corrected an interrupted-initialization defect.
+I went through the possible interruptions with Codex. It wrote and tested the
+code that saves each update in one step and fixed an error that occurred if
+the program stopped while creating the database. *(Alternative assessment,
+solution generation and other)*
 
 ## Response to AI
 
-Other. I used implementation and recovery-test support.
+If the API makes a forecast and we lose the reply, we may have to send the
+request again. I decided to keep the number of attempts across restarts and
+allow only one saved forecast for that request. *(Used as input for further
+analysis)*
 
 ## Assessment of the AI Contribution
 
-I kept the transactional design because a lost HTTP response can repeat remote work but
-must not duplicate local forecasts or reset the retry budget. The interruption tests
-exposed a recovery case that the first implementation missed.
+When we repeated the completed simulation with our model, the total stayed at
+150 forecasts. That gave me a way to check that restarting the program hadn't
+counted any of them twice.
 
 ## Other Evidence
 
-The replay can extend the cap for the first pending forecast after recorded
-transient failures while keeping its journal and recorded attempts. The
-retained selected-model replay supplied the joins used in the quality checks.
-[PR #89](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/89)
+[Tests after an interruption](../../tests/test_replay.py),
+[simulation results](../replay.md) and
+[PR #89](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/89).

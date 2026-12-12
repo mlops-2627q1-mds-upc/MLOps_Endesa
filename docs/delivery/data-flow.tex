@@ -1,0 +1,19 @@
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\sffamily\small,
+ stage/.style={draw=accent,fill=accent!6,rounded corners=2pt,align=center,
+   minimum width=3.45cm,minimum height=1.04cm},
+ artifact/.style={align=center,fill=ink!6,text=ink,minimum width=3.0cm,minimum height=1.04cm},
+ pathline/.style={->,ink!75,thick}]
+\node[artifact] (raw) at (0,0) {Raw Parquet\\five states};
+\node[artifact] (conf) at (0,-1.65) {\texttt{params.yaml}\\split and horizon};
+\node[stage] (split) at (4.15,0) {\texttt{split}\\blocks and origins};
+\node[stage] (gx) at (4.15,-1.65) {\texttt{configure\_gx}\\suite setup};
+\node[stage] (validate) at (8.85,-.83) {\texttt{validate-data}\\GX and Python};
+\node[artifact] (metric) at (13.05,-.83) {Report\\\texttt{validation.json}};
+\draw[pathline] (raw) -- (split);
+\draw[pathline] (conf) -- (gx);
+\draw[pathline] (conf.east) -- ++(.42,0) |- ([yshift=-.24cm]split.west);
+\draw[pathline] (raw.north) -- ++(0,.39) -| (validate.north);
+\draw[pathline] (split.east) -- ++(.62,0) |- ([yshift=.21cm]validate.west);
+\draw[pathline] (gx.east) -- ++(.62,0) |- ([yshift=-.21cm]validate.west);
+\draw[pathline] (validate) -- (metric);
+\end{tikzpicture}

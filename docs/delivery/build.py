@@ -26,6 +26,10 @@ EVIDENCE = (
     "monitoring/drift/seasonal-control-2026-12-05.json",
     "monitoring/scenarios/docker-outage-reproduction-2026-12-06.json",
 )
+BEHAVIOUR = (
+    "docs/evidence/issue-54-minimum-functionality.json",
+    "docs/evidence/selected-checkpoint-2026-10-17/minimum-functionality.json",
+)
 DOCUMENTS = (
     "README.md",
     "CONTRIBUTING.md",
@@ -60,6 +64,70 @@ def command(args: list[str], *, cwd: Path = ROOT) -> str:
     return subprocess.check_output(args, cwd=cwd, text=True, timeout=60).strip()
 
 
+def write_report_comparisons(output: Path, states: list[dict]) -> None:
+    """Compare matched observations and the two saved synthetic forecast series."""
+    api = (ROOT / "docs/api.md").read_text()
+    response = json.loads(api.split("```json\n", 1)[1].split("```", 1)[0])
+    with (output / "forecast.csv").open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(("step", "lo", "median", "hi"))
+        series = zip(response["p10"], response["p50"], response["p90"], strict=True)
+        for step, (lo, median, hi) in enumerate(series, 1):
+            writer.writerow((step, lo, median, hi))
+
+    rows = []
+    total = covered = 0
+    for row in states:
+        model, baseline = row["selected"], row["seasonal_lag48"]
+        count = row["matched_steps"]
+        inside = model["empirical_coverage"] * count
+        if count != 1440 or row["pending_steps"] or abs(inside - round(inside)) > 1e-8:
+            raise ValueError("Expected 30 complete, scored 48-step forecasts per state")
+        total += count
+        covered += round(inside)
+        rows.append(
+            f"{row['state']} & {baseline['mase']:.3f} & {model['mase']:.3f}"
+            f" & {model['mae']:.1f} & {model['mean_interval_width']:.1f}"
+            f" & {round(inside):,}" + r" \\"
+        )
+    (output / "replay-table.tex").write_text(
+        "\\newcommand{\\replayrows}{%\n" + "\n".join(rows) + "}\n"
+    )
+    (output / "replay-values.tex").write_text(
+        rf"\newcommand{{\Within}}{{{covered:,}}}" + "\n"
+        rf"\newcommand{{\Scored}}{{{total:,}}}" + "\n"
+        rf"\newcommand{{\Empirical}}{{{100 * covered / total:.2f}}}" + "\n"
+    )
+
+    base, tuned = (json.loads((ROOT / path).read_text()) for path in BEHAVIOUR)
+    for field in (
+        "protocol_sha256",
+        "settings",
+        "sampling",
+        "seed_scope",
+        "dtype",
+        "point_statistic",
+    ):
+        if base[field] != tuned[field]:
+            raise ValueError(f"Different minimum-functionality settings: {field}")
+    pairs = list(zip(base["cases"], tuned["cases"], strict=True))
+    for raw, selected in pairs:
+        if raw["case_id"] != selected["case_id"] or raw["target"] != selected["target"]:
+            raise ValueError("Unmatched minimum-functionality cases")
+    patterns = [(a, b) for a, b in pairs if a["amplitude"]]
+    if len(patterns) != 6 or not all(a["mae"] < b["mae"] for a, b in patterns):
+        raise ValueError("Revisit the report's comparison on repeating patterns")
+    raw, selected = next(
+        pair for pair in patterns if pair[0]["case_id"] == "pattern-level-1000-amplitude-500"
+    )
+    with (output / "pattern.csv").open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(("step", "base", "selected"))
+        series = zip(raw["target"], raw["prediction"], selected["prediction"], strict=True)
+        for step, (target, pre, post) in enumerate(series, 1):
+            writer.writerow((step, abs(pre - target), abs(post - target)))
+
+
 def write_chart_data(output: Path) -> None:
     """Derive every measured chart mark from the versioned records."""
     quality, benchmark, scenarios, seasonal, reproduction = (
@@ -68,6 +136,7 @@ def write_chart_data(output: Path) -> None:
     states = quality["by_state"]
     if len(states) != 5 or any(row["forecast_count"] != 30 for row in states):
         raise ValueError("Coverage figure requires the declared five-state subset")
+    write_report_comparisons(output, states)
     with (output / "coverage.csv").open("w", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(("index", "state", "coverage"))
@@ -295,8 +364,9 @@ def build(output: Path) -> dict:
             *SOURCE.glob("*.py"),
             *SOURCE.glob("*.txt"),
             *SOURCE.glob("*.md"),
+            SOURCE / "gx-tas.png",
             *entries,
-            *(ROOT / name for name in (*EVIDENCE, *DOCUMENTS)),
+            *(ROOT / name for name in (*EVIDENCE, *BEHAVIOUR, *DOCUMENTS)),
         }
     )
     archive = package_sources(output, source_paths)

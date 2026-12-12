@@ -1,0 +1,61 @@
+% Print adaptation of Pau Adal's deployment diagram, PR #108, d6ca5d6.
+% Source: docs/architecture/deployment-view.puml. Dashed paths are pending.
+\begin{tikzpicture}[x=1cm,y=-1cm,>=Stealth,font=\sffamily\small,text=ink,
+  area/.style={draw=ink!45,fill=ink!3,rounded corners=2pt},
+  box/.style={draw=ink!65,fill=white,minimum height=1.36cm,align=center,
+    minimum width=3.45cm,inner sep=2pt},
+  link/.style={->,ink,line width=.7pt},
+  pending/.style={draw=rust,line width=.68pt,dash pattern=on 3pt off 2pt},
+  later/.style={pending,->},
+  note/.style={font=\sffamily\footnotesize,align=center,inner sep=2pt},
+  head/.style={anchor=west,font=\sffamily\small\bfseries,inner sep=0pt}]
+\newcommand{\role}[1]{{\footnotesize\itshape «#1»}}
+\draw[area] (0,0) rectangle (4.11,4.76);
+\draw[area] (5.16,0) rectangle (11.41,4.76);
+\draw[area] (12.36,0) rectangle (16.5,4.76);
+\node[head] at (.27,.41) {Workstation \role{device}};
+\node[head] at (5.44,.41) {GitHub};
+\node[head] at (12.64,.41) {DagsHub};
+\node[box] (repo) at (2.05,1.66) {\role{artifact}\\\textbf{Project files}};
+\node[box] (ssh) at (2.05,3.74) {\textbf{SSH client}\\UPC network or VPN};
+\node[box,minimum width=5.62cm] (ci) at (8.28,1.66)
+  {\role{executionEnvironment}\\\textbf{GitHub Actions}\\Tests and release checks};
+\node[box,minimum width=2.65cm] (record) at (6.81,3.74)
+  {\role{artifact}\\\textbf{Test results}};
+\node[box,pending,minimum width=2.65cm] (image) at (9.75,3.74)
+  {\role{artifact}\\\textbf{Private image}};
+\node[box] (dvc) at (14.40,1.66) {\textbf{DVC storage}\\Data and model};
+\node[box] (mlflow) at (14.40,3.74) {\textbf{MLflow}\\Experiment records};
+\node[box,minimum width=4.35cm] (training) at (13.61,6.20)
+  {\role{executionEnvironment}\\\textbf{Training and evaluation}};
+\draw[link] (repo) -- node[note,above]{push} (ci);
+\draw[link] (dvc) -- node[note,above]{files} (ci);
+\draw[link] (record.north |- ci.south) -- (record);
+\draw[later] (image.north |- ci.south) -- (image);
+\draw[link] (training.north) -- node[note,right]{log runs} (training.north |- mlflow.south);
+\draw[area,fill=accent!4] (0,7.23) rectangle (16.5,13.43);
+\node[head] at (2.76,7.66) {FIB Virtech VM 2245};
+\node[head] at (7.68,7.66) {1 vCPU};
+\node[head] at (10.08,7.66) {3,936 MiB RAM \quad Ubuntu 20.04.6};
+\node[box,pending,minimum width=5.1cm] (deploy) at (8.28,8.95)
+  {\textbf{Change or restore the version}\\Test on Virtech pending};
+\node[box,minimum width=4.76cm] (files) at (13.64,8.95)
+  {\role{artifact}\\\textbf{Model files and settings}};
+\draw[later] (record.south) -- node[note,left,text=rust,pos=.39]{prepare release} (record.south |- deploy.north);
+\draw[later] (image.south) -- node[note,right,text=rust,pos=.45]{pull from\\GHCR} (image.south |- deploy.north);
+\draw[link] (dvc.east) -- (16.32,1.66) |- (files.east);
+\node[note,rotate=90,fill=white] at (16.32,5.86) {model files};
+\draw[area,fill=white] (.32,10.48) rectangle (16.18,13.13);
+\node[head] at (7.2,10.90) {Docker Engine \role{executionEnvironment}};
+\node[box,minimum width=5.57cm,minimum height=1.62cm,fill=blue!5] (api) at (3.53,12.01)
+  {\role{container}\\\textbf{Forecast API} \enspace 1 worker, 2 threads\\\texttt{127.0.0.1:18075} to port \texttt{8000}};
+\node[box,pending,minimum width=3.33cm,minimum height=1.62cm] (prom) at (9.50,12.01)
+  {\role{container}\\\textbf{Prometheus}\\Port 9090};
+\node[box,pending,minimum width=2.93cm,minimum height=1.62cm] (grafana) at (14.40,12.01)
+  {\role{container}\\\textbf{Grafana}\\Port 3000};
+\draw[link] (ssh.south) -- node[note,right,pos=.31]{SSH tunnel\\to the VM} (ssh.south |- api.north);
+\draw[later] (deploy.west) -- (4.13,8.95) -- node[note,left,text=rust,pos=.45]{start} (4.13,11.20);
+\draw[link] (files.south) -- (13.64,9.98) -- node[note,below,pos=.35]{read only} (5.62,9.98) -- (5.62,11.20);
+\draw[later] (grafana) -- node[note,above,text=rust]{query} (prom);
+\draw[later] (prom) -- node[note,above,text=rust]{read} node[note,below,text=rust]{\texttt{/metrics}} (api);
+\end{tikzpicture}

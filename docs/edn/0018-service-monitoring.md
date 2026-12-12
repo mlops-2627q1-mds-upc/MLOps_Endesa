@@ -1,41 +1,44 @@
-# EDN-018: Bounded metrics with explicit missing samples
+# EDN-018: What to show when a measurement is missing
 
 - **Date:** 2026-11-11 (recorded).
 - **Milestone:** M6
-- **Activity / Topic:** Service monitoring (#80)
+- **Activity / Topic:** Monitoring CPU and memory use (#80)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
+- **Status:** Original entry reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
-I chose a separate metrics registry per API instance, fixed request labels and explicit
-unavailable resource samples. Prometheus evaluates the availability rules, with
-provisioned Grafana views.
+I decided to leave a gap in the graph and show that the reading is missing
+whenever we can't measure CPU or memory use.
 
 ## Rationale
 
-A shared registry could mix application instances. Raw request paths would create
-unbounded labels, and zero-filled CPU/RSS values would hide missing measurements. I kept
-the collector scoped to the Linux process and left resource/latency thresholds for a
-separate operating decision.
+If I saw a zero on the CPU graph, I'd assume the API was idle. On my Mac the
+API could be answering requests and still have no CPU reading, because the
+tool we use to collect it relies on files that Linux provides.
 
 ## AI Involvement
 
-Information seeking; Solution generation; Other. Codex implemented the instrumentation,
-rules, dashboard and tests, and checked native and fixture-container behaviour.
+I checked with Codex how Prometheus collects the readings on each system. It
+wrote the code and alert rules, set up the graphs in Grafana and tested them
+locally and in a Linux container. *(Information seeking, alternative
+assessment, solution generation and other)*
 
 ## Response to AI
 
-Other. I used implementation and measurement support.
+I added a separate indication of whether we could read the figures. I also
+kept the counts for each copy of the API separate and grouped requests by
+route, so a mistyped address wouldn't create another line on the graph.
+*(Used as input for further analysis)*
 
 ## Assessment of the AI Contribution
 
-I retained the scoped collector and single rule evaluator because they keep measurement
-meaning and alert tests consistent. The checks support instrumentation behaviour;
-host/container consumption needs separate measurement.
+Comparing the Mac with the Linux container helped me see what we could report.
+Even on Linux the figures only cover the API, so I couldn't use them to say
+how much memory the whole server needed.
 
 ## Other Evidence
 
-The locally rendered Grafana dashboard showed normal traffic, missing telemetry
-during an outage and recovered data. Compose and the Prometheus rules passed
-their checks. Virtech monitoring is pending. [PR #90](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/90)
+[What each graph measures](../monitoring-service.md) and
+[local tests, including an outage and recovery](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/90).
+We still need to check the graphs on Virtech.

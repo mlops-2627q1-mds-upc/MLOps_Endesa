@@ -1,0 +1,17 @@
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=5.1cm,xmin=1,xmax=48,ymin=-7,ymax=39,
+  xtick={1,8,16,24,32,40,48},ytick={0,10,20,30},axis lines=none,
+  clip=false,axis on top=false]
+\foreach \level in {0,10,20,30}{
+  \edef\gridcommand{\noexpand\draw[ink!17] (axis cs:1,\level)--(axis cs:48,\level)
+  node[left,pos=0,text=muted,font=\noexpand\small]{\level};}\gridcommand}
+\addplot[name path=high,draw=none] table[x=step,y=hi,col sep=comma]{forecast.csv};
+\addplot[name path=low,draw=none] table[x=step,y=lo,col sep=comma]{forecast.csv};
+\addplot[accent!26] fill between[of=high and low];
+\addplot[accent,very thick] table[x=step,y=median,col sep=comma]{forecast.csv};
+\foreach \step in {1,8,16,24,32,40,48}{
+  \edef\stepcommand{\noexpand\node[below,text=muted,font=\noexpand\small] at (axis cs:\step,-7){\step};}\stepcommand}
+\node[anchor=west,text=ink,font=\small\bfseries] at (axis cs:1,37) {Demand in source units};
+\node[anchor=east,text=ink,font=\small\bfseries] at (axis cs:48,37) {Forecast step};
+\end{axis}
+\end{tikzpicture}\par

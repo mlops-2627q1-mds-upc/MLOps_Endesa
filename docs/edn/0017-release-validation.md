@@ -1,41 +1,48 @@
-# EDN-017: Separate release validation from fast PR checks
+# EDN-017: When to run the tests that need the trained model
 
 - **Date:** 2026-11-11 (recorded).
 - **Milestone:** M5
-- **Activity / Topic:** Release-validation strategy (#77)
+- **Activity / Topic:** Testing a version before release (#77)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Peer-reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
+- **Status:** Original entry reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
-I chose a manual release command that retrieves and verifies the selected artifacts,
-then runs the established data, minimum-functionality and directional checks. Fast PR
-checks stay separate.
+I kept the quick tests on every pull request. Before a release we also
+download the data and the model, check the data and test how the model
+responds to simple patterns and changes in demand.
 
 ## Rationale
 
-A fixture smoke does not verify artifact retrieval. Running every behavioural suite on
-every PR would add compute and private-data access to routine changes. I kept fixed
-thresholds, two CPU threads and a 900-second command budget, with retained reports on
-failure.
+A test with made-up predictions can tell us if the API returns the right
+format. It can't tell us if another machine can download our model. Running
+the full test for every small change would also require access to the private
+data each time.
 
 ## AI Involvement
 
-Information seeking; Alternative generation; Alternative assessment; Recommendation;
-Solution generation; Other. Codex implemented and tested the release protocol I chose. I
-used Codex 6.1 Sol Max to assess whether the cold-cache result called for code changes.
+I went through the options with Codex. After it wrote and tested the command,
+we looked at the results together to see whether the download code needed any
+changes.
+*(Information seeking, alternative generation, alternative assessment,
+recommendation, solution generation and other)*
 
 ## Response to AI
 
-Used as input for further analysis.
+The test downloaded all 15 items from DVC even when we started without a local
+copy. I kept the code and the 15-minute limit. What I still wanted to check
+was whether GitHub Actions could do the same. *(Used as input for further
+analysis)*
 
 ## Assessment of the AI Contribution
 
-The empty-cache run verified retrieval as well as the model checks. I retained the
-implementation because it passed without a reproduced defect; the follow-up needed
-better evidence rather than a rewrite.
+A successful download on my computer only told me that my account had access.
+On 16 November, GitHub Actions also downloaded the files and passed the tests
+for version `01984a4`. We have to repeat them for the version we release.
 
 ## Other Evidence
 
-[PR #87](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/87). Local validation
-passed; the release-validation Actions run and runner authentication remain unverified.
+[Local test on 2 November](../release-validation.md#local-evidence-on-2-november-2026),
+[follow-up on PR #87](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/87#issuecomment-6913851586)
+and
+[GitHub Actions results](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/43846769820).

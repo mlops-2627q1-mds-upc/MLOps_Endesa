@@ -1,0 +1,59 @@
+% Print adaptation of Pau Adal's component diagram, PR #108, d6ca5d6.
+% Source: docs/architecture/logical-view.puml. Preserve the three UML groups.
+\begin{tikzpicture}[x=1cm,y=-1cm,>=Stealth,font=\sffamily\small,text=ink,
+  group/.style={draw=ink!42,rounded corners=2pt},
+  part/.style={draw=ink!66,fill=white,minimum height=1.18cm,
+    minimum width=3.92cm,align=center,inner sep=2pt},
+  call/.style={->,ink,line width=.72pt},
+  releaseArrow/.style={call,dash pattern=on 3pt off 2pt},
+  note/.style={font=\sffamily\footnotesize,align=center,inner sep=2pt},
+  head/.style={anchor=west,font=\sffamily\small\bfseries,inner sep=0pt}]
+\newcommand{\unitname}[1]{{\footnotesize\itshape «component»}\\[-.45mm]\textbf{#1}}
+\draw[group,fill=blue!4] (0,0) rectangle (16.5,4.55);
+\node[head] at (.36,.38) {Serving};
+\node[part] (client) at (2.35,1.58) {\textit{«actor»}\\\textbf{API client}};
+\node[part] (api) at (8.18,1.58) {\unitname{FastAPI}\\\texttt{/health} and \texttt{/ready}};
+\node[part] (model) at (13.83,1.58) {\unitname{Chronos}\\One trained model};
+\node[part] (schema) at (8.18,3.64) {\unitname{Pydantic}\\Input and output checks};
+\node[part] (metrics) at (13.83,3.64) {\unitname{Service metrics}\\\texttt{/metrics}};
+\draw[call] (client) -- node[note,above]{POST\\\texttt{/forecast}} (api);
+\draw[call] (api) -- node[note,above]{512} node[note,below]{readings} (model);
+\draw[call] (api) -- node[note,left]{validate} (schema);
+\draw[call] ([xshift=1.35cm]api.south) -- (9.53,2.64) --
+  node[note,above]{record requests} (13.83,2.64) -- (metrics.north);
+
+\draw[group,fill=accent!5] (0,4.88) rectangle (16.5,9.79);
+\node[head] at (3.08,5.25) {Monitoring};
+\node[part] (replay) at (2.35,6.40) {\unitname{Historical replay}\\SQLite database};
+\node[part] (quality) at (8.18,6.40) {\unitname{Forecast quality}\\Errors and coverage};
+\node[part] (exporter) at (13.83,6.40) {\unitname{Quality exporter}\\\texttt{/metrics}};
+\node[part] (drift) at (2.35,8.86) {\unitname{Demand drift}\\Alibi Detect};
+\node[part] (grafana) at (8.18,8.86) {\unitname{Grafana}\\Dashboards};
+\node[part] (prom) at (13.83,8.86) {\unitname{Prometheus}\\Collects measurements};
+\draw[call] (replay.north) -- (2.35,3.64) -- node[note,above]{POST \texttt{/forecast}} (5.30,3.64)
+  |- ([yshift=-4mm]api.west);
+\draw[call] (replay) -- node[note,above]{forecasts} node[note,below]{and readings} (quality);
+\draw[call] (quality) -- node[note,above]{scores} (exporter);
+\draw[call] (replay) -- node[note,right]{each reading once} (drift);
+\draw[call] (grafana) -- node[note,above]{query} (prom);
+\draw[call] (prom) -- node[note,left]{read scores} (exporter);
+\draw[call] (prom.east) -- (16.18,8.86) |- (metrics.east);
+\node[note,anchor=east] at (16.12,5.24) {read service metrics};
+
+\draw[group,fill=orange!7] (0,10.12) rectangle (16.5,13.98);
+\node[head] at (.36,10.51) {Release process};
+\node[part,minimum width=3.05cm] (dvc) at (1.91,11.63) {\textbf{DVC storage}\\Data and model};
+\node[part,minimum width=3.42cm] (checks) at (6.02,11.63) {\unitname{Release tests}};
+\node[part,minimum width=3.42cm] (publish) at (6.02,13.08) {\unitname{Publication}};
+\node[part,minimum width=3.56cm] (evidence) at (10.49,11.63) {\footnotesize\itshape «artifact»\\\textbf{Release record}};
+\node[part,minimum width=3.56cm] (ghcr) at (10.49,13.08) {\footnotesize\itshape «artifact»\\\textbf{Private image}};
+\node[part,minimum width=3.12cm,minimum height=2cm] (rollout) at (14.57,12.35)
+  {\unitname{Deploy or}\\\textbf{restore the API}};
+\draw[releaseArrow] (dvc) -- (checks);
+\draw[releaseArrow] (checks.south) -- (publish.north);
+\draw[releaseArrow] (publish) -- (ghcr);
+\draw[releaseArrow] (publish.east) -- ++(.42,0) |- (evidence.west);
+\draw[releaseArrow] (evidence.east) -- (evidence.east -| rollout.west);
+\draw[releaseArrow] (ghcr.east) -- (ghcr.east -| rollout.west);
+\node[note,align=left,anchor=west] at (.35,13.07) {We still need to publish\\the image and test\\recovery on Virtech.};
+\end{tikzpicture}
