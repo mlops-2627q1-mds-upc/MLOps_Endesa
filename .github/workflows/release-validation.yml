@@ -11,7 +11,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  context:
+    uses: ./.github/workflows/release-context.yml
   validate:
+    needs: context
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -30,22 +33,21 @@ jobs:
         env:
           DVC_HTTP_USER: ${{ secrets.DVC_HTTP_USER }}
           DVC_HTTP_PASSWORD: ${{ secrets.DVC_HTTP_PASSWORD }}
-        run: uv run --no-sync python -m src.release_validation --pull
-      - name: Retain validation evidence, including failures
+        run: uv run --no-sync python -m src.release_validation --pull > /dev/null 2>&1
+      - name: Summarize validation checks
         if: always()
+        run: uv run --no-sync python -m src.release_evidence summary > /dev/null 2>&1
+      - name: Prepare sanitized validation evidence
+        run: uv run --no-sync python -m src.release_evidence validation > /dev/null 2>&1
+      - name: Retain sanitized validation evidence
+        if: success()
         timeout-minutes: 2
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: release-validation-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            temporary/release-validation/**/report.json
-            temporary/release-validation/**/identities.json
-            temporary/release-validation/**/handoff.json
-            temporary/release-validation/**/handoff.sha256
-            temporary/release-validation/**/*.log
-            temporary/release-validation/**/params-cpu2.yaml
-            temporary/release-validation/**/minimum-functionality.json
-            temporary/release-validation/**/directional/**/*.json
-            temporary/release-validation/**/data-check/reports/*.json
-          if-no-files-found: warn
-          retention-days: 14
+          path: temporary/public/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Summarize failure
+        if: failure()
+        run: printf '%s\n' 'Release validation workflow failed.' >> "$GITHUB_STEP_SUMMARY"

@@ -11,10 +11,12 @@ import hashlib
 import json
 import math
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import subprocess
+from tempfile import TemporaryDirectory
 import zipfile
 
 import yaml
@@ -25,7 +27,6 @@ from src.release_validation import (
     ACCEPTANCE,
     BLOCKS,
     BUDGETS,
-    EVIDENCE_PATTERNS,
     MODEL,
     TOTAL_SECONDS,
     check_handoff,
@@ -35,6 +36,18 @@ ROOT = Path(__file__).resolve().parents[1]
 GITHUB_REPOSITORY = "mlops-2627q1-mds-upc/MLOps_Endesa"
 VALIDATION_WORKFLOW = ".github/workflows/release-validation.yml"
 ARCHIVE_LIMIT = 32 * 1024 * 1024
+VALIDATION_RUN_ID = r"[0-9a-f]{32}"
+VALIDATION_FILES = frozenset(
+    {
+        "handoff.json",
+        "handoff.sha256",
+        "report.json",
+        "identities.json",
+        "params-cpu2.yaml",
+        "minimum-functionality.json",
+        "data-check/reports/validation.json",
+    }
+)
 SHA256 = r"[0-9a-f]{64}"
 REPOSITORY = r"[a-z0-9]+(?:[.-][a-z0-9]+)*(?::[0-9]+)?/[a-z0-9]+(?:[._/-][a-z0-9]+)*"
 VERSION = (
@@ -145,6 +158,7 @@ def _source_hashes(root: Path) -> dict:
         f"{MODEL}.provenance.json",
         "tests/test_minimum_functionality_model.py",
         VALIDATION_WORKFLOW,
+        ".github/workflows/release-context.yml",
     ]
     names += [name for name in _git(root, "ls-files", "src").splitlines() if name.endswith(".py")]
     return {name: _hash(_file(root, name)) for name in names}
@@ -168,6 +182,9 @@ def artifact_record(run: dict, artifact: dict, selection: dict) -> dict:
     _require(
         run["repository"]["full_name"] == GITHUB_REPOSITORY
         and run["head_repository"]["full_name"] == GITHUB_REPOSITORY
+        and run["repository"].get("private") is False
+        and run["head_repository"].get("private") is False
+        and run["repository"]["id"] == run["head_repository"]["id"]
         and run["path"] == VALIDATION_WORKFLOW
         and run["head_branch"] == "main"
         and run["event"] == "workflow_dispatch"
@@ -207,57 +224,73 @@ def artifact_record(run: dict, artifact: dict, selection: dict) -> dict:
     }
 
 
-def _archive_members(archive: Path, digest: str) -> list[zipfile.ZipInfo]:
+def _check_evidence_names(names: set[str]) -> None:
+    directional_files = names - VALIDATION_FILES
+    _require(
+        all(
+            re.fullmatch(rf"directional/{VALIDATION_RUN_ID}/(?:report|plan)\.json", name)
+            for name in directional_files
+        ),
+        "Unexpected validation artifact member",
+    )
+    _require(
+        VALIDATION_FILES <= names
+        and len(directional_files) == 2
+        and len({name.rsplit("/", 1)[0] for name in directional_files}) == 1,
+        "Validation artifact is missing required evidence",
+    )
+
+
+def _archive_members(archive: Path, digest: str) -> tuple[str, dict[str, zipfile.ZipInfo]]:
     _require(
         archive.stat().st_size <= ARCHIVE_LIMIT and "sha256:" + _hash(archive) == digest,
         "Downloaded Actions artifact digest mismatch",
     )
     with zipfile.ZipFile(archive) as bundle:
-        members = [member for member in bundle.infolist() if not member.is_dir()]
+        members = bundle.infolist()
     _require(
         0 < len(members) <= 256 and sum(m.file_size for m in members) <= 100 * 1024 * 1024,
         "Validation artifact exceeds extraction limits",
     )
     _require(len({m.filename for m in members}) == len(members), "Duplicate artifact members")
+    run_ids = set()
+    files = {}
+    directories = set()
     for member in members:
-        path = Path(member.filename)
+        is_directory = member.is_dir()
+        file_type = stat.S_IFDIR if is_directory else stat.S_IFREG
         _require(
-            not path.is_absolute()
-            and ".." not in path.parts
-            and "\\" not in member.filename
-            and len(path.parts) >= 2
-            and re.fullmatch(r"[0-9a-f]{32}", path.parts[0])
-            and (member.external_attr >> 16) & 0o170000 != 0o120000,
+            member.filename == member.orig_filename
+            and stat.S_IFMT(member.external_attr >> 16) in (0, file_type)
+            and (not is_directory or member.file_size == 0),
             "Unsafe validation artifact member",
         )
-        relative = Path(*path.parts[1:])
+        if is_directory:
+            directories.add(member.filename)
+            continue
+        run_id, _, name = member.filename.partition("/")
         _require(
-            any(
-                relative.match(pattern)
-                for pattern in (*EVIDENCE_PATTERNS, "*.log", "handoff.json", "handoff.sha256")
-            ),
-            "Unexpected validation artifact member",
+            re.fullmatch(VALIDATION_RUN_ID, run_id) is not None and bool(name),
+            "Unsafe validation artifact member",
         )
-    return members
+        run_ids.add(run_id)
+        files[name] = member
+    _require(len(run_ids) == 1, "Require one validation run per artifact")
+    _check_evidence_names(set(files))
+    allowed_directories = {
+        f"{parent.as_posix()}/"
+        for member in files.values()
+        for parent in PurePosixPath(member.filename).parents
+        if parent.parts
+    }
+    _require(directories <= allowed_directories, "Unexpected validation artifact directory member")
+    return next(iter(run_ids)), files
 
 
 def ingest(archive: Path, run: dict, artifact: dict, selection: dict, output_dir: Path) -> Path:
     """Check actual API receipts/digest and unpack a bounded, immutable evidence bundle."""
     artifact_record(run, artifact, selection)
-    members = _archive_members(archive, selection["artifact_digest"])
-    _require(
-        len({Path(m.filename).parts[0] for m in members}) == 1,
-        "Require one validation run per artifact",
-    )
-    output_dir.mkdir(parents=True, exist_ok=False)
-    with zipfile.ZipFile(archive) as bundle:
-        for member in members:
-            target = output_dir / member.filename
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with target.open("xb") as stream, bundle.open(member) as source:
-                shutil.copyfileobj(source, stream)
-    directory = output_dir / Path(members[0].filename).parts[0]
-    shutil.copyfile(archive, directory / "validation-artifact.zip")
+    run_id, members = _archive_members(archive, selection["artifact_digest"])
     # Retain only API identity/outcome fields; exclude actor text, commit messages,
     # URLs containing redirect signatures and arbitrary metadata fields.
     receipt = {
@@ -293,7 +326,7 @@ def ingest(archive: Path, run: dict, artifact: dict, selection: dict, output_dir
     }
     receipt["run"].update(
         {
-            key: {name: run[key][name] for name in ("full_name", "id")}
+            key: {name: run[key][name] for name in ("full_name", "id", "private")}
             for key in ("repository", "head_repository")
         }
     )
@@ -301,8 +334,19 @@ def ingest(archive: Path, run: dict, artifact: dict, selection: dict, output_dir
         key: artifact["workflow_run"][key]
         for key in ("id", "repository_id", "head_repository_id", "head_sha")
     }
-    (directory / "actions-provenance.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    return directory
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output_dir.parent) as stage, zipfile.ZipFile(archive) as bundle:
+        directory = Path(stage) / run_id
+        for name, member in members.items():
+            target = directory / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as stream, bundle.open(member) as source:
+                shutil.copyfileobj(source, stream)
+        shutil.copyfile(archive, directory / "validation-artifact.zip")
+        (directory / "actions-provenance.json").write_text(json.dumps(receipt, indent=2) + "\n")
+        output_dir.mkdir()
+        directory.rename(output_dir / run_id)
+    return output_dir / run_id
 
 
 def _model_record(root: Path, identities: dict) -> dict:
@@ -340,7 +384,7 @@ def _model_record(root: Path, identities: dict) -> dict:
     }
 
 
-def _successful_steps(report: dict) -> list[str]:
+def _successful_steps(report: dict) -> None:
     _require(
         type(report["schema_version"]) is int
         and report["schema_version"] == 1
@@ -365,7 +409,6 @@ def _successful_steps(report: dict) -> list[str]:
         )
         _number(step["budget_seconds"], BUDGETS[step["name"]], step["name"], positive=True)
         _number(step["wall_seconds"], step["budget_seconds"], step["name"])
-    return names
 
 
 def _detailed_reports(directory: Path, source: dict, model: dict, prediction: dict) -> list[str]:
@@ -432,8 +475,8 @@ def _detailed_reports(directory: Path, source: dict, model: dict, prediction: di
     return [data_name, "minimum-functionality.json", directional_name, plan_name]
 
 
-def candidate(validation_dir: Path, source_sha: str, *, root: Path | None = None) -> dict:
-    """Check retained evidence against source; never execute model checks again."""
+def validated_reports(validation_dir: Path, source_sha: str, *, root: Path | None = None) -> dict:
+    """Verify exported validation reports against the exact, clean source checkout."""
     root = ROOT if root is None else root
     source = source_record(root, source_sha)
     handoff_path = _file(validation_dir, "handoff.json")
@@ -442,9 +485,13 @@ def candidate(validation_dir: Path, source_sha: str, *, root: Path | None = None
         == f"{_hash(handoff_path)}  handoff.json\n",
         "Validation handoff checksum mismatch",
     )
-    # Check member paths before the dependency's hash checker reads report files.
+    # Check retained paths before the handoff checker reads report files.
+    retained_files = set()
     for path in validation_dir.rglob("*"):
         _require(not path.is_symlink(), "Unsafe symlink in validation evidence")
+        if not path.is_dir():
+            _require(path.is_file(), "Unsafe validation evidence file")
+            retained_files.add(path.relative_to(validation_dir).as_posix())
     try:
         handoff = check_handoff(handoff_path, source_commit=source_sha)
     except (ValueError, OSError, KeyError, TypeError) as error:
@@ -452,7 +499,11 @@ def candidate(validation_dir: Path, source_sha: str, *, root: Path | None = None
             "Release-validation handoff rejected; retain all successful retrieval/check reports"
         ) from error
     report = _json(_file(validation_dir, "report.json"))
-    steps = _successful_steps(report)
+    _successful_steps(report)
+    _require(
+        re.fullmatch(VALIDATION_RUN_ID, report["run_id"]) is not None,
+        "Invalid validation run directory",
+    )
     _require(
         report["source"]["git_commit"] == source_sha
         and report["source"]["git_tree"] == source["git_tree"]
@@ -477,40 +528,14 @@ def candidate(validation_dir: Path, source_sha: str, *, root: Path | None = None
         and _hash(executed) == report["executed_params_sha256"],
         "Executed release-validation parameters mismatch",
     )
-    names = [
-        "report.json",
-        "identities.json",
-        "params-cpu2.yaml",
-        "handoff.json",
-        "handoff.sha256",
-        "actions-provenance.json",
-    ]
-    names += [f"{name}.log" for name in steps]
-    names += _detailed_reports(validation_dir, source, model, prediction)
-    names = sorted(set(names) | handoff["reports_sha256"].keys())
-    # Copy only defined GitHub identifiers, never arbitrary environment/command fields.
-    receipt = _json(_file(validation_dir, "actions-provenance.json"))
-    _require(receipt["selection"]["source_sha"] == source_sha, "Actions receipt source mismatch")
-    artifact = artifact_record(receipt["run"], receipt["artifact"], receipt["selection"])
-    github = {
-        "GITHUB_REPOSITORY": GITHUB_REPOSITORY,
-        "GITHUB_RUN_ID": artifact["run_id"],
-        "GITHUB_RUN_ATTEMPT": artifact["run_attempt"],
-        "GITHUB_SHA": source_sha,
-        "GITHUB_WORKFLOW_REF": f"{GITHUB_REPOSITORY}/{VALIDATION_WORKFLOW}@refs/heads/main",
-    }
-    _require(
-        report["source"]["github"] == github, "GitHub run/attempt/workflow attribution mismatch"
+    names = set(VALIDATION_FILES).union(
+        _detailed_reports(validation_dir, source, model, prediction), handoff["reports_sha256"]
     )
-    archive = _file(validation_dir, "validation-artifact.zip")
-    with zipfile.ZipFile(archive) as bundle:
-        for member in _archive_members(archive, artifact["digest"]):
-            prefix, relative = member.filename.split("/", 1)
-            _require(prefix == report["run_id"], "Artifact validation run directory mismatch")
-            _require(
-                bundle.read(member) == _file(validation_dir, relative).read_bytes(),
-                "Artifact extracted bytes mismatch",
-            )
+    _check_evidence_names(names)
+    _require(
+        retained_files - {"actions-provenance.json", "validation-artifact.zip"} == names,
+        "Unexpected or missing retained validation files",
+    )
     _require(
         handoff["reports_sha256"]
         == {name: _hash(_file(validation_dir, name)) for name in handoff["reports_sha256"]},
@@ -526,13 +551,50 @@ def candidate(validation_dir: Path, source_sha: str, *, root: Path | None = None
             "report_sha256": _hash(validation_dir / "report.json"),
             "handoff_sha256": _hash(handoff_path),
             "executed_params_sha256": _hash(executed),
-            "evidence_sha256": {name: _hash(_file(validation_dir, name)) for name in names},
-            "github": github,
-            "artifact": artifact,
+            "evidence_sha256": {
+                name: _hash(_file(validation_dir, name)) for name in sorted(names)
+            },
+            "github": report["source"]["github"],
             "data": handoff["data"],
             "source_sha256": report["source"]["sha256"],
         },
     }
+
+
+def candidate(validation_dir: Path, source_sha: str, *, root: Path | None = None) -> dict:
+    """Verify the selected Actions artifact and its complete extracted evidence offline."""
+    provenance = _file(validation_dir, "actions-provenance.json")
+    receipt = _json(provenance)
+    _require(receipt["selection"]["source_sha"] == source_sha, "Actions receipt source mismatch")
+    artifact = artifact_record(receipt["run"], receipt["artifact"], receipt["selection"])
+    archive = _file(validation_dir, "validation-artifact.zip")
+    run_id, members = _archive_members(archive, artifact["digest"])
+    with zipfile.ZipFile(archive) as bundle:
+        for name, member in members.items():
+            path = _file(validation_dir, name)
+            _require(
+                path.stat().st_size == member.file_size
+                and bundle.read(member) == path.read_bytes(),
+                "Artifact extracted bytes mismatch",
+            )
+    result = validated_reports(validation_dir, source_sha, root=root)
+    validation = result["validation"]
+    _require(run_id == validation["run_id"], "Artifact validation run directory mismatch")
+    github = {
+        "GITHUB_REPOSITORY": GITHUB_REPOSITORY,
+        "GITHUB_RUN_ID": artifact["run_id"],
+        "GITHUB_RUN_ATTEMPT": artifact["run_attempt"],
+        "GITHUB_SHA": source_sha,
+        "GITHUB_WORKFLOW_REF": f"{GITHUB_REPOSITORY}/{VALIDATION_WORKFLOW}@refs/heads/main",
+    }
+    _require(validation["github"] == github, "GitHub run/attempt/workflow attribution mismatch")
+    _require(
+        validation["evidence_sha256"].keys() == members.keys(),
+        "Validation artifact coverage mismatch",
+    )
+    validation["evidence_sha256"][provenance.name] = _hash(provenance)
+    validation["artifact"] = artifact
+    return result
 
 
 def _image(repository: str, tag: str, digest: str, architecture: str, source_sha: str) -> dict:

@@ -21,6 +21,13 @@ from src.modeling.checkpoints import describe_checkpoint
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "models/chronos-t5-small-fine-tuned"
 BLOCKS = ("train", "validation", "test", "origins")
+GITHUB_FIELDS = (
+    "GITHUB_REPOSITORY",
+    "GITHUB_RUN_ID",
+    "GITHUB_RUN_ATTEMPT",
+    "GITHUB_SHA",
+    "GITHUB_WORKFLOW_REF",
+)
 DVC_TARGETS = ("data/raw.dvc", "split", f"{MODEL}.dvc")
 # Wall-clock caps include process startup and report generation, not just inference.
 BUDGETS = {
@@ -62,13 +69,13 @@ def _hash(path: Path, algorithm: str = "sha256") -> str:
     return digest.hexdigest()
 
 
-def _dvc_hash(path: Path) -> str:
+def dvc_hash(path: Path) -> str:
     """Hash these unfiltered artifact directories using DVC's sorted MD5 manifest."""
     if path.is_symlink():
         raise ValueError(f"Artifact members must not be symlinks: {path}")
     if not path.is_dir():
         return _hash(path, "md5")
-    children = sorted(path.rglob("*"))
+    children = sorted(path.rglob("*"), key=lambda child: child.relative_to(path).as_posix())
     if any(child.is_symlink() for child in children):
         raise ValueError(f"Artifact members must not be symlinks: {path}")
     entries = [
@@ -94,7 +101,7 @@ def verify_artifacts(data_dir: Path, checkpoint: Path) -> dict:
     artifacts = {}
     for name, wanted in expected.items():
         path = checkpoint if name == MODEL else data_dir / Path(name).relative_to("data")
-        actual = _dvc_hash(path)
+        actual = dvc_hash(path)
         if actual != wanted:
             raise ValueError(f"DVC identity mismatch for {name}: expected {wanted}, got {actual}")
         artifacts[name] = {"path": str(path), "md5": actual}
@@ -135,14 +142,15 @@ def run_step(command: list[str], *, cwd: Path, log: Path, seconds: float) -> dic
     }
     if seconds <= 0:
         return {**result, "status": "timeout", "exit_code": 124, "wall_seconds": 0.0}
+    retrieval = "--retrieve-only" in command
     try:
         with (
             log.open("w", encoding="utf-8") as stream,
             subprocess.Popen(
                 command,
                 cwd=cwd,
-                env=_environment(cwd, retrieval="--retrieve-only" in command),
-                stdout=stream,
+                env=_environment(cwd, retrieval=retrieval),
+                stdout=subprocess.DEVNULL if retrieval else stream,
                 stderr=subprocess.STDOUT,
                 start_new_session=True,
             ) as process,
@@ -153,6 +161,9 @@ def run_step(command: list[str], *, cwd: Path, log: Path, seconds: float) -> dic
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
                 result.update(status="timeout", exit_code=124)
+            if retrieval:
+                # Third-party diagnostics can contain the authenticated remote URL.
+                stream.write(f"DVC retrieval exit code: {result['exit_code']}\n")
     except OSError as error:
         result["error"] = str(error)
     elapsed = time.monotonic() - started
@@ -179,6 +190,7 @@ def _source_record() -> dict:
         f"{MODEL}.provenance.json",
         "tests/test_minimum_functionality_model.py",
         ".github/workflows/release-validation.yml",
+        ".github/workflows/release-context.yml",
     ]
     files += [str(p.relative_to(ROOT)) for p in sorted((ROOT / "src").rglob("*.py"))]
     return {
@@ -186,16 +198,7 @@ def _source_record() -> dict:
         "git_tree": git("rev-parse", "HEAD^{tree}"),
         "git_dirty": bool(git("status", "--porcelain")),
         "sha256": {name: _hash(ROOT / name) for name in files},
-        "github": {
-            name: os.environ.get(name)
-            for name in (
-                "GITHUB_REPOSITORY",
-                "GITHUB_RUN_ID",
-                "GITHUB_RUN_ATTEMPT",
-                "GITHUB_SHA",
-                "GITHUB_WORKFLOW_REF",
-            )
-        },
+        "github": {name: os.environ.get(name) for name in GITHUB_FIELDS},
     }
 
 
@@ -266,6 +269,15 @@ def _public_handoff(report_path: Path, report: dict) -> dict:
     }
 
 
+def write_handoff(report_path: Path, report: dict) -> None:
+    """Bind the handoff to the files in this copy of the validation results."""
+    handoff = report_path.with_name("handoff.json")
+    _write(handoff, _public_handoff(report_path, report))
+    handoff.with_suffix(".sha256").write_text(
+        f"{_hash(handoff)}  handoff.json\n", encoding="utf-8"
+    )
+
+
 def check_handoff(path: Path, *, source_commit: str) -> dict:
     """Check retained evidence for a clean, successful pull of the exact source."""
     if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
@@ -316,6 +328,13 @@ def _data_workspace(directory: Path, data_dir: Path) -> Path:
     shutil.copyfile(ROOT / "params.yaml", workspace / "params.yaml")
     (workspace / "data").symlink_to(data_dir, target_is_directory=True)
     return workspace
+
+
+def cpu_parameters(root: Path) -> str:
+    """Apply the two CPU overrides to the versioned evaluation parameters."""
+    params = yaml.safe_load((root / "params.yaml").read_text(encoding="utf-8"))
+    params["evaluation"].update(device="cpu", cpu_threads=2)
+    return yaml.safe_dump(params, sort_keys=False)
 
 
 def run_validation(
@@ -389,10 +408,8 @@ def run_validation(
         step("configure-data", [sys.executable, "-m", "src.gx_context_configuration"], workspace)
         step("data", [sys.executable, "-m", "src.validate_data"], workspace)
         # Preserve sampling, seeds, cases and thresholds; bound only execution resources.
-        params = yaml.safe_load((ROOT / "params.yaml").read_text(encoding="utf-8"))
-        params["evaluation"].update(device="cpu", cpu_threads=2)
         params_path = directory / "params-cpu2.yaml"
-        params_path.write_text(yaml.safe_dump(params, sort_keys=False), encoding="utf-8")
+        params_path.write_text(cpu_parameters(ROOT), encoding="utf-8")
         report["executed_params_sha256"] = _hash(params_path)
         common = ["--checkpoint", str(checkpoint), "--params-path", str(params_path)]
         step(
@@ -441,11 +458,7 @@ def run_validation(
             report.update(status="timeout", exit_code=124)
         report["finished_utc"] = datetime.now(UTC).isoformat()
         _write(report_path, report)
-        handoff_path = directory / "handoff.json"
-        _write(handoff_path, _public_handoff(report_path, report))
-        (directory / "handoff.sha256").write_text(
-            f"{_hash(handoff_path)}  handoff.json\n", encoding="utf-8"
-        )
+        write_handoff(report_path, report)
     return report_path, report
 
 

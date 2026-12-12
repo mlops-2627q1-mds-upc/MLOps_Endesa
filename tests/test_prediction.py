@@ -69,6 +69,23 @@ def backend(monkeypatch, tmp_path):
     )
 
 
+def test_metadata_uses_cached_checkpoint_identity_and_active_settings(backend):
+    config = replace(backend.config, cpu_threads=1, seed=23, num_samples=9)
+    forecaster = ChronosForecaster(config, local_files_only=True)
+    metadata = forecaster.metadata()
+    assert metadata["checkpoint"] == {
+        "sha256": backend.metadata["model_safetensors_sha256"],
+        "training_run_id": "a" * 32,
+    }
+    assert str(config.checkpoint) not in json.dumps(metadata)
+    assert metadata["settings"]["cpu_threads"] == 1
+    assert metadata["settings"]["seed"] == 23
+    assert metadata["settings"]["num_samples"] == 9
+    metadata["checkpoint"]["sha256"] = "changed"
+    assert forecaster.metadata()["checkpoint"]["sha256"] != "changed"
+    backend.pipeline.predict.assert_not_called()
+
+
 def test_forecaster_reuses_selected_model_and_returns_traceable_quantiles(backend):
     config = backend.config
     forecaster = ChronosForecaster(config, local_files_only=True)
@@ -76,6 +93,9 @@ def test_forecaster_reuses_selected_model_and_returns_traceable_quantiles(backen
     original = history.copy()
     result = forecaster.predict(history)
     assert forecaster.predict(history) == result
+    assert forecaster.metadata() == {
+        key: value for key, value in result.items() if key not in {"p10", "p50", "p90"}
+    }
     backend.factory.assert_called_once_with(
         str(config.checkpoint),
         device_map="cpu",
