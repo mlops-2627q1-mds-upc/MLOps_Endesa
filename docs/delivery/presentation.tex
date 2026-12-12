@@ -1,6 +1,7 @@
 \documentclass[aspectratio=169,12pt]{beamer}
 \usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
 \usepackage{lmodern,microtype,booktabs,tabularx,tikz,pgfplots}
+\input{build-values.tex}
 \usetikzlibrary{arrows.meta,positioning,fit}
 \pgfplotsset{compat=1.18}
 \definecolor{ink}{HTML}{202722}\definecolor{accent}{HTML}{426B52}
@@ -13,14 +14,23 @@
 \setbeamersize{text margin left=.8cm,text margin right=.8cm}
 \setbeamerfont{frametitle}{size=\fontsize{23}{26},series=\bfseries}
 \setbeamertemplate{frametitle}{\vspace{.38cm}\insertframetitle\par\vspace{.12cm}}
-\setbeamertemplate{footline}{\hspace{.8cm}\raisebox{.23cm}{\scriptsize MLOps Endesa | M4--M6 | DRAFT}\hfill\raisebox{.23cm}{\scriptsize\insertframenumber/16}\hspace{.8cm}}
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{%
+    \hspace{.8cm}%
+    \raisebox{.23cm}{\scriptsize MLOps Endesa | M4--M6\ifdeliverydraft\space| DRAFT\fi}%
+    \hfill
+    \raisebox{.23cm}{\scriptsize\insertframenumber/16}%
+    \hspace{.8cm}%
+  }%
+}
 \newcommand{\repo}{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa}
 \newcommand{\chartheight}{4.4cm}
 \newcommand{\source}[2]{\par\vspace{.15cm}{\scriptsize Source: \href{\repo/blob/\MainSource/#1}{#2}\par}}
 \newcommand{\bigfact}[1]{{\fontsize{36}{39}\selectfont\bfseries #1}}
 \input{data-values.tex}
 \title{From a selected model to a reviewable release}
-\author{Team MLOps Endesa}\date{Final presentation draft | 7 December 2026}
+\author{Team MLOps Endesa}\date{December 2026}
+\hypersetup{pdfsubject={Final presentation\ifdeliverydraft\space draft\fi, milestones 4 to 6}}
 \begin{document}
 \begin{frame}[plain]
 {\large UPC MDS | MLOps | Milestones 4--6}\par\vspace{.65cm}
@@ -28,8 +38,8 @@
 \vspace{.4cm}
 Deployment, CI/CD and monitoring\par\vspace{.4cm}
 {\small Sindri Másson | Dídac Cayuela | Pablo Pérez\\Pau Adal | Antoni Lopera}\par\vspace{.35cm}
-{\small DRAFT | \href{\repo/tree/\MainSource}{Reviewed implementation on \texttt{main}}}\par
-{\small The release and Virtech drill are pending.}
+{\small \ifdeliverydraft DRAFT | \fi\href{\repo/tree/\MainSource}{Reviewed implementation at \texttt{\MainSourceShort}}}\par
+{\small The Virtech drill with a published image is pending.}
 \end{frame}
 
 \begin{frame}{One forecast contract connects every layer}
@@ -122,11 +132,11 @@ The first push requires an explicit bootstrap request.
 {\large Candidate failure stays a failed attempt, even after recovery.}\par
 \vspace{.2cm}
 {\small The API is unavailable while we stop the baseline and start the candidate.\par
-The final target rollback drill is pending.}
+The 12 December drill used local builds. Rollback with a published image is pending.}
 \source{docs/deployment-release.md}{Deployment and recovery runbook}
 \end{frame}
 
-\begin{frame}{The merged implementation passed CI}
+\begin{frame}{The pinned implementation passed CI}
 \begin{columns}[T]
 \begin{column}{.42\textwidth}
 \bigfact{\MainCIPassed{}}\par
@@ -134,7 +144,9 @@ Tests passed\par\vspace{.25cm}
 \MainCISkipped{} skipped | \MainCICoverage{}\% coverage
 \end{column}
 \begin{column}{.52\textwidth}
-Required lint/test\par
+Required lint and tests\par
+\vspace{.2cm}
+\textbf{Separate 7 December checks}\par
 Workflow semantics\par
 Native-amd64 container fixture\par
 Service/promtool checks\par
@@ -144,7 +156,7 @@ Synthetic Alibi scenario
 \vspace{.5cm}
 {\small These checks used synthetic or fixture inputs. The release validation uses the selected checkpoint.}\par
 \vspace{.15cm}
-{\scriptsize \href{\repo/actions/runs/\MainCIRun}{GitHub Actions run on the merged commit}}
+{\scriptsize \href{\repo/\MainCIPath}{GitHub Actions run on \texttt{\MainSourceShort}}}
 \end{frame}
 
 \begin{frame}{Warm p95 rose at concurrency two}
@@ -227,7 +239,7 @@ Lower MASE than lag-48 in all five states.}
 \textbf{\UnadjustedAlarms{} / \DriftWindows{}} & Historical drift control alarms.
 Annual phase adjustment raised this to \textbf{\SeasonalAlarms{} / \DriftWindows{}}.\\[.25cm]
 \textbf{56--112 days} & Historical first shift detections, with missed windows.\\[.3cm]
-\textbf{Exit 137} & Both benchmark stops returned 137. The target drill checks graceful shutdown.\\[.3cm]
+\textbf{Exit 137} & Both benchmark stops returned 137. The baseline stopped cleanly in the 12 December Virtech drill.\\[.3cm]
 \textbf{Two failed runs} & Local scenario failures retained before corrected reruns.\\
 \end{tabularx}
 \vspace{.3cm}
@@ -250,7 +262,7 @@ The notebook records how we responded to suggestions and assessed them.
 \item Agree on the evidence archive and freeze the release commit.
 \item Validate the selected model and publish the private image.
 \item Check that another operator can start it from the published image.
-\item Run deployment, rollback and monitoring on Virtech.
+\item Run deployment, automated rollback and monitoring with the published image on Virtech.
 \end{enumerate}
 \vspace{.3cm}
 {\small Confirm the hand-in source and access, finish the team assessment,

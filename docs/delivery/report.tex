@@ -19,11 +19,12 @@
 \usepackage[colorlinks=true,allcolors=accent,linktoc=all,breaklinks=true]{hyperref}
 \usepackage[user,abspage]{zref}
 \usepackage{fancyhdr}
+\input{build-values.tex}
 \pagestyle{fancy}\fancyhf{}
 \newcommand{\running}{Final report}
 \fancyhead[L]{\small\sffamily\bfseries\color{accent}MLOps Endesa\quad\textnormal{\sffamily\color{muted}FIB / UPC}}
 \fancyhead[R]{\small\sffamily\color{muted}\running}
-\fancyfoot[L]{\small\sffamily\color{muted}Final report draft\quad / \quad December 2026}
+\fancyfoot[L]{\small\sffamily\color{muted}Final report\ifdeliverydraft\space DRAFT\fi\quad / \quad December 2026}
 \fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
 \renewcommand{\headrulewidth}{.35pt}
 \setlength{\headheight}{15pt}
@@ -61,7 +62,7 @@
 \input{replay-values.tex}
 \input{replay-table.tex}
 \hypersetup{pdftitle={MLOps Endesa | Forecasting electricity demand with Chronos},
-pdfauthor={Team Endesa},pdfsubject={Final report draft, milestones 1 to 6}}
+pdfauthor={Team Endesa},pdfsubject={Final report\ifdeliverydraft\space draft\fi, milestones 1 to 6}}
 \begin{document}
 \renewcommand{\arraystretch}{1.05}
 \thispagestyle{empty}
@@ -69,7 +70,7 @@ pdfauthor={Team Endesa},pdfsubject={Final report draft, milestones 1 to 6}}
 {\large\bfseries FIB / UPC \quad Master in Data Science\par}
 {\large Machine Learning Systems in Production \hfill 2026--27\par}
 \vspace{1.15cm}
-\kicker{MLOps\_Endesa \quad / \quad FINAL REPORT \quad / \quad M1--M6 \quad / \quad DRAFT}
+\kicker{MLOps\_Endesa \quad / \quad FINAL REPORT \quad / \quad M1--M6\ifdeliverydraft\quad / \quad DRAFT\fi}
 \vspace{.15cm}
 {\fontsize{31}{34}\selectfont\bfseries Forecasting electricity demand\\with Chronos\par}
 \vspace{.18cm}
@@ -97,8 +98,8 @@ Pérez Cano & Pablo & pablo.perez.cano@estudiantat.upc.edu & PabloPerezCano \\\b
 \vfill
 \kicker{Project resources}
 \href{\repo}{GitHub repository} \quad / \quad
-\href{\repo/tree/\MainSource}{Implementation at 1f10222} \quad / \quad
-\href{\repo/actions/runs/\MainCIRun}{CI results} \quad / \quad
+\href{\repo/tree/\MainSource}{Implementation at \MainSourceShort} \quad / \quad
+\href{\repo/\MainCIPath}{CI results} \quad / \quad
 \href{https://github.com/orgs/mlops-2627q1-mds-upc/projects/3}{Project board}\\
 \href{https://dagshub.com/pauadal03/MLOps_Endesa}{DagsHub data and runs} \quad / \quad
 \docfile{replication.md}{Replication guide} \quad / \quad
@@ -446,7 +447,7 @@ without running cells. Pynblint 0.1.6 required Typer 0.12.x, while our
 \file{uv.lock}{lockfile} pins 0.27.2. Ruff let us check the notebook in the
 same environment.
 
-On \href{\repo/actions/runs/\MainCIRun}{commit 1f10222}, pytest reported
+On \href{\repo/\MainCIPath}{commit \MainSourceShort}, pytest reported
 \MainCIPassed{} passes and \MainCISkipped{} skips, with \MainCICoverage{}\%
 combined statement and branch coverage. We publish the percentage without
 a minimum threshold. The routine job can skip tests that need real artifacts.
@@ -759,13 +760,15 @@ cases, 12 directional cases and the unchanged control. Separate runs returned
 The workflow retrieved and checked the selected artifacts. Attempt 1 passed
 and uploaded validation artifact \texttt{14216335565}. This job stops before
 building a release image.\\[5pt]
-7 Dec, \href{\repo/actions/runs/\MainCIRun}{integrated CI}\newline \texttt{1f10222} &
-Lint and tests passed on the merged implementation. Separate jobs checked
-\href{\repo/actions/runs/47864901757}{workflow syntax and contexts} and
-\href{\repo/actions/runs/47864901722}{monitoring configuration}. The earlier
-model validation cannot qualify this revision for publication.\\\bottomrule
+\MainCIDate, \href{\repo/\MainCIPath}{integrated CI}\newline \texttt{\MainSourceShort} &
+Lint and tests passed on the pinned implementation. Publication requires
+model validation on this revision.\\\bottomrule
 \end{tabularx}
 \end{exhibit}
+
+The 7 December integration also checked
+\href{\repo/actions/runs/47864901757}{workflow syntax and contexts} and
+\href{\repo/actions/runs/47864901722}{monitoring configuration}.
 
 We allow 15 minutes for these checks within a 30-minute GitHub Actions
 job. We leave out training, the invariance tests and evaluation on the
@@ -788,9 +791,14 @@ If the updated API fails to return a forecast, the program restores the
 previous version and checks another forecast. Even if that works, the
 command returns 1 to tell us the update failed.
 
-So far we've \file{tests/test_rollout.py}{simulated these failures}.
-Before timing the interruption and testing recovery on Virtech, we still
-need to publish the private image and have someone else start it on Linux amd64.
+The \file{tests/test_rollout.py}{rollout tests} simulate failures. On 12 December,
+we switched between images built on Virtech from \texttt{1f10222} and
+\pr{116} at \texttt{289b899}, using the selected checkpoint in isolated
+containers (\issue{103}). The baseline stopped in 3.16 seconds with exit
+code 0 and no out-of-memory kill. The candidate returned its first verified
+forecast 42.4 seconds after the stop request. The candidate and restored
+baseline matched all 48 original medians on the synthetic TAS input.
+Independent startup and automated rollback with a published image remain open.
 
 \topic{M6 \enspace / \enspace Resources and latency}
 \subsection{M6. Monitoring forecasts and the service}
@@ -854,9 +862,14 @@ On 6 December we \file{monitoring/scenarios/docker-outage-reproduction-2026-12-0
 with a fresh local fixture. The alert fired after \ReproductionDelay{} seconds
 and cleared 7.45 seconds later. The next forecast returned 200. Both tests
 used two-second scrape and rule intervals with the usual one-minute hold.
-The normal stack evaluates every 15 seconds, so we would expect different
-timing there. Prometheus evaluates the rules locally. We have no notification
-receiver configured.
+The standard stack evaluates alerts locally every 15 seconds, so we would
+expect different timing there.
+
+During the isolated 12 December Virtech drill (\issue{103}), Prometheus
+and Grafana showed the test API go down. The test Alertmanager webhook
+received the \texttt{ForecastApiDown} firing notification after 110 seconds.
+After we restored the baseline, Prometheus cleared the alert and Grafana
+showed the API back up.
 
 \begin{exhibit}
 \captionof{table}{Which failure should the operator investigate first?
@@ -1048,7 +1061,7 @@ Pau's diagrams.
 \topic{References}
 \input{references.tex}
 \kicker{Reading the evidence}
-The implementation links point to \href{\repo/tree/\MainSource}{1f10222} on the shared branch.
+The implementation links point to \href{\repo/tree/\MainSource}{\MainSourceShort} on the shared branch.
 The cards and delivery guides use the document snapshot
 \href{\repo/tree/\docpin}{d7f7ef5} from \pr{101}. The experiments identify the versions
 they ran. The archive that accompanies this revision contains the editable report.
@@ -1086,10 +1099,10 @@ Monitoring &
 \topic{Annex A \enspace / \enspace Decision records}
 \appendix
 \section{Engineering Decision Notebook}
-This annex covers the 23 entries in the \href{\repo/tree/\docpin/docs/edn}{delivery draft of the notebook}.
+This annex contains the \EdnCount{} numbered entries bundled with the report sources.
+The \href{\repo/tree/\MainSource/docs/edn}{notebook at the implementation revision} provides the project record.
 Dídac explains his decisions in EDN-013 to EDN-023, which Pablo reviewed
-in \pr{97}. The team still needs to discuss the two proposals on publishing
-the API and restoring an earlier version, so we left them out of this annex.
+in \pr{97}.
 
 {\small
 \input{edn-annex.tex}
@@ -1134,8 +1147,8 @@ One timeout has no energy record. We have yet to measure serving energy.\\[6pt]
 FR-11 to 13\newline NFR-4, 7, 9, 12\newline Service behaviour &
 \file{tests/test_api.py}{Endpoint tests}, \file{docs/container.md}{container checks}
 and \file{docs/experiments/009-serving-benchmark.md}{VM measurements}. &
-Independent startup and rollback remain open. The team has yet to adopt
-latency or uptime targets and an API authentication policy.\\[6pt]
+Independent startup and automated rollback with a published image remain open.
+The team has yet to adopt latency or uptime targets and an API authentication policy.\\[6pt]
 NFR-10, 11\newline Transparency and licensing &
 The \docfile{DATASET_CARD.md}{dataset} and \docfile{MODEL_CARD.md}{model}
 cards identify the source, attribution and intended use. &
@@ -1237,13 +1250,11 @@ Expect six matches at clock 516 and 192 at clock 563. Inspect pending steps
 and unique observations alongside the matches.
 
 \kicker{2 \quad Retrieve only the data and inspect the checks}
-With an authorised DVC account, request the explicit data paths below.
-An unrestricted pull would also fetch the model.
+With an authorised DVC account, pull the raw dataset and the four outputs of
+the \texttt{split} stage.
 
 \begin{Verbatim}[fontsize=\small]
-uv run --locked dvc pull -r origin data/raw.dvc \
-  data/processed/train.parquet data/processed/validation.parquet \
-  data/processed/test.parquet data/processed/origins.parquet
+uv run --locked dvc pull -r origin data/raw.dvc split
 uv run --locked python -m src.gx_context_configuration
 uv run --locked python -m src.validate_data
 \end{Verbatim}

@@ -55,5 +55,5 @@
 \draw[releaseArrow] (publish.east) -- ++(.42,0) |- (evidence.west);
 \draw[releaseArrow] (evidence.east) -- (evidence.east -| rollout.west);
 \draw[releaseArrow] (ghcr.east) -- (ghcr.east -| rollout.west);
-\node[note,align=left,anchor=west] at (.35,13.07) {We still need to publish\\the image and test\\recovery on Virtech.};
+\node[note,align=left,anchor=west] at (.35,13.07) {Publish the image,\\then test its rollback\\on Virtech.};
 \end{tikzpicture}

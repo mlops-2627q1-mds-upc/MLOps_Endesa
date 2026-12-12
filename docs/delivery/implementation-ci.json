@@ -1,0 +1,12 @@
+{
+  "id": 47864901526,
+  "run_attempt": 1,
+  "head_sha": "1f10222105a88f40be98ffe0f0c097376fa86c66",
+  "head_branch": "main",
+  "event": "push",
+  "conclusion": "success",
+  "created_at": "2026-12-07T16:19:00Z",
+  "passed": 1044,
+  "skipped": 109,
+  "coverage": 82
+}

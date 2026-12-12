@@ -1,4 +1,4 @@
-MLOps Endesa final presentation DRAFT
+MLOps Endesa presentation rehearsal guide
 16 slides; planned speaking time 900 seconds / 15 minutes.
 This is a timing/script plan, not a completed human rehearsal.
 Do not replace recorded evidence with a live model/target demonstration without
@@ -8,7 +8,7 @@ the separate reviewed prerequisites and concrete execution authorization.
 Open with the delivery question: can another person identify, start and diagnose
 the exact selected model? The first model comparison is recorded; this talk
 explains the implemented delivery chain and the remaining observations.
-[Sources] docs/final-delivery.md; reviewed implementation on main at 1f10222.
+[Sources] docs/final-delivery.md and the implementation link on the title slide.
 
 2. One forecast contract connects every layer - 45 seconds
 Keep M1-M3 context concise. Explain 512 historical values, 48 future positions,
@@ -53,15 +53,17 @@ Describe a candidate failure after stopping the baseline. The persistent lock,
 expected-current fence and pending record prevent stale/overlapping operators.
 Both containers use the same port, so requests are interrupted during the swap.
 Recovery must restore an actual forecast. A recovered candidate failure stays
-failed. In the VM drill we still need to measure the interruption and confirm
-the baseline stops cleanly.
-[Sources] docs/deployment-release.md; src/deployment/rollout.py; merged PR #99.
+failed. The isolated 12 December Virtech drill used locally built images. The
+baseline stopped cleanly, and the candidate returned a verified forecast
+42.4 seconds after the stop request. Automated rollback with a published
+image remains open.
+[Sources] docs/deployment-release.md; src/deployment/rollout.py; PR #99; issue #103.
 
-8. The merged implementation passed CI - 45 seconds
-Report 1,044 passed, 109 skipped and 82 percent rounded coverage from main.
-The separate Alibi job runs KS on synthetic inputs. Release validation runs
-the checks that need the selected checkpoint.
-[Sources] Actions run 47864901526 on main at 1f10222; docs/final-delivery.md.
+8. The pinned implementation passed CI - 45 seconds
+Read the passed and skipped test counts and rounded coverage on the slide.
+The separate 7 December Alibi job ran KS on synthetic inputs. Release validation
+runs the checks that need the selected checkpoint.
+[Sources] Actions run linked from the slide and docs/final-delivery.md.
 
 9. Warm p95 rose at concurrency two - 70 seconds
 Read discovery and confirmation as distinct historical small experiments. Each
@@ -77,13 +79,15 @@ Point to fault onset, actual firing, clearing and restored HTTP. The one-minute
 hold did not change; isolated scrapes/evaluations were two seconds. Detection was
 63.07 seconds after fault onset. This used a synthetic API in owned containers
 under local amd64 emulation. Prometheus evaluates the alerts for inspection.
-Notification routing remains unconfigured. The slow-request scenario shows up in
-the latency histogram, with no latency alert configured.
+The standard stack evaluates alerts locally. The slow-request scenario shows
+up in the latency histogram, with no latency alert configured.
 The December attempt used a freshly built fixture image. The outage alert fired
 63.62 seconds after onset, cleared after restart and the forecast returned 200.
 Mention the retained stale-port recovery failure and verified binding-refresh fix.
+In the separate 12 December Virtech drill, a test Alertmanager webhook received
+the firing alert, and Prometheus cleared it after restoration.
 [Sources] monitoring/scenarios/local-evidence-2026-11-12.json, record
-docker-final-service-unavailable-01; docs/monitoring-scenarios.md.
+docker-final-service-unavailable-01; docs/monitoring-scenarios.md; issue #103.
 
 11. Delayed truth must remain visibly pending - 60 seconds
 Explain the two replay clocks, not wall-clock seconds. Four overlapping forecasts

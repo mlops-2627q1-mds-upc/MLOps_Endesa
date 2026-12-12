@@ -1,10 +1,10 @@
 # Final report and presentation sources
 
-These English sources are **DRAFT** material for #85. The
-[delivery ledger](../final-delivery.md) records the reviewed source and release
-status. The report follows the course structure and includes a bibliography and
-an annex built from the tracked EDN entries. The team still needs to agree to
-use `report.tex` as the single hand-in source.
+These sources build the report and a static presentation for #85. The
+[delivery ledger](../final-delivery.md) records the reviewed implementation and
+the release checks. The report includes a bibliography and an annex built from
+the numbered entries in the notebook index. Entries marked as proposals in the
+index carry a label that team agreement is pending.
 
 The report uses pdfLaTeX. The 16:9 presentation uses Beamer with editable TikZ and
 pgfplots figures. This reuses the installed TeX workflow and needs no model,
@@ -12,17 +12,31 @@ dataset, browser, service, network access or new Python dependencies. The PDF
 presentation is static; its source and [speaker guide](speaker-guide.txt) are
 editable. Timing totals 900 seconds and still needs a human rehearsal.
 
-From the repository root, using an installed Python 3.11+, pdfLaTeX, Poppler
-(`pdfinfo`, `pdftotext`) and qpdf:
+Run the draft build from the repository root with Python 3.11+, pdfLaTeX,
+Poppler (`pdfinfo`, `pdftotext`) and qpdf.
 
 ```sh
-python3 docs/delivery/build.py --output temporary/issue-85/artifacts
+python3 docs/delivery/build.py
 ```
 
-The builder refuses output outside ignored `temporary/` and leaves the source,
-data, caches and original materials unchanged. The builder reads the recorded API response in
-`docs/api.md` and the two minimum-functionality reports to plot the synthetic
-forecast and compare errors on the same continuation. The monitoring JSON
+For final review, run the build with `--final`. The PDFs and source ZIP omit
+the `-DRAFT` suffix, and the PDFs omit draft labels on pages and in metadata.
+Confirm the report source and its team contribution statement with the team
+before submitting. See the [delivery ledger](../final-delivery.md) for the other
+submission checks.
+
+```sh
+python3 docs/delivery/build.py --final
+```
+
+The draft build writes to `temporary/issue-85/artifacts` and the final build
+writes to `temporary/issue-85/artifacts-final`. Use `--output` to choose another
+directory under `temporary/`.
+
+The builder writes all outputs under ignored `temporary/`. It reads the
+recorded API response in `docs/api.md` and the two minimum-functionality
+reports to plot the synthetic forecast and compare errors on the same
+continuation. The monitoring JSON
 supplies the interval counts, coverage, serving times and outage timeline.
 The builder writes the chart inputs and the EDN annex to the output directory
 and compiles each PDF twice.
@@ -36,41 +50,41 @@ follow Annex C and select the raw TAS validation in Data Docs. The screenshot
 contains the four GX checks on this table. It omits the surrounding navigation
 and contains no underlying demand series.
 
-No TeX package
-installation or shell escape occurs. Build logs and a source/output hash manifest
-are local. An existing output directory can be rebuilt; archive the preceding
-draft first if its evidence must be retained. Output names are stable:
+The [CI record](implementation-ci.json) supplies the revision, run attempt and
+test counts for both PDFs. In a Git checkout, the final build compares tracked
+files outside the documentation with that revision, including the locally fetched
+`origin/main` when available. Refresh that ref before preparing a hand-in. When
+implementation changes, update the record from a successful CI run on `main`
+and review the surrounding claims and links. Archived document sources use
+their bundled CI record and rebuild without Git or network access.
 
-- `endesa-final-report-DRAFT.pdf`
-- `endesa-final-presentation-DRAFT.pdf`
-- `endesa-delivery-sources-DRAFT.zip`
-- `build-manifest.json` and build logs
+Each build writes both PDFs, the source ZIP, `build-manifest.json` and TeX
+logs. Use a separate output directory to keep a prior build.
 
 The ZIP contains editable delivery sources, versioned figure inputs, the EDN
-entries and the delivery runbooks, cards and requirements. It is a document-source package, not a
-complete software/data/model replication bundle. Extract it into an empty folder
-and use the same command to rebuild. `git archive <reviewed-sha>` supplies the
-separate software snapshot when an authorized final package is prepared. Raw
-datasets, models, credentials and local decision drafts are excluded.
+entries and the delivery runbooks, cards and requirements. Extract it into an
+empty folder and rerun the same build command, including `--final` for the
+final edition. Use `git archive <reviewed-sha>` for the separate software
+snapshot.
 
-The builder checks PDF structure and extracted content, at most 30 report pages
-before the annexes, and exactly 16 slides. It counts the main report through
-the LaTeX page marker and records the annex pages separately in the manifest.
-Render all pages for visual inspection:
+The builder checks PDF structure, cover text, draft status and the EDN count.
+It uses the LaTeX page marker to check the 30-page report limit before the
+annexes and checks that the presentation has 16 slides. Run the builder tests
+with `python3 -m unittest discover -s docs/delivery`.
+
+Render the final PDFs for visual inspection.
 
 ```sh
 mkdir -p temporary/issue-85/qa/report temporary/issue-85/qa/slides
-pdftoppm -r 110 -png temporary/issue-85/artifacts/endesa-final-report-DRAFT.pdf \
+pdftoppm -r 110 -png temporary/issue-85/artifacts-final/endesa-final-report.pdf \
   temporary/issue-85/qa/report/page
-pdftoppm -r 120 -png temporary/issue-85/artifacts/endesa-final-presentation-DRAFT.pdf \
+pdftoppm -r 120 -png temporary/issue-85/artifacts-final/endesa-final-presentation.pdf \
   temporary/issue-85/qa/slides/slide
 ```
 
-Open every rendered page/slide, check diagrams and table labels at readable size,
-then rehearse using the guide. The build does not claim a rehearsal, human review,
-PDF/UA conformance, fresh DVC retrieval, selected-model inference, release
-publication or target deployment. Generated PDFs, bundles and QA stay local and
-ignored; the user controls any later distribution or submission.
+Open every rendered page, check diagrams and table labels at readable size, then
+rehearse using the guide. Generated PDFs, bundles and rendered pages stay under
+ignored `temporary/`.
 
 ## Architecture diagrams in the report
 

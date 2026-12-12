@@ -1,9 +1,10 @@
-"""Build local draft PDFs from TeX and versioned evidence, without inference."""
+"""Build local delivery PDFs from TeX and versioned evidence, without inference."""
 
 from __future__ import annotations
 
 import argparse
 import csv
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -17,8 +18,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "docs" / "delivery"
 REPO_URL = "https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa"
-MAIN_SOURCE = "1f10222105a88f40be98ffe0f0c097376fa86c66"
-MAIN_CI_RUN = "47864901526"
+CI_EVIDENCE = "docs/delivery/implementation-ci.json"
+EDN_PATTERN = "[0-9][0-9][0-9][0-9]-*.md"
+EDN_INDEX_ROW = re.compile(
+    r"^\| \[EDN-(\d+): [^\]\n]+\]\((\d{4}-[^/\s)]+\.md)\)"
+    r" \| [^|\n]+ \| [^|\n]+ \| ([^|\n]+) \|$",
+    re.MULTILINE,
+)
 EVIDENCE = (
     "monitoring/quality/validation-subset.json",
     "docs/evidence/serving-benchmark-2026-11-02.json",
@@ -62,6 +68,104 @@ def digest(path: Path) -> str:
 def command(args: list[str], *, cwd: Path = ROOT) -> str:
     """Run a read-only metadata or validation command."""
     return subprocess.check_output(args, cwd=cwd, text=True, timeout=60).strip()
+
+
+def read_ci_evidence() -> dict:
+    """Read the recorded successful CI run and the repository revision it checked."""
+    run = json.loads((ROOT / CI_EVIDENCE).read_text(encoding="utf-8"))
+    if (
+        not re.fullmatch(r"[a-f0-9]{40}", run["head_sha"])
+        or (run["head_branch"], run["event"], run["conclusion"]) != ("main", "push", "success")
+        or any(
+            type(run[field]) is not int or run[field] < 1
+            for field in ("id", "run_attempt", "passed")
+        )
+        or type(run["skipped"]) is not int
+        or run["skipped"] < 0
+        or type(run["coverage"]) is not int
+        or not 0 <= run["coverage"] <= 100
+    ):
+        raise ValueError(f"{CI_EVIDENCE} must record a successful main CI run")
+    return run
+
+
+def check_implementation_pin(source: str) -> None:
+    """Refuse a final build when the checkout or fetched main changes the implementation."""
+    if not (ROOT / ".git").exists():
+        return  # The source ZIP carries the recorded run and builds without Git.
+    main_ref = "refs/remotes/origin/main"
+    compared = [("checkout", ())]
+    if command(["git", "for-each-ref", "--format=%(refname)", main_ref], cwd=ROOT) == main_ref:
+        compared.append(("fetched origin/main", (main_ref,)))
+    for label, revisions in compared:
+        changed = command(
+            [
+                "git",
+                "diff",
+                "--name-only",
+                source,
+                *revisions,
+                "--",
+                ".",
+                ":(exclude)docs/**",
+                ":(exclude)README.md",
+                ":(exclude)CONTRIBUTING.md",
+            ],
+            cwd=ROOT,
+        )
+        if changed:
+            raise ValueError(
+                f"The implementation in {label} differs from CI revision {source[:7]}. "
+                f"Review {CI_EVIDENCE} and the delivery references for that revision."
+            )
+
+
+def read_edn_entries() -> tuple[list[Path], set[Path]]:
+    """Match the annex files to the notebook index and identify proposals."""
+    directory = ROOT / "docs" / "edn"
+    if (ROOT / ".git").exists():
+        paths = command(["git", "ls-files", f":(glob)docs/edn/{EDN_PATTERN}"], cwd=ROOT)
+        entries = sorted(ROOT / path for path in paths.splitlines())
+    else:
+        entries = sorted(directory.glob(EDN_PATTERN))
+    numbers = [int(path.name[:4]) for path in entries]
+    if len(entries) < 23 or numbers != list(range(1, len(entries) + 1)):
+        raise ValueError("The report requires consecutive EDN entries, starting with 001–023")
+    index = (directory / "README.md").read_text(encoding="utf-8")
+    rows = EDN_INDEX_ROW.findall(index)
+    if [(int(number), name) for number, name, _ in rows] != [
+        (number, path.name) for number, path in zip(numbers, entries, strict=True)
+    ]:
+        raise ValueError("The numbered EDN files must match the notebook index")
+    proposals = {
+        directory / name
+        for _, name, status in rows
+        if status.casefold().startswith(("proposal", "proposed"))
+    }
+    return entries, proposals
+
+
+def write_build_values(output: Path, run: dict, *, final: bool, edn_count: int) -> None:
+    """Use one CI record for the visible values, source links and manifest."""
+    run_date = datetime.fromisoformat(run["created_at"])
+    values = {
+        "MainSource": run["head_sha"],
+        "MainSourceShort": run["head_sha"][:7],
+        "MainCIPath": f"actions/runs/{run['id']}/attempts/{run['run_attempt']}",
+        "MainCIDate": f"{run_date.day} {run_date:%b}",
+        "MainCIPassed": f"{run['passed']:,}",
+        "MainCISkipped": f"{run['skipped']:,}",
+        "MainCICoverage": run["coverage"],
+        "EdnCount": edn_count,
+    }
+    mode = r"\deliverydraftfalse" if final else r"\deliverydrafttrue"
+    (output / "build-values.tex").write_text(
+        "\\pdfinfoomitdate=1\n\\newif\\ifdeliverydraft\n"
+        + mode
+        + "\n"
+        + "".join(f"\\newcommand{{\\{key}}}{{{value}}}\n" for key, value in values.items()),
+        encoding="utf-8",
+    )
 
 
 def write_report_comparisons(output: Path, states: list[dict]) -> None:
@@ -166,11 +270,6 @@ def write_chart_data(output: Path) -> None:
     if reproduction["status"] != "passed" or reproduction["recovered_http_status"] != 200:
         raise ValueError("Outage reproduction requires a verified recovery")
     values = {
-        "MainSource": MAIN_SOURCE,
-        "MainCIRun": MAIN_CI_RUN,
-        "MainCIPassed": "1,044",
-        "MainCISkipped": 109,
-        "MainCICoverage": 82,
         "OutageStart": f"{start:.2f}",
         "OutageFire": f"{firing:.2f}",
         "OutageClear": f"{clearing:.2f}",
@@ -230,11 +329,13 @@ def edn_inline(line: str, source_url: str) -> str:
     return "".join(fragments)
 
 
-def write_edn_annex(output: Path, entries: list[Path]) -> None:
+def write_edn_annex(
+    output: Path, entries: list[Path], proposals: set[Path], implementation_source: str
+) -> None:
     """Typeset the numbered Markdown entries without maintaining a second copy."""
     lines = []
     for path in entries:
-        source_url = f"{REPO_URL}/blob/{MAIN_SOURCE}/{path.relative_to(ROOT).as_posix()}"
+        source_url = f"{REPO_URL}/blob/{implementation_source}/{path.relative_to(ROOT).as_posix()}"
         source = path.read_text(encoding="utf-8").strip()
         for block in re.split(r"\n[ \t]*\n+", source):
             if block.startswith(("- ", "* ")):
@@ -249,15 +350,17 @@ def write_edn_annex(output: Path, entries: list[Path]) -> None:
             elif block.startswith("# "):
                 lines.append(r"\needspace{7\baselineskip}")
                 lines.append(r"\subsection*{" + edn_inline(block[2:], source_url) + "}")
+                if path in proposals:
+                    lines.append(r"\emph{Proposal pending team agreement.}\par")
             else:
                 lines.append(edn_inline(block, source_url))
             lines.append("")
     (output / "edn-annex.tex").write_text("\n".join(lines), encoding="utf-8")
 
 
-def package_sources(output: Path, paths: list[Path]) -> Path:
+def package_sources(output: Path, paths: list[Path], *, suffix: str) -> Path:
     """Package editable documents, notebook entries and versioned figure inputs."""
-    target = output / "endesa-delivery-sources-DRAFT.zip"
+    target = output / f"endesa-delivery-sources{suffix}.zip"
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in paths:
             member = zipfile.ZipInfo(
@@ -269,29 +372,52 @@ def package_sources(output: Path, paths: list[Path]) -> Path:
     return target
 
 
-def build(output: Path) -> dict:
+def check_pdf_text(source_name: str, text: str, info: str, *, final: bool, edn_count: int) -> None:
+    """Check the rendered edition and content in the PDF, including its metadata."""
+    cover = " ".join(text.split("\f", 1)[0].split())
+    report = source_name == "report.tex"
+    title = "Forecasting electricity demand" if report else "From a selected model"
+    if title not in cover:
+        raise ValueError(f"Missing cover title for {source_name}")
+    content = " ".join(text.split())
+    if report and f"the {edn_count} numbered entries" not in content:
+        raise ValueError("The rendered report is missing the EDN annex count")
+    if final:
+        draft_status = re.search(
+            r"\b(?:final report|final presentation|delivery) draft\b",
+            f"{content} {info}",
+            re.IGNORECASE,
+        )
+        if re.search(r"\bDRAFT\b", f"{content} {info}") or draft_status:
+            raise ValueError(f"Draft marking in final PDF for {source_name}")
+    elif "DRAFT" not in cover:
+        raise ValueError(f"Required draft status is missing from the cover for {source_name}")
+
+
+def build(output: Path, *, final: bool = False) -> dict:
     """Build sequentially and retain logs, source identities and structural checks."""
     if not output.is_relative_to(ROOT / "temporary"):
         raise ValueError("Output must be below this source root's ignored temporary/")
     for tool in ("pdflatex", "pdfinfo", "pdftotext", "qpdf"):
         if shutil.which(tool) is None:
             raise RuntimeError(f"Required installed tool is unavailable: {tool}")
-    entries = sorted((ROOT / "docs" / "edn").glob("[0-9][0-9][0-9][0-9]-*.md"))
-    if len(entries) < 23 or [int(path.name[:4]) for path in entries] != list(
-        range(1, len(entries) + 1)
-    ):
-        raise ValueError("The report requires consecutive EDN entries, starting with 001–023")
+    run = read_ci_evidence()
+    if final:
+        check_implementation_pin(run["head_sha"])
+    entries, proposals = read_edn_entries()
     output.mkdir(parents=True, exist_ok=True)
+    write_build_values(output, run, final=final, edn_count=len(entries))
     write_chart_data(output)
-    write_edn_annex(output, entries)
+    write_edn_annex(output, entries, proposals, run["head_sha"])
     env = os.environ.copy()
-    env["TEXINPUTS"] = str(SOURCE) + os.pathsep + str(output) + os.pathsep
+    env["TEXINPUTS"] = os.pathsep.join((str(output), str(SOURCE), ""))
     env["SOURCE_DATE_EPOCH"] = "1794484800"
     env["FORCE_SOURCE_DATE"] = "1"
     checked = []
+    suffix = "" if final else "-DRAFT"
     for source_name, stem in (
-        ("report.tex", "endesa-final-report-DRAFT"),
-        ("presentation.tex", "endesa-final-presentation-DRAFT"),
+        ("report.tex", f"endesa-final-report{suffix}"),
+        ("presentation.tex", f"endesa-final-presentation{suffix}"),
     ):
         for attempt in (1, 2):
             with (output / f"{stem}-pass-{attempt}.txt").open("w") as handle:
@@ -337,8 +463,13 @@ def build(output: Path) -> dict:
             raise ValueError(f"Unexpected page count: {pdf.name}: {pages}")
         extracted = output / (stem + ".txt")
         subprocess.run(["pdftotext", "-layout", str(pdf), str(extracted)], check=True, timeout=60)
-        if "DRAFT" not in extracted.read_text():
-            raise ValueError("Required draft status is missing from extracted PDF")
+        check_pdf_text(
+            source_name,
+            extracted.read_text(encoding="utf-8"),
+            info,
+            final=final,
+            edn_count=len(entries),
+        )
         checked.append(
             {
                 "file": pdf.name,
@@ -366,16 +497,19 @@ def build(output: Path) -> dict:
             *SOURCE.glob("*.md"),
             SOURCE / "gx-tas.png",
             *entries,
-            *(ROOT / name for name in (*EVIDENCE, *BEHAVIOUR, *DOCUMENTS)),
+            *(ROOT / name for name in (CI_EVIDENCE, *EVIDENCE, *BEHAVIOUR, *DOCUMENTS)),
         }
     )
-    archive = package_sources(output, source_paths)
+    archive = package_sources(output, source_paths, suffix=suffix)
     manifest = {
-        "status": "DRAFT",
-        "implementation_source": MAIN_SOURCE,
-        "implementation_ci_run": MAIN_CI_RUN,
+        "status": "FINAL" if final else "DRAFT",
+        "implementation_source": run["head_sha"],
+        "implementation_ci_run": str(run["id"]),
+        "implementation_ci_attempt": run["run_attempt"],
         "document_source_commit": source_commit,
         "document_source_dirty": dirty,
+        "edn_entries": len(entries),
+        "edn_proposals": sorted(path.name for path in proposals),
         "inputs_sha256": {str(p.relative_to(ROOT)): digest(p) for p in source_paths},
         "pdfs": checked,
         "source_archive": {"file": archive.name, "sha256": digest(archive)},
@@ -391,11 +525,12 @@ def build(output: Path) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--output", type=Path, default=ROOT / "temporary" / "issue-85" / "artifacts"
-    )
+    parser.add_argument("--final", action="store_true", help="Build PDFs for final review")
+    parser.add_argument("--output", type=Path, help="Artifact directory below temporary/")
     arguments = parser.parse_args()
-    result = build(arguments.output.resolve())
+    default_dir = "artifacts-final" if arguments.final else "artifacts"
+    output = arguments.output or ROOT / "temporary" / "issue-85" / default_dir
+    result = build(output.resolve(), final=arguments.final)
     print(
         json.dumps(
             {
