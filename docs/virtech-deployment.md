@@ -6,13 +6,10 @@ course portal and its assigned template/quota first. Read the actual console NAT
 banner; do not copy example IPs, ports, OS versions or capacities from a manual.
 Keep existing VMs, services, credentials and artifacts intact.
 
-The source integrates `main` at `26f260e33766689bcdce4a6db6062a9e1e74475d`
-(including the API/inference merges) and publication PR #98 at
-`fad4e155554902834bfc09802ac78c834d14354d`. The latter includes container PR #88
-at `6bd12575d7b80a1166b2370c0a98790ef7ad5075` and release-validation PR #87 at
-`147e4500a086f4b5ceb7d58c0d121923c6b86915`. These source dependencies still need
-their required human reviews and merges. Source/fixture checks on this branch
-do not establish a release validation, publication or deployment.
+For the [Virtech drill in #103](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103),
+use the [published release procedure](#release-contract-for-79) and
+[transaction runbook](deployment-release.md). The schema-1 candidate procedure
+below cannot establish a published baseline.
 
 On 2 November 2026, VM 2245 ran candidate source
 `962471100c1f50838bd55be9ad4664e693082a0a`, image
@@ -63,7 +60,9 @@ same coordinator lock across checkouts, for example
 target-local lock for commands run on the VM.
 Hold the applicable lock for the entire SSH/scp/build/model operation. The
 deployment and client CLIs take `--lock-file` and fail immediately if it is
-held. Pass the lock into the CLI rather than acquiring it twice in one process.
+held. Each lock must be a regular, single-link file owned by the account with
+mode 0600. The CLI creates it privately if absent. Pass its path to the CLI
+without acquiring the same lock twice.
 Keep one API worker and at most two model threads.
 
 ## Pin the image, checkpoint and configuration
@@ -250,14 +249,16 @@ a claim that these paths or resources exist on Virtech:
 | Incoming selected DVC model | `$CHECKOUT/models/chronos-t5-small-fine-tuned` after authorized retrieval and clean `dvc status` |
 | Read-only checkpoint slot | `$WORK/checkpoint`, mounted at `/app/models/chronos-t5-small-fine-tuned` |
 | Deployment config and receipts | `$WORK/deployment.json` and distinct `$WORK/evidence/*.json` |
-| Shared deployment lock | Operator-supplied absolute `$DEPLOY_LOCK`, identical across release attempts and rollback slots |
+| Shared deployment lock | `DEPLOY_LOCK="$STATE/transaction.lock"` in the persistent mode-0700 [service directory](deployment-release.md#manual-workflow) |
 
 The model remains directory MD5 `0377ee21f89c25da36b95db59841c3d4.dir`, weights
 SHA-256 `746f9c3a9b61d452754f461a64c1529b2c07d8327ab8c33f804daa98c94c8cd9`,
 training run `639eba4cc7e74de08ffab64beee715db`. Verify authorized DVC retrieval
-against the tracked reference before selecting the slot; selection hashes every
-checkpoint file and provisioning checks the copied bytes again. Preserve caches
-and weights. The provenance stays in the image at the tracked sibling path.
+against the tracked reference. Selection, provisioning and preflight compare the
+complete directory with `manifest.model.dvc_md5`. Provisioning checks both source
+and copy. A matching weights hash or a new local SHA-256 fingerprint cannot
+authorize configuration changes or extra files. Preserve caches and weights.
+The provenance stays in the image at the tracked sibling path.
 
 Set `MANIFEST` and `VALIDATION` to the paths above and `IMAGE_REFERENCE` to the
 trusted manifest's immutable `image.reference`. On both the target and separate
@@ -293,13 +294,17 @@ cp "$CHECKOUT/params.yaml" "$WORK/params.yaml"
 chmod 444 "$WORK/params.yaml"
 ```
 
-Use `$CHECKOUT/.venv/bin/python` as `PY`, run from `$CHECKOUT`, and provide measured
-`TARGET_HOSTNAME`, `MEMORY_MB` and an unused private `PORT`. `DEPLOYMENT_ID` must
-be a fresh `endesa75-...` name for the attempt. Parent directories must permit UID
-10001 to traverse to the read-only files; do not grant access to private credential
-directories. Keep all credentials outside the source/build context and evidence.
+Use `$CHECKOUT/.venv/bin/python` as `PY`, run from `$CHECKOUT`, and provide the
+measured `TARGET_HOSTNAME` and `MEMORY_MB`. Choose an unused private `PORT` for
+the baseline and reuse that port for every subsequent slot. Give each slot a
+fresh `endesa75-...` name as `DEPLOYMENT_ID`. Allow UID 10001 to traverse the
+read-only mount parents. Keep credentials outside the mounts, build context
+and evidence.
+Create the service directory once as described in the transaction runbook.
+Use the same lock for the baseline, candidate and drill slots.
 
 ```sh
+DEPLOY_LOCK="$STATE/transaction.lock"
 "$PY" -m src.deployment.select \
   --deployment-id "$DEPLOYMENT_ID" --target-hostname "$TARGET_HOSTNAME" \
   --source-commit "$SOURCE" --image-id "$IMAGE" \
@@ -314,6 +319,12 @@ directories. Keep all credentials outside the source/build context and evidence.
   provision --from-checkpoint "$CHECKOUT/models/chronos-t5-small-fine-tuned"
 "$PY" -m src.deployment --config "$WORK/deployment.json" \
   --lock-file "$DEPLOY_LOCK" --output "$WORK/evidence/preflight.json" preflight
+```
+
+Start only the initial schema-2 baseline directly. Leave candidate and drill
+slots stopped for the transaction runner, which controls the shared port.
+
+```sh
 "$PY" -m src.deployment --config "$WORK/deployment.json" \
   --lock-file "$DEPLOY_LOCK" --output "$WORK/evidence/start.json" start
 ```
@@ -349,11 +360,7 @@ clean stop and direct target-local refusal separately before claiming shutdown.
 Stop/remove remain ownership-fenced even if release evidence/model bytes break,
 so an unusable bundle cannot prevent stopping its own instance.
 
-Before #79 execution, retain a reviewed previous config/manifest/bundle/checkpoint
-slot and prove its recovery path. Hold the stable lock across the complete
-deployment/verification/rollback transaction; do not acquire that same lock again
-inside a child CLI. An orchestrator can invoke `Deployment` methods while holding
-`compute_lock`, or serialize the CLIs under its own distinct transaction lock.
-An individual CLI lock does not serialize gaps between several commands. Registry
-destination/reader access, final human reviews, EDN PR #97 assessment and actual
-release validation/publication/independent startup remain pending prerequisites.
+After the independent client check, [adopt the running baseline](deployment-release.md#manual-workflow).
+The transaction runner holds the same lock across deployment, verification and
+automatic recovery. Helpers inherit its descriptor. Do not wrap the runner in
+another lock or substitute a new lock file for a busy one.
