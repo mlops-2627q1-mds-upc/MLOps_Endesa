@@ -18,6 +18,7 @@ from src.monitoring.types import (
     ReplayConfig,
     ReplayCounts,
     RunInfo,
+    canonical_json,
     sha256,
 )
 
@@ -118,6 +119,19 @@ def _page(after_id: int, limit: int) -> None:
         or not 1 <= limit <= 10000
     ):
         raise ValueError("after_id must be nonnegative and limit must be 1..10000")
+
+
+def _same_config(requested: str, stored: str) -> bool:
+    if requested == stored:
+        return True
+    # Older v1 journals could encode either duration as an integer. Reproduce
+    # only those spellings, keeping every other byte of the declaration exact.
+    candidate, original = json.loads(requested), json.loads(stored)
+    for key in ("timeout_seconds", "retry_delay_seconds"):
+        value = original.get(key)
+        if type(value) is int and value == candidate[key]:
+            candidate[key] = value
+    return canonical_json(candidate) == stored
 
 
 class JournalReader:
@@ -235,9 +249,11 @@ class JournalReader:
         fields = "f.forecast_id, f.state, f.origin, f.input_sha256, s.horizon, s.target_position, s.p10, s.p50, s.p90, s.seasonal_lag48"
         if matched:
             query = f"""SELECT m.id, s.id AS forecast_step_id, {fields},
+                o.state=f.state AND o.position=s.target_position AS valid_join,
                 o.value AS observed_value, o.released_position FROM matches m
                 JOIN steps s ON s.id=m.step_id JOIN forecasts f ON f.forecast_id=s.forecast_id
-                JOIN observations o ON o.id=m.observation_id WHERE m.id>? ORDER BY m.id LIMIT ?"""
+                LEFT JOIN observations o ON o.id=m.observation_id
+                WHERE m.id>? ORDER BY m.id LIMIT ?"""
         else:
             query = f"""SELECT s.id, {fields} FROM steps s
                 JOIN forecasts f ON f.forecast_id=s.forecast_id WHERE s.id>? ORDER BY s.id LIMIT ?"""
@@ -262,14 +278,21 @@ class JournalReader:
         """Export unique released joins, paginating by match ID rather than forecast ID."""
         with self.snapshot():
             info = self.run_info()
-            return [
-                MatchedObservation(
-                    **dict(row),
-                    model_identity=info.model_identity,
-                    source_reference=info.source_reference,
+            matches = []
+            for row in self._step_rows(after_id, limit, True):
+                fields = dict(row)
+                if not fields.pop("valid_join"):
+                    raise ValueError(
+                        "Observation state or position does not match forecast target"
+                    )
+                matches.append(
+                    MatchedObservation(
+                        **fields,
+                        model_identity=info.model_identity,
+                        source_reference=info.source_reference,
+                    )
                 )
-                for row in self._step_rows(after_id, limit, True)
-            ]
+            return matches
 
     def released_observations(
         self, *, after_id: int = 0, limit: int = 1000
@@ -339,8 +362,7 @@ class ReplayJournal(JournalReader):
     def _bind_run(self):
         config_json = self.config.to_json()
         with self.transaction():
-            row = self.connection.execute("SELECT * FROM run").fetchone()
-            if row is None:
+            if self.connection.execute("SELECT 1 FROM run").fetchone() is None:
                 self.connection.execute(
                     "INSERT INTO run VALUES (1,?,?,?,?,?,?,0)",
                     (
@@ -352,15 +374,15 @@ class ReplayJournal(JournalReader):
                         self.config.origin_start,
                     ),
                 )
-            elif (row["config_json"], row["source_sha256"], row["source_reference"]) != (
-                config_json,
-                self.source.source_sha256,
-                self.source.reference,
+            info = self.run_info()
+            if (
+                info.source_sha256 != self.source.source_sha256
+                or info.source_reference != self.source.reference
+                or not _same_config(config_json, info.config_json)
             ):
                 raise ReplayJournalMismatchError(
                     "Journal source/config/model mismatch; use the original run or a new journal"
                 )
-            self.run_info()
 
     def next_index(self) -> int:
         """Read the first uncommitted request index."""

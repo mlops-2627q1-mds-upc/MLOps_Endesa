@@ -109,6 +109,7 @@ class ReplayConfig:
                 or (value == 0 and not zero_allowed)
             ):
                 raise ValueError(f"{name} is outside its bounded range")
+            object.__setattr__(self, name, float(value))
         endpoint = urlsplit(self.endpoint)
         if (
             endpoint.scheme not in ("http", "https")
