@@ -93,7 +93,7 @@ The release validation job retrieves its inputs from DVC. The publication
 workflow is designed to push the image to private GHCR and retain the release
 manifest in GitHub Actions. The manifest ties the digest to the source,
 checkpoint, configuration and validation run. First successful publication is
-pending. PR #123 requires both workflows to run in a private evidence repository
+pending. PR #123 proposes running both workflows in a private repository
 so their artifacts and logs stay private. [Publication workflow](image-publication.md) ·
 [#78][publication-issue] · [PR #123][private-evidence-pr]
 
@@ -110,11 +110,12 @@ ordered p10, p50 and p90 values from the selected checkpoint. The host port `180
 loopback and the container had a 2.75 GiB memory limit.
 [November deployment record](virtech-deployment.md)
 
-The build on the VM returned 404 for `/metrics`. Prometheus and Grafana are
-configured in the Compose stack and have local test evidence. The grey
-dashes mark first publication to GHCR, the release rollout and rollback
-drill, and monitoring on the VM. Each needs its own check. [Monitoring
-scenarios](monitoring-scenarios.md) · [#78][publication-issue] ·
+The November build returned 404 for `/metrics`. On 12 December we tested
+two newer builds on a separate port on the same VM. Prometheus picked up
+the API metrics and Grafana showed the service going down and coming back.
+The [test record][rollout-issue] covers the local images. The dashed steps
+in the diagram still need to run with the published image.
+[Monitoring scenarios](monitoring-scenarios.md) · [#78][publication-issue] ·
 [#102][archive-issue] · [#103][rollout-issue]
 
 ## Forecast sequence
