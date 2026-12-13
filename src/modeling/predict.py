@@ -197,6 +197,13 @@ class ChronosForecaster:
             "p10": lower.tolist(),
             "p50": median.tolist(),
             "p90": upper.tolist(),
+            **self.metadata(),
+        }
+
+    def metadata(self) -> dict:
+        """Describe this loaded model without sampling, reading weights or exposing paths."""
+        cfg = self.config
+        return {
             "model_id": "chronos-t5-small-fine-tuned" if self._checkpoint else cfg.model_id,
             "model_revision": (
                 f"local-sha256:{self._checkpoint['sha256']}"

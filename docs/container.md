@@ -46,7 +46,7 @@ Retrieve the selected artifact using existing authorized DVC access, following
 the [inference setup](inference.md), or reuse an already retrieved copy:
 
 ```sh
-uv run --locked dvc pull models/chronos-t5-small-fine-tuned.dvc
+uv run --locked dvc pull -r origin models/chronos-t5-small-fine-tuned.dvc
 checkpoint_dir="$(pwd)/models/chronos-t5-small-fine-tuned"
 ```
 

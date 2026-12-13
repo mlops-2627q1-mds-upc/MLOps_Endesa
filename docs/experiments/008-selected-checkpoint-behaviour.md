@@ -95,13 +95,12 @@ recorded commit and all model processes ended, as the
 ## Reproduction
 
 Use the recorded source commit in a clean checkout. Install the locked optional
-environment and restore only the required artifacts with your own DVC access:
+environment. Use your DVC account to retrieve the model and versioned split.
 
 ```sh
 uv sync --locked --dev --extra forecast
 uv run --locked --extra forecast dvc pull -r origin \
-  models/chronos-t5-small-fine-tuned.dvc \
-  data/processed/train.parquet data/processed/validation.parquet
+  models/chronos-t5-small-fine-tuned.dvc split
 ```
 
 Create the ignored resource copy and print both configuration hashes:

@@ -31,7 +31,7 @@ on:
         required: true
         type: string
       validation_artifact_id:
-        description: Unexpired release-validation artifact ID for that attempt
+        description: Unexpired sanitized release-validation artifact ID for that attempt
         required: true
         type: string
       validation_artifact_digest:
@@ -47,7 +47,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  context:
+    uses: ./.github/workflows/release-context.yml
   publish:
+    needs: context
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -56,34 +59,14 @@ jobs:
       actions: read
       packages: write
     env:
-      SOURCE_SHA: ${{ inputs.source_sha }}
-      IMAGE_REPOSITORY: ${{ inputs.image_repository }}
       FIRST_PUBLICATION: ${{ inputs.first_publication }}
-      RELEASE_VERSION: ${{ inputs.release_version }}
-      VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
-      VALIDATION_ATTEMPT: ${{ inputs.validation_run_attempt }}
-      VALIDATION_ARTIFACT_ID: ${{ inputs.validation_artifact_id }}
-      VALIDATION_ARTIFACT_DIGEST: ${{ inputs.validation_artifact_digest }}
     steps:
-      - name: Reject a different dispatch source
-        run: |
-          python3 - <<'PY'
-          import os, re
-          source = os.environ['SOURCE_SHA']
-          if not re.fullmatch(r'[0-9a-f]{40}', source) or source != os.environ['GITHUB_SHA']:
-              raise SystemExit('source_sha must equal the reviewed main SHA of this dispatch')
-          for key in ('VALIDATION_RUN_ID', 'VALIDATION_ATTEMPT', 'VALIDATION_ARTIFACT_ID'):
-              if not re.fullmatch(r'[1-9][0-9]{0,19}', os.environ[key]):
-                  raise SystemExit('Use explicit positive Actions run/attempt/artifact IDs')
-          if not re.fullmatch(r'sha256:[0-9a-f]{64}', os.environ['VALIDATION_ARTIFACT_DIGEST']):
-              raise SystemExit('Pin the Actions artifact SHA-256 digest')
-          PY
       - name: Keep registry credentials in the runner's private directory
         run: |
           printf 'DOCKER_CONFIG=%s/endesa-publication-docker\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
@@ -92,20 +75,39 @@ jobs:
       - name: Install locked evidence-checking dependencies
         timeout-minutes: 10
         run: uv sync --locked --dev
-      - name: Validate the explicit destination and version
+      - name: Validate the commit, destination and validation run
         run: |
           uv run --no-sync python - <<'PY'
-          import os, re
+          import json, os, re
+          from pathlib import Path
           from src.ghcr_privacy import DESTINATION
           from src.release_manifest import VERSION
-          repository = os.environ['IMAGE_REPOSITORY']
-          if repository != DESTINATION:
-              raise SystemExit('Only the selected private GHCR destination is permitted')
-          if not re.fullmatch(VERSION, os.environ['RELEASE_VERSION']):
-              raise SystemExit('Use a version such as v0.1.0')
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as stream:
-              stream.write('REGISTRY=ghcr.io\n')
-              stream.write(f'IMAGE_TAG={os.environ["RELEASE_VERSION"]}-{os.environ["SOURCE_SHA"]}\n')
+          inputs = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["inputs"]
+          source = os.environ["GITHUB_SHA"]
+          if inputs["source_sha"] != source or not re.fullmatch(r"[a-f0-9]{40}", source):
+              raise SystemExit("Select the reviewed commit on main")
+          if inputs["image_repository"] != DESTINATION:
+              raise SystemExit("Use the project's GHCR package")
+          version = inputs["release_version"]
+          if not re.fullmatch(VERSION, version):
+              raise SystemExit("Use a version such as v0.1.0")
+          pins = {
+              "VALIDATION_RUN_ID": inputs["validation_run_id"],
+              "VALIDATION_ATTEMPT": inputs["validation_run_attempt"],
+              "VALIDATION_ARTIFACT_ID": inputs["validation_artifact_id"],
+          }
+          if not all(re.fullmatch(r"[1-9][0-9]{0,19}", value) for value in pins.values()):
+              raise SystemExit("Use positive numeric Actions IDs")
+          digest = inputs["validation_artifact_digest"]
+          if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+              raise SystemExit("Pin the validation artifact SHA-256 digest")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+              for key, value in pins.items():
+                  print(f"{key}={value}", file=stream)
+              print(f"VALIDATION_ARTIFACT_DIGEST={digest}", file=stream)
+              print(f"SOURCE_SHA={source}", file=stream)
+              print(f"IMAGE_REPOSITORY={DESTINATION}", file=stream)
+              print(f"IMAGE_TAG={version}-{source}", file=stream)
           PY
           mkdir -p temporary/image-publication
       - name: Retrieve the selected successful validation attempt and artifact
@@ -113,6 +115,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          exec > /dev/null 2>&1
           timeout 20 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VALIDATION_RUN_ID/attempts/$VALIDATION_ATTEMPT" \
             > temporary/image-publication/validation-run.json
           timeout 20 gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$VALIDATION_ARTIFACT_ID" \
@@ -144,6 +148,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          exec > /dev/null 2>&1
           bootstrap=(--phase before)
           if [ "$FIRST_PUBLICATION" = true ]; then bootstrap+=(--first-publication); fi
           uv run --no-sync python -m src.ghcr_privacy --repository "$IMAGE_REPOSITORY" \
@@ -153,21 +158,22 @@ jobs:
         env:
           WORKFLOW_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          exec > /dev/null 2>&1
           printf '%s' "$WORKFLOW_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       - name: Refuse an occupied version or an ambiguous registry response
         timeout-minutes: 2
         run: |
-          if docker manifest inspect "$IMAGE_REPOSITORY:$IMAGE_TAG" > temporary/image-publication/tag-check.log 2>&1; then
-            echo 'This version/source tag exists; retain its release record and choose a different version.' >&2
-            exit 1
-          fi
-          if ! grep -Eiq 'manifest unknown|no such manifest' temporary/image-publication/tag-check.log; then
-            echo 'Could not establish that the tag is absent; check agreed registry access before retrying.' >&2
+          exec > /dev/null 2>&1
+          tag_check="$RUNNER_TEMP/endesa-tag-check.log"
+          if docker manifest inspect "$IMAGE_REPOSITORY:$IMAGE_TAG" > "$tag_check" 2>&1 ||
+            ! grep -Eiq 'manifest unknown|no such manifest' "$tag_check"; then
             exit 1
           fi
       - name: Locate retained validation evidence
         id: evidence
         run: |
+          exec > /dev/null 2>&1
           uv run --no-sync python - <<'PY'
           import os
           from pathlib import Path
@@ -181,6 +187,7 @@ jobs:
         env:
           VALIDATION_DIR: ${{ steps.evidence.outputs.directory }}
         run: |
+          exec > /dev/null 2>&1
           uv run --no-sync python -m src.release_manifest check \
             --validation-dir "$VALIDATION_DIR" \
             --source-sha "$SOURCE_SHA" --repository "$IMAGE_REPOSITORY" \
@@ -188,6 +195,8 @@ jobs:
       - name: Build the allowlisted locked CPU image
         timeout-minutes: 12
         run: |
+          set -euo pipefail
+          exec > /dev/null 2>&1
           docker build --platform linux/amd64 --build-arg GIT_SHA="$SOURCE_SHA" \
             --tag "$IMAGE_REPOSITORY:$IMAGE_TAG" .
           docker image inspect "$IMAGE_REPOSITORY:$IMAGE_TAG" > temporary/image-publication/built-image-inspect.json
@@ -198,6 +207,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          exec > /dev/null 2>&1
           uv run --no-sync python -m src.release_manifest check \
             --validation-dir "$VALIDATION_DIR" --source-sha "$SOURCE_SHA" \
             --repository "$IMAGE_REPOSITORY" --version "$IMAGE_TAG" --architecture amd64 \
@@ -206,7 +216,8 @@ jobs:
           if [ "$FIRST_PUBLICATION" = true ]; then bootstrap+=(--first-publication); fi
           uv run --no-sync python -m src.ghcr_privacy --repository "$IMAGE_REPOSITORY" \
             "${bootstrap[@]}" --output temporary/image-publication/ghcr-before-push.json
-          docker push "$IMAGE_REPOSITORY:$IMAGE_TAG" | tee temporary/image-publication/push.log
+          docker push "$IMAGE_REPOSITORY:$IMAGE_TAG"
+          touch temporary/image-publication/pushed
           uv run --no-sync python -m src.ghcr_privacy --repository "$IMAGE_REPOSITORY" \
             --phase after --output temporary/image-publication/ghcr-after.json
           docker image inspect "$IMAGE_REPOSITORY:$IMAGE_TAG" > temporary/image-publication/image-inspect.json
@@ -215,32 +226,30 @@ jobs:
             --repository "$IMAGE_REPOSITORY" --version "$IMAGE_TAG" --architecture amd64 \
             --image-inspect temporary/image-publication/image-inspect.json \
             --output temporary/image-publication/manifest.json
-      - name: Retain reports and publication receipts, including failures
+      - name: End registry authentication
         if: always()
+        timeout-minutes: 2
+        run: |
+          exec > /dev/null 2>&1
+          if [[ -n "${DOCKER_CONFIG:-}" && -f "$DOCKER_CONFIG/config.json" ]]; then
+            docker logout ghcr.io
+          fi
+      - name: Prepare sanitized publication evidence
+        run: uv run --no-sync python -m src.release_evidence publication > /dev/null 2>&1
+      - name: Retain sanitized publication evidence
+        if: success()
         timeout-minutes: 2
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: image-publication-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            temporary/image-publication/manifest.json
-            temporary/image-publication/image-inspect.json
-            temporary/image-publication/built-image-inspect.json
-            temporary/image-publication/ghcr-*.json
-            temporary/image-publication/*.log
-            temporary/release-validation/**/report.json
-            temporary/release-validation/**/identities.json
-            temporary/release-validation/**/handoff.json
-            temporary/release-validation/**/handoff.sha256
-            temporary/release-validation/**/actions-provenance.json
-            temporary/release-validation/**/validation-artifact.zip
-            temporary/release-validation/**/*.log
-            temporary/release-validation/**/params-cpu2.yaml
-            temporary/release-validation/**/minimum-functionality.json
-            temporary/release-validation/**/directional/**/*.json
-            temporary/release-validation/**/data-check/reports/*.json
-          if-no-files-found: warn
-          retention-days: 14
-      - name: End registry authentication
-        if: always()
+          path: temporary/public/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Summarize failure
+        if: failure()
         run: |
-          if [ -n "${REGISTRY:-}" ]; then docker logout "$REGISTRY"; fi
+          if [[ -f temporary/image-publication/pushed ]]; then
+            echo 'GHCR accepted the push. Check the tag and package visibility before retrying.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Publication stopped before a successful push was recorded.' >> "$GITHUB_STEP_SUMMARY"
+          fi

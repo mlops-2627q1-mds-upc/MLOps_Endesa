@@ -44,17 +44,30 @@ def verify_release(config):
 import json
 from pathlib import Path
 class Deployment:
-    def __init__(self,config): self.config=config
+    def __init__(self,config):
+        self.config=config
+        self.parser_present=True
+        self.baseline_running=Path('running-baseline').is_file()
     def target(self): return {'fixture':True}
-    def preflight(self): return {'fixture_source':SOURCE,'model':self.config.checkpoint_sha256}
+    def preflight(self):
+        if self.baseline_running and self.parser_present:
+            raise RuntimeError('interrupted parser still exists')
+        return {'fixture_source':SOURCE,'model':self.config.checkpoint_sha256}
     def receipt(self,verified=None): return self.preflight()
     def start(self):
         raise RuntimeError('fixture candidate readiness failed')
     def owned(self,name=None):
-        return {'Id': 'fixture-container','Image':self.config.image_id,
-                'State': {'Running':False,'ExitCode':3,'OOMKilled':False}}
-    def docker(self,*args): return self.config.deployment_id + '-preflight\\n' + self.config.deployment_id
-    def lifecycle(self,action): return {'status':'passed','running':False,'clean_shutdown':True}
+        return {'Id': 'fixture-parser' if name else 'fixture-container',
+                'Image':self.config.image_id,
+                'State': {'Running': self.baseline_running and name is None,
+                          'ExitCode':3,'OOMKilled':False}}
+    def docker(self,*args):
+        if args == ('rm', 'fixture-parser'):
+            self.parser_present=False
+        return self.config.deployment_id + '-preflight\\n' + self.config.deployment_id
+    def lifecycle(self,action):
+        assert not self.baseline_running, 'running baseline was stopped'
+        return {'status':'passed','running':False,'clean_shutdown':True}
 """.replace("SOURCE", repr(marker * 40)),
         "src/deployment/verify.py": "def verify(*args,**kwargs): return {'status':'failed','fixture_only':True}\n",
     }
@@ -135,6 +148,18 @@ def test_broken_release_binding_does_not_prevent_owned_candidate_quiescence(sour
     assert response["status"] == "passed"
     assert response["result"]["running"] is False
     assert response["result"]["interrupted_parsers"][0]["state"]["ExitCode"] == 3
+
+
+def test_restore_cleans_the_owned_parser_without_stopping_the_running_baseline(sources):
+    store, slots = sources
+    (Path(slots[0]["checkout"]) / "running-baseline").touch()
+    with store.locked() as descriptor:
+        response = SourceRunner(store).run(
+            slots[0], "restore", {}, store.attempt() / "restore.json", descriptor
+        )
+    assert response["status"] == "passed"
+    assert response["result"]["reused_running"] is True
+    assert response["interrupted_parsers"][0]["id"] == "fixture-parser"
 
 
 def test_missing_interpreter_and_helper_import_failure_are_not_success(sources):
