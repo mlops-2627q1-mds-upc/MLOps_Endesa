@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 import gc
 import json
+import math
 from pathlib import Path
 import time
 from typing import Annotated
@@ -48,14 +49,15 @@ def run_round(
     with the next one. No run starts after `max_hours`. The summary file is rewritten
     after every run, so it is complete up to the last finished run.
     """
-    if not options or not seeds or max_hours <= 0:
-        raise ValueError("Give at least one option and one seed, and a positive time budget")
+    budget_seconds = max_hours * 3600
+    if not options or not seeds or not math.isfinite(budget_seconds) or budget_seconds <= 0:
+        raise ValueError("Give at least one option, one seed and a finite positive time budget")
     for option in options:
         # Fails before any training if an option name is unknown.
         train.FineTuneConfig.from_params(params_path, option)
     summary_dir.mkdir(parents=True, exist_ok=True)
     summary_path = summary_dir / f"round-{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
-    deadline = time.monotonic() + max_hours * 3600
+    deadline = time.monotonic() + budget_seconds
     results = []
     for option in options:
         for seed in seeds:
@@ -86,7 +88,11 @@ def run_round(
                 logger.exception(f"{option} with seed {seed} failed")
                 entry["error"] = f"{type(error).__name__}: {error}"
             finally:
-                release_gpu_memory()
+                try:
+                    release_gpu_memory()
+                except Exception as error:  # noqa: BLE001 - preserve the original run outcome
+                    logger.exception(f"GPU cleanup failed for {option} with seed {seed}")
+                    entry["cleanup_error"] = f"{type(error).__name__}: {error}"
             results.append(entry)
             summary_path.write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
     logger.info(f"Round summary: {summary_path}")
@@ -106,7 +112,7 @@ def main(
         option, seed, params_path=params_path, tracking_uri=tracking_uri, max_hours=max_hours
     )
     typer.echo(json.dumps(results, indent=2, allow_nan=False))
-    if any("error" in result or "skipped" in result for result in results):
+    if any({"error", "skipped", "cleanup_error"}.intersection(result) for result in results):
         raise typer.Exit(code=1)
 
 

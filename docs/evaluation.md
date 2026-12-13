@@ -189,7 +189,9 @@ uv run python -m src.modeling.fine_tune_round --option 1-reference --option 2-lo
 
 The round command continues after a failed run and records each outcome under
 `reports/fine-tuning/`. It prints the complete summary and exits with status 1
-if any run failed or the time budget prevented a run from starting.
+if a run failed, GPU cleanup failed or the time budget prevented a run from
+starting. A cleanup error is recorded separately so the original outcome
+remains visible. Use a finite, positive value for `--max-hours`.
 
 Each training run saves its checkpoints under `models/fine-tuning/<training run ID>/`,
 which Git ignores: `final` loads with `from_pretrained`, `step-<n>` are intermediate

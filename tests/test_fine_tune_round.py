@@ -127,6 +127,7 @@ def test_unknown_option_stops_the_round_before_any_training(params, tmp_path, mo
     [
         ([{"mean_mase": 0.5}], 0),
         ([{"error": "training failed"}], 1),
+        ([{"mean_mase": 0.5, "cleanup_error": "cleanup failed"}], 1),
         ([{"error": "training failed"}, {"mean_mase": 0.5}], 1),
         ([{"mean_mase": 0.5}, {"skipped": "time budget"}], 1),
     ],
@@ -138,3 +139,46 @@ def test_round_cli_prints_every_outcome_and_signals_incomplete_runs(
     result = CliRunner().invoke(fine_tune_round.app, ["--option", "1-reference", "--seed", "7"])
     assert result.exit_code == exit_code
     assert json.loads(result.stdout) == outcomes
+
+
+@pytest.mark.parametrize("hours", [float("nan"), float("inf"), 1e308, 0, -1])
+def test_unbounded_or_nonpositive_budget_rejected_before_training(
+    params, tmp_path, monkeypatch, hours
+):
+    monkeypatch.setattr(train, "fine_tune", lambda **_: pytest.fail("trained"))
+    with pytest.raises(ValueError, match="finite positive time budget"):
+        fine_tune_round.run_round(
+            ["1-reference"], [7], params_path=params, summary_dir=tmp_path, max_hours=hours
+        )
+    assert not list(tmp_path.glob("round-*.json"))
+
+
+def test_cleanup_failure_preserves_both_failed_and_scored_runs(params, tmp_path, monkeypatch):
+    def train_fixture(*, seed, **_):
+        if seed == 7:
+            raise ValueError("training failed")
+        return {"run_id": "train-8", "checkpoint": {"path": "ckpt"}}
+
+    # Seed 7 fails during training. Seed 8 frees memory before evaluation.
+    # Both attempts fail during their final cleanup.
+    fail_cleanup = iter([True, False, True])
+
+    def cleanup():
+        if next(fail_cleanup):
+            raise RuntimeError("cleanup failed")
+
+    monkeypatch.setattr(train, "fine_tune", train_fixture)
+    monkeypatch.setattr(fine_tune_round, "release_gpu_memory", cleanup)
+    monkeypatch.setattr(
+        evaluate,
+        "evaluate",
+        lambda **_: {"results": {"chronos": {"run_id": "eval-8", "metrics": {"mean.mase": 0.5}}}},
+    )
+    results = fine_tune_round.run_round(
+        ["1-reference"], [7, 8], params_path=params, summary_dir=tmp_path
+    )
+    assert results[0]["error"] == "ValueError: training failed"
+    assert results[1]["evaluation_run_id"] == "eval-8"
+    assert all(row["cleanup_error"] == "RuntimeError: cleanup failed" for row in results)
+    (summary,) = tmp_path.glob("round-*.json")
+    assert json.loads(summary.read_text()) == results
