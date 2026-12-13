@@ -6,6 +6,11 @@ the release checks. The report includes a bibliography and an annex built from
 the numbered entries in the notebook index. Entries marked as proposals in the
 index carry a label that team agreement is pending.
 
+The repository also includes a 24-slide interactive talk and speaker notes in
+`docs/delivery/slidev/`. See its README for offline export instructions. The
+commands below build the report and 16-slide Beamer talk. The Slidev source
+is separate from the submission ZIP.
+
 The report uses pdfLaTeX. The 16:9 presentation uses Beamer with editable TikZ and
 pgfplots figures. This reuses the installed TeX workflow and needs no model,
 dataset, browser, service, network access or new Python dependencies. The PDF

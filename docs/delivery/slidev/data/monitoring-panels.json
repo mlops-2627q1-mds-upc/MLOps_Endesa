@@ -1,0 +1,200 @@
+{
+  "uid": "endesa-recorded-run",
+  "title": "Endesa \u00b7 Selected Chronos run",
+  "timezone": "utc",
+  "schemaVersion": 40,
+  "editable": true,
+  "panels": [
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "CPU cores",
+      "description": "CPU seconds per wall second for this API process and its native threads; not host load or a percentage of container allocation.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "endesa-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(process_cpu_seconds_total{job=\"forecast-api\"}[20s]) and on(job, instance) (up{job=\"forecast-api\"} == 1)",
+          "legendFormat": "CPU cores",
+          "instant": false,
+          "interval": "5s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No telemetry",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5FD4E6"
+          },
+          "custom": {
+            "lineWidth": 3,
+            "fillOpacity": 14,
+            "axisLabel": "",
+            "showPoints": "never",
+            "lineInterpolation": "linear"
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "hidden",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Resident memory",
+      "description": "API process resident memory; excludes other processes and is not a cgroup working set or memory limit.",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "endesa-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"forecast-api\"} and on(job, instance) (up{job=\"forecast-api\"} == 1)",
+          "legendFormat": "Resident memory",
+          "instant": false,
+          "interval": "5s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "No telemetry",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#C0A2FF"
+          },
+          "custom": {
+            "lineWidth": 3,
+            "fillOpacity": 14,
+            "axisLabel": "",
+            "showPoints": "never",
+            "lineInterpolation": "linear"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "hidden",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Service availability and alert state",
+      "type": "state-timeline",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "endesa-prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"forecast-api\"}",
+          "interval": "5s",
+          "legendFormat": "Forecast API",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "2 + (max(ALERTS{alertname=\"ForecastApiDown\",alertstate=\"firing\"}) or vector(0))",
+          "interval": "5s",
+          "range": true,
+          "legendFormat": "Down alert",
+          "instant": false
+        }
+      ],
+      "options": {
+        "mergeValues": true,
+        "showValue": "always",
+        "rowHeight": 0.8,
+        "alignValue": "center",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 90,
+            "spanNulls": false
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-blue"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "color": "#A64150",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Up",
+                  "color": "#277466",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Clear",
+                  "color": "#3F5688",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Firing",
+                  "color": "#9B502E",
+                  "index": 3
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

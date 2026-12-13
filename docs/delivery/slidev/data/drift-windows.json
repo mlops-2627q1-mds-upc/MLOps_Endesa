@@ -1,0 +1,82 @@
+[
+  {
+    "baseline_alerts": [],
+    "bounds": [
+      195888,
+      198576
+    ],
+    "seasonal_adjusted_alerts": [],
+    "window": 1
+  },
+  {
+    "baseline_alerts": [],
+    "bounds": [
+      198576,
+      201264
+    ],
+    "seasonal_adjusted_alerts": [
+      "TAS"
+    ],
+    "window": 2
+  },
+  {
+    "baseline_alerts": [
+      "QLD",
+      "TAS"
+    ],
+    "bounds": [
+      201264,
+      203952
+    ],
+    "seasonal_adjusted_alerts": [
+      "NSW",
+      "VIC",
+      "QLD"
+    ],
+    "window": 3
+  },
+  {
+    "baseline_alerts": [
+      "NSW",
+      "QLD",
+      "SA"
+    ],
+    "bounds": [
+      203952,
+      206640
+    ],
+    "seasonal_adjusted_alerts": [
+      "VIC",
+      "QLD",
+      "SA"
+    ],
+    "window": 4
+  },
+  {
+    "baseline_alerts": [
+      "NSW",
+      "VIC",
+      "SA"
+    ],
+    "bounds": [
+      206640,
+      209328
+    ],
+    "seasonal_adjusted_alerts": [
+      "NSW",
+      "VIC",
+      "QLD",
+      "SA"
+    ],
+    "window": 5
+  },
+  {
+    "baseline_alerts": [],
+    "bounds": [
+      209328,
+      212016
+    ],
+    "seasonal_adjusted_alerts": [],
+    "window": 6
+  }
+]
