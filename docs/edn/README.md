@@ -28,9 +28,9 @@ took part and how we used AI.
 | [EDN-021: When to show forecast errors on the dashboard](0021-forecast-quality.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
 | [EDN-022: Choosing a virtual machine on Virtech](0022-virtech-deployment.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
 | [EDN-023: How long does it take to get the first forecast?](0023-serving-benchmark.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-024: How can a teammate tell which version we tested?](0024-private-image-publication.md) | 2026-12-07 | M5 | Proposed. [Two private builds and an independent pull](../evidence/virtech-release-2026-12-12.md#verification-from-two-machines) verified on 12 December. |
-| [EDN-025: How do we know the previous version is back?](0025-target-local-release-rollback.md) | 2026-12-07 | M5 | Proposed. [Upgrade and recovery](../evidence/virtech-release-2026-12-12.md#upgrade-and-controlled-failure) tested on Virtech on 12 December. |
-| [EDN-026: Which release results do we need to share?](0026-release-evidence.md) | 2026-12-12 | M5 | Proposed. [Three Actions archives](../evidence/virtech-release-2026-12-12.md#from-validation-to-startup) expire on 12 March 2027. |
+| [EDN-024: How can a teammate tell which version we tested?](0024-private-image-publication.md) | 2026-12-07 | M5 | Accepted. [Two private builds and an independent pull](../evidence/virtech-release-2026-12-12.md#verification-from-two-machines) verified on 12 December. |
+| [EDN-025: How do we know the previous version is back?](0025-target-local-release-rollback.md) | 2026-12-07 | M5 | Accepted. [Upgrade and recovery](../evidence/virtech-release-2026-12-12.md#upgrade-and-controlled-failure) tested on Virtech on 12 December. |
+| [EDN-026: Which release results do we need to share?](0026-release-evidence.md) | 2026-12-12 | M5 | Accepted. [Three Actions archives](../evidence/virtech-release-2026-12-12.md#from-validation-to-startup) expire on 12 March 2027. |
 
 Dídac Cayuela made the engineering decisions he describes in EDN-013 to
 EDN-026. When he was unsure of the options, he asked Codex to research
@@ -46,9 +46,11 @@ on 5 December and [approved them in PR #97](https://github.com/mlops-2627q1-mds-
 on 7 December. The dates in the index are the dates we recorded the
 entries. The later results identify when each test took place.
 
-EDN-024 to EDN-026 describe choices Dídac put into practice. The team
-still needs to review the proposed policies for [publication and recovery](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)
-and [evidence retention](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
+On 13 December 2026, Dídac confirmed that all five team members
+(Dídac Cayuela, Pau Adal, Antoni Lopera, Sindri Másson and Pablo Pérez Cano)
+had agreed on Discord to adopt the decisions in EDN-024 to EDN-026.
+[Pablo](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104#issuecomment-7675202101) and
+[Pau](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104#issuecomment-7676533458) also recorded their agreement in issue #104.
 
 ## Adding an entry
 
