@@ -177,15 +177,6 @@ def write_build_values(output: Path, run: dict, *, final: bool, edn_count: int) 
 
 def write_report_comparisons(output: Path, states: list[dict]) -> None:
     """Compare matched observations and the two saved synthetic forecast series."""
-    api = (ROOT / "docs/api.md").read_text()
-    response = json.loads(api.split("```json\n", 1)[1].split("```", 1)[0])
-    with (output / "forecast.csv").open("w", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(("step", "lo", "median", "hi"))
-        series = zip(response["p10"], response["p50"], response["p90"], strict=True)
-        for step, (lo, median, hi) in enumerate(series, 1):
-            writer.writerow((step, lo, median, hi))
-
     rows = []
     total = covered = 0
     for row in states:
@@ -503,6 +494,7 @@ def build(output: Path, *, final: bool = False) -> dict:
             *SOURCE.glob("*.txt"),
             *SOURCE.glob("*.md"),
             SOURCE / "gx-tas.png",
+            SOURCE / "upc-fib.png",
             *entries,
             *(ROOT / name for name in (CI_EVIDENCE, *EVIDENCE, *BEHAVIOUR, *DOCUMENTS)),
         }

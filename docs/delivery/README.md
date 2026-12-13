@@ -37,7 +37,8 @@ and still need to time a rehearsal.
 
 Run the draft build from the repository root with Python 3.11+, pdfLaTeX,
 Poppler (`pdfinfo`, `pdftotext`) and qpdf. The report uses the TeX Live
-packages `sourcesanspro`, `ly1`, `inconsolata` and `titlesec` alongside TikZ and pgfplots.
+packages `libertinus`, `libertinus-type1`, `sourcesanspro`, `inconsolata` and
+`titlesec` alongside TikZ and pgfplots.
 
 ```sh
 python3 docs/delivery/build.py
@@ -56,13 +57,16 @@ The draft build writes to `temporary/issue-85/artifacts` and the final build
 writes to `temporary/issue-85/artifacts-final`. Use `--output` to choose another
 directory under `temporary/`.
 
-The builder writes all outputs under ignored `temporary/`. It reads the
-recorded API response in `docs/api.md` and the two minimum-functionality
-reports to plot the synthetic forecast and compare errors on the same
-continuation. The monitoring JSON
-supplies the interval counts, coverage, serving times and outage timeline.
-The builder writes the chart inputs and the EDN annex to the output directory
-and compiles each PDF twice.
+The builder compares errors from the two minimum-functionality reports
+on the same synthetic series. The monitoring JSON supplies the interval
+counts, coverage, serving times and outage timeline. The builder writes
+the chart inputs and the EDN annex to the output directory and compiles
+each PDF twice.
+
+The UPC and FIB marks on the cover come from page 1 of the faculty's
+[Manual del sistema de gestió documental](https://www.fib.upc.edu/sites/fib/files/documents/fib/qualitat-manual_del_sistema_de_gestio_documental.pdf).
+The source archive includes the image extracted from that page as
+[`upc-fib.png`](upc-fib.png). LaTeX places each mark separately.
 
 The report includes a crop of the raw TAS validation page (`gx-tas.png`).
 On 11 December 2026 the report revision used a local copy of the archive
