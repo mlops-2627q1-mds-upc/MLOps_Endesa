@@ -51,7 +51,11 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--retry-delay-seconds", type=float, default=0.1)
     run.add_argument("--max-forecasts", type=int, default=1)
     run.add_argument("--max-seconds", type=float, default=60)
-    run.add_argument("--release-through", type=int)
+    run.add_argument(
+        "--release-through",
+        type=int,
+        help="Advance the observation clock, deferring its final position until all forecasts commit",
+    )
     args = parser.parse_args(argv)
     try:
         if args.command == "run":
@@ -72,12 +76,15 @@ def main(argv: list[str] | None = None) -> int:
                 args.retry_delay_seconds,
             )
             with Replay(args.journal, source, config) as replay:
-                replay.run(
+                counts = replay.run(
                     max_forecasts=args.max_forecasts,
                     max_seconds=args.max_seconds,
                     resume_attempt_limit=args.resume_attempt_limit,
                 )
-                if args.release_through is not None:
+                if args.release_through is not None and (
+                    counts.next_origin is None
+                    or args.release_through != config.final_release_position
+                ):
                     replay.release(args.release_through)
         with JournalReader(args.journal) as reader, reader.snapshot():
             print(

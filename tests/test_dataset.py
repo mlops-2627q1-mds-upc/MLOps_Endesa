@@ -72,9 +72,10 @@ def test_download_preserves_state_values_and_positional_indexes(
         "SA": [1000.25],
         "TAS": [-61.8178845, 1252.9437, -0.5],
     }
-    assert {path.name for path in output_dir.iterdir()} == {
+    assert {path.name for path in output_dir.iterdir()} == {".gitkeep"} | {
         f"{state}.parquet" for state in expected
     }
+    assert (output_dir / ".gitkeep").read_bytes() == b""
     for state, values in expected.items():
         actual = pd.read_parquet(output_dir / f"{state}.parquet")
         series = pd.Series(
@@ -84,6 +85,16 @@ def test_download_preserves_state_values_and_positional_indexes(
             name=state,
         )
         pd.testing.assert_frame_equal(actual, series.to_frame())
+
+
+def test_nonempty_marker_stops_the_rebuild_before_writing_tables(tmp_path, serve_archive):
+    serve_archive(_archive(RECORDS))
+    marker = tmp_path / ".gitkeep"
+    marker.write_bytes(b"keep this")
+    with pytest.raises(ValueError, match="empty .gitkeep"):
+        dataset.main(output_dir=tmp_path)
+    assert list(tmp_path.iterdir()) == [marker]
+    assert marker.read_bytes() == b"keep this"
 
 
 @pytest.mark.parametrize("existing_output", [False, True], ids=["new-output", "existing-output"])

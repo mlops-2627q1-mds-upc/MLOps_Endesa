@@ -3,6 +3,8 @@
 from collections import Counter
 from copy import deepcopy
 from dataclasses import asdict, replace
+from decimal import Decimal
+from functools import partial
 import json
 import socket
 import sqlite3
@@ -23,9 +25,10 @@ from src.api.app import create_app
 from src.api.settings import Settings
 from src.monitoring import JournalReader, ModelIdentity, ReplayConfig
 from src.monitoring.__main__ import main
-from src.monitoring.journal import ReplayAttemptBudgetError, ReplayBusyError
+from src.monitoring.journal import ReplayAttemptBudgetError, ReplayBusyError, ReplayJournal
 from src.monitoring.replay import Replay, ReplayRequestError
 from src.monitoring.source import ReplaySource
+from src.monitoring.types import canonical_json, sha256
 from src.splits import SplitConfig
 
 
@@ -435,6 +438,7 @@ def test_malformed_or_oversized_response_is_bounded(setup_replay, content):
         {"origin_stop": 560},
         {"endpoint": "http://other.invalid:8000"},
         {"timeout_seconds": 5},
+        {"retry_delay_seconds": 0.1},
     ],
 )
 def test_different_config_cannot_resume_an_existing_journal(setup_replay, change):
@@ -544,6 +548,140 @@ def test_validation_loader_hashes_files_and_never_opens_final_test(tmp_path, set
     assert ReplaySource.from_validation(tmp_path, params).source_sha256 != source.source_sha256
 
 
+def _cli_args(case, params, identity):
+    return [
+        "run",
+        "--journal",
+        str(case.path),
+        "--source-dir",
+        str(params.parent),
+        "--params",
+        str(params),
+        "--identity",
+        str(identity),
+        "--origin-start",
+        "512",
+        "--origin-stop",
+        "608",
+        "--states",
+        "NSW",
+    ]
+
+
+def test_cli_defers_final_release_when_time_runs_out_between_forecasts(
+    tmp_path, setup_replay, identity_payload, monkeypatch, capsys
+):
+    case = setup_replay
+    params = _write_validation(tmp_path, case)
+    identity = tmp_path / "identity.json"
+    identity.write_text(json.dumps(identity_payload))
+    monkeypatch.setattr("src.monitoring.__main__.Replay", partial(Replay, client=case.client))
+
+    # Advance only the replay clock, after a successful HTTP response is durable.
+    now = 0.0
+    commit = ReplayJournal.commit_forecast
+
+    def commit_and_expire(journal, *args, **kwargs):
+        nonlocal now
+        commit(journal, *args, **kwargs)
+        now += 2.0
+
+    monkeypatch.setattr(ReplayJournal, "commit_forecast", commit_and_expire)
+    monkeypatch.setattr("src.monitoring.replay.time", SimpleNamespace(monotonic=lambda: now))
+    args = _cli_args(case, params, identity) + [
+        "--observation-delay",
+        "4",
+        "--max-forecasts",
+        "2",
+        "--max-seconds",
+        "1",
+        "--release-through",
+        "612",
+    ]
+
+    assert main(args) == 0
+    first = json.loads(capsys.readouterr().out)
+    counts = first["counts"]
+    assert counts["completed_forecasts"] == 1 and counts["next_origin"] == 560
+    assert counts["pending_steps"] == 48 and counts["matched_steps"] == 0
+    assert counts["clock_position"] == 512 and not counts["complete"]
+
+    assert main(args) == 0
+    final = json.loads(capsys.readouterr().out)
+    assert final["run"] == first["run"]
+    assert final["counts"]["complete"] and final["counts"]["matched_steps"] == 96
+    assert final["counts"]["clock_position"] == 612
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out) == final
+    assert len(case.calls) == 2
+
+
+@pytest.mark.parametrize("cli_first", [False, True])
+def test_python_and_cli_resume_each_others_default_timeout(
+    tmp_path, setup_replay, identity_payload, monkeypatch, capsys, cli_first
+):
+    case = setup_replay
+    params = _write_validation(tmp_path, case)
+    identity = tmp_path / "identity.json"
+    identity.write_text(json.dumps(identity_payload))
+    monkeypatch.setattr("src.monitoring.__main__.Replay", partial(Replay, client=case.client))
+
+    def cli():
+        args = _cli_args(case, params, identity)
+        assert main(args) == 0
+        return json.loads(capsys.readouterr().out)["run"]
+
+    def python():
+        source = ReplaySource.from_validation(tmp_path, params)
+        config = ReplayConfig(512, 608, ("NSW",), case.config.model_identity)
+        with Replay(case.path, source, config, client=case.client) as replay:
+            replay.run()
+            return asdict(replay.journal.run_info())
+
+    start, resume = (cli, python) if cli_first else (python, cli)
+    original = start()
+    assert resume() == original
+    assert [call["history"][-1] for call in case.calls] == [511, 559]
+
+
+def test_resume_preserves_legacy_integer_duration_manifest_and_hash(setup_replay):
+    case = setup_replay
+    config = replace(case.config, retry_delay_seconds=0.0)
+    with Replay(case.path, case.source, config, client=case.client) as replay:
+        replay.run()
+        stored = json.loads(replay.journal.run_info().config_json)
+        stored.update(timeout_seconds=10, retry_delay_seconds=0)
+        legacy = canonical_json(stored)
+        replay.journal.connection.execute(
+            "UPDATE run SET config_json=?, config_sha256=?", (legacy, sha256(legacy))
+        )
+        original = replay.journal.run_info()
+    assert original.config_json != config.to_json()
+    with Replay(case.path, case.source, config, client=case.client) as replay:
+        replay.run()
+        assert replay.release(608).complete
+        assert replay.journal.run_info() == original
+        assert {row.config_sha256 for row in replay.journal.released_observations()} == {
+            original.config_sha256
+        }
+    assert len(case.calls) == 2
+
+
+@pytest.mark.parametrize("change", [{"retry_delay_seconds": False}, {"origin_stride": 48.0}])
+def test_duration_compatibility_refuses_other_numeric_coercions(setup_replay, change):
+    case = setup_replay
+    with Replay(case.path, case.source, case.config, client=case.client) as replay:
+        stored = json.loads(replay.journal.run_info().config_json)
+        stored.update(timeout_seconds=10, **change)
+        invalid = canonical_json(stored)
+        replay.journal.connection.execute(
+            "UPDATE run SET config_json=?, config_sha256=?", (invalid, sha256(invalid))
+        )
+    with pytest.raises(ValueError, match="mismatch"):
+        Replay(case.path, case.source, case.config, client=case.client)
+    assert not case.calls
+
+
 @pytest.mark.parametrize(
     "bad_frame", ["positions", "columns", "nan", "strings", "boolean", "complex"]
 )
@@ -597,6 +735,10 @@ def test_invalid_origins_and_run_budgets_never_send_http(setup_replay):
         {"observation_delay": True},
         {"max_attempts": 11},
         {"timeout_seconds": float("nan")},
+        {"timeout_seconds": float("inf")},
+        {"timeout_seconds": np.bool_(True)},
+        {"timeout_seconds": Decimal("10.0000000000000001")},
+        {"retry_delay_seconds": False},
         {"retry_delay_seconds": 6},
         {"states": ("NSW", "NSW")},
         {"states": ("WA",)},
@@ -775,11 +917,18 @@ def test_cli_and_real_http_use_declared_test_predictor(
                 "608",
                 "--states",
                 "NSW",
+                "--observation-delay",
+                "4",
             ]
-            assert main(args) == 0
-            assert json.loads(capsys.readouterr().out)["counts"]["completed_forecasts"] == 1
-            assert main(args + ["--release-through", "608"]) == 0
-            assert json.loads(capsys.readouterr().out)["counts"]["complete"]
+            release_args = args + ["--release-through", "612"]
+            assert main(release_args) == 0
+            counts = json.loads(capsys.readouterr().out)["counts"]
+            assert counts["completed_forecasts"] == 1
+            assert counts["next_origin"] == 560
+            assert counts["pending_steps"] == 48
+            assert main(release_args) == 0
+            counts = json.loads(capsys.readouterr().out)["counts"]
+            assert counts["complete"] and counts["clock_position"] == 612
             assert main(args) == 0
             capsys.readouterr()
             assert histories == [list(range(512)), list(range(48, 560))]

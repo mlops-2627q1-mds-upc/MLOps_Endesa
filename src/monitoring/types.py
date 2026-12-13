@@ -3,7 +3,6 @@
 from dataclasses import asdict, dataclass
 import hashlib
 import json
-import math
 from urllib.parse import urlsplit
 
 from src.api.schemas import CheckpointIdentity, ForecastResponse, PredictionSettings
@@ -103,12 +102,12 @@ class ReplayConfig:
         ):
             value = getattr(self, name)
             if (
-                isinstance(value, bool)
-                or not math.isfinite(value)
+                type(value) not in (int, float)
                 or not 0 <= value <= upper
                 or (value == 0 and not zero_allowed)
             ):
                 raise ValueError(f"{name} is outside its bounded range")
+            object.__setattr__(self, name, float(value))
         endpoint = urlsplit(self.endpoint)
         if (
             endpoint.scheme not in ("http", "https")
@@ -125,6 +124,11 @@ class ReplayConfig:
     def origins(self) -> range:
         """Configured origins in chronological order."""
         return range(self.origin_start, self.origin_stop, self.origin_stride)
+
+    @property
+    def final_release_position(self) -> int:
+        """Clock position at which the last forecast target becomes available."""
+        return self.origins[-1] + 48 + self.observation_delay
 
     @property
     def expected_forecasts(self) -> int:

@@ -80,6 +80,24 @@ short-range check; identical checkpoint reuse preserved the same result.
 
 ## Replay consumption and retry behavior
 
+Use the [60-origin replay](replay.md#run-a-bounded-validation-range) and the
+same journal as [forecast quality](forecast-quality.md). From the repository
+root, run the replay consumer in its own locked environment.
+
+```sh
+uv sync --project monitoring/drift --locked --dev
+monitoring/drift/.venv/bin/python -m src.drift replay \
+  --data-dir data/processed --journal reports/replay/validation.sqlite \
+  --max-seconds 120 --output monitoring/drift/output/replay-checkpoint.json
+```
+
+Quality needs 30 released origins per state to show every horizon. Drift needs
+56 aligned origins per state (eight cycles of 336 positions). Starting at
+195696 adds four origins before the first full cycle. At clock 198580 with
+delay 4, the 60-origin example supplies 14,400 unique observations across five
+states. Expect 13,440 in the first window `[195888, 198576)`, enough for five
+state comparisons. All five later windows should report `insufficient_data`.
+
 The adapter uses [#81's public reader](replay.md) and its snapshot context. It
 pages only `released_observations`, which contains one row per `(state, position)`;
 forecast steps and matched overlapping targets are never drift samples. It
@@ -221,9 +239,6 @@ monitoring/drift/.venv/bin/python -m src.drift fixture \
 monitoring/drift/.venv/bin/python -m src.drift assess \
   --data-dir data/processed \
   --output monitoring/drift/output/validation-check.json
-monitoring/drift/.venv/bin/python -m src.drift replay \
-  --data-dir data/processed --journal /path/to/declared-replay.sqlite \
-  --output monitoring/drift/output/replay-checkpoint.json
 ```
 
 `--noconftest` excludes the unrelated project MLflow fixture from this small
@@ -236,8 +251,8 @@ successful run. On Windows, use `.venv/Scripts/python.exe` for these commands.
 The data loader verifies the selected train/validation DVC output checksums,
 raw source identity, split source and parameters; it never opens the test file.
 This verifies local artifact provenance, not remote access or complete pipeline
-reproduction. Assessments refuse to overwrite an existing output. Generated
-references/journals/checkpoints stay under ignored `monitoring/drift/output/`.
+reproduction. Assessments refuse to overwrite an existing output. Keep replay
+journals in `reports/replay/` and drift outputs in `monitoring/drift/output/`.
 The default time budget is 120 seconds, capped at 300, checked between pages and
 comparisons; it is not a hard process deadline. Pagination is capped at 128
 pages of 1,000 records. No command trains or runs model inference.
