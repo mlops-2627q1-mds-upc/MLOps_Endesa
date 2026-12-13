@@ -1,7 +1,5 @@
 """Durable release identities and an inherited lock for target-local transactions."""
 
-from contextlib import contextmanager
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -11,7 +9,7 @@ import socket
 import stat
 from uuid import uuid4
 
-from src.deployment.config import DeploymentConfig, absolute_path, file_sha256
+from src.deployment.config import DeploymentConfig, absolute_path, compute_lock, file_sha256
 
 
 def read_json(path: Path):
@@ -94,28 +92,9 @@ class Store:
             )
         self.directory, self.lock_file, self.identity = directory, lock_file, identity
 
-    @contextmanager
     def locked(self):
-        """Keep the same inode locked; helper children inherit its open file description."""
-        descriptor = os.open(self.lock_file, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
-        try:
-            metadata = os.fstat(descriptor)
-            if (
-                metadata.st_uid != os.geteuid()
-                or not stat.S_ISREG(metadata.st_mode)
-                or (stat.S_IMODE(metadata.st_mode) != 0o600 or metadata.st_nlink != 1)
-            ):
-                raise ValueError("Unsafe transaction lock ownership or permissions")
-            try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as error:
-                raise ValueError(
-                    "Deployment lock is busy, including recovery or an orphan helper"
-                ) from error
-            # Do not explicitly LOCK_UN: a surviving child must retain the lock after parent death.
-            yield descriptor
-        finally:
-            os.close(descriptor)
+        """Pass the shared lock descriptor to each release helper."""
+        return compute_lock(self.lock_file)
 
     def load(self) -> dict | None:
         """Read the atomic state pointer without touching the target or taking its lock."""

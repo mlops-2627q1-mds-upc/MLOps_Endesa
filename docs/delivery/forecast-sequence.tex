@@ -1,0 +1,67 @@
+% Print adaptation of Pau Adal's sequence diagram, PR #108, d6ca5d6.
+% Source: docs/architecture/forecast-sequence.puml. Outcomes refer to POST /forecast.
+\begin{tikzpicture}[x=1cm,y=-1cm,>=Stealth,font=\sffamily\small,text=ink,
+  lane/.style={draw=ink!65,fill=blue!5,minimum height=1.08cm,minimum width=2.55cm,
+    align=center,inner sep=2pt},
+  msg/.style={->,ink,line width=.66pt},
+  reply/.style={msg,dash pattern=on 3pt off 1.8pt},
+  txt/.style={font=\sffamily\footnotesize,inner sep=1.2pt,above,fill=white},
+  guard/.style={fill=white,font=\sffamily\footnotesize,anchor=west,inner sep=1pt}]
+\newcommand{\participant}[1]{{\footnotesize\itshape «component»}\\\textbf{#1}}
+\node[lane,minimum width=1.7cm,fill=white] (client) at (.88,.55)
+  {\footnotesize\itshape «actor»\\\textbf{Client}};
+\node[lane] (metrics) at (3.45,.55) {\participant{Middleware}};
+\node[lane] (api) at (6.44,.55) {\participant{FastAPI}};
+\node[lane] (schema) at (9.36,.55) {\participant{Pydantic}};
+\node[lane] (model) at (12.27,.55) {\participant{Chronos}};
+\node[lane,fill=accent!6] (prom) at (15.20,.55) {\participant{Prometheus}};
+\foreach \p in {client,metrics,api,schema,model,prom}
+  \draw[ink!46,densely dashed] (\p.south) -- (\p.south |- 0,14.64);
+\newcommand{\alternative}[3]{%
+  \begin{scope}[shift={(#1,#2)}]
+  \draw[ink!65] (0,0) rectangle (#3);
+  \filldraw[fill=ink!8,draw=ink!65] (0,0) -- (1.13,0) -- (1.13,.37)
+     -- (.95,.55) -- (0,.55) -- cycle;
+  \node[font=\sffamily\footnotesize\bfseries] at (.54,.26) {alt};
+  \end{scope}}
+\node[guard,fill=orange!11,draw=orange!65!black,inner sep=4pt] at (4.62,1.71)
+  {At startup the API checks the model files and loads Chronos once.};
+\draw[msg] (.88,2.51) -- node[txt]{\texttt{POST /forecast}} (3.45,2.51);
+\draw[msg] (3.45,3.10) -- node[txt]{forward request} (6.44,3.10);
+\draw[msg] (6.44,3.69) -- node[txt]{check fields} (9.36,3.69);
+\alternative{1.37}{4.05}{12.71,9.20}
+\node[guard] at (3.67,4.35) {\textbf{Invalid request}};
+\draw[reply] (9.36,4.99) -- node[txt]{field errors} (6.44,4.99);
+\draw[reply] (6.44,5.55) -- node[txt]{422} (3.45,5.55);
+\node[guard] at (6.72,5.38) {The reply identifies the field and omits the input.};
+\draw[ink!55,dashed] (1.37,5.83) -- (14.08,5.83);
+\node[guard] at (6.72,6.21) {\textbf{Valid request, but the model is unavailable}};
+\draw[reply] (6.44,6.46) -- node[txt]{503} (3.45,6.46);
+\draw[ink!55,dashed] (1.37,6.76) -- (14.08,6.76);
+\node[guard] at (3.67,7.10) {\textbf{Valid request and model loaded}};
+\draw[msg] (6.44,7.76) -- node[txt]{predict from the 512 readings} (12.27,7.76);
+\alternative{1.74}{8.07}{11.94,4.88}
+\node[guard] at (3.72,8.35) {\textbf{Prediction fails}};
+\draw[reply] (12.27,9.04) -- node[txt]{prediction error} (6.44,9.04);
+\draw[reply] (6.44,9.57) -- node[txt]{503} (3.45,9.57);
+\draw[ink!55,dashed] (1.74,9.83) -- (13.68,9.83);
+\node[guard] at (3.72,10.17) {\textbf{Chronos returns a forecast}};
+\draw[reply] (12.27,10.79) -- node[txt]{three arrays and model ID} (6.44,10.79);
+\draw[msg] (6.44,11.38) -- node[txt]{check output} (9.36,11.38);
+\node[guard,align=left] at (9.60,11.21) {48 ordered triplets};
+\alternative{2.10}{11.63}{11.18,1.14}
+\draw[reply] (6.44,12.04) -- node[txt,pos=.43]{500} (3.45,12.04);
+\node[guard] at (6.72,11.91) {\textbf{Invalid output}};
+\draw[ink!55,dashed] (2.10,12.22) -- (13.28,12.22);
+\draw[reply] (6.44,12.60) -- node[txt]{200} (3.45,12.60);
+\node[guard] at (6.72,12.47) {\textbf{Valid output.} Return quantiles and model ID.};
+\draw[reply] (3.45,13.89) -- node[txt]{HTTP response} (.88,13.89);
+\draw[msg] (3.45,14.03) -- (4.39,14.03) -- (4.39,14.46) -- (3.45,14.46);
+\node[guard] at (4.65,14.23) {Record response time, status and errors.};
+\fill[accent!7] (0,14.79) rectangle (16.5,15.46);
+\node[guard,fill=accent!7,font=\sffamily\small\bfseries] at (.20,15.12)
+  {Local monitoring \quad Prometheus runs on its own schedule, every 15 seconds.};
+\foreach \x in {6.44,15.20} \draw[ink!46,densely dashed] (\x,15.46) -- (\x,16.91);
+\draw[msg] (15.20,16.06) -- node[txt]{\texttt{GET /metrics}} (6.44,16.06);
+\draw[reply] (6.44,16.75) -- node[txt]{service measurements} (15.20,16.75);
+\end{tikzpicture}

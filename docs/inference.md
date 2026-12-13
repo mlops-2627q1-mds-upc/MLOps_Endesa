@@ -16,12 +16,12 @@ inferred. State validation belongs to the API in
 
 ## Selected checkpoint and identity
 
-Retrieve the [DVC artifact](../models/chronos-t5-small-fine-tuned.dvc) using your
-own authorized DVC access, then install the locked forecasting environment:
+Install the locked forecasting environment and retrieve the
+[DVC artifact](../models/chronos-t5-small-fine-tuned.dvc) with your DVC account.
 
 ```sh
 uv sync --locked --dev --extra forecast
-uv run dvc pull models/chronos-t5-small-fine-tuned.dvc
+uv run --locked --extra forecast dvc pull -r origin models/chronos-t5-small-fine-tuned.dvc
 ```
 
 The loader uses `describe_checkpoint` from `src/modeling/checkpoints.py` to verify

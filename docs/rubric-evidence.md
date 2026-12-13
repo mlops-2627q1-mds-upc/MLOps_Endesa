@@ -1,7 +1,7 @@
 # Course evidence
 
-This register links the M1-M3 practices to implementation and verification
-evidence, with the remaining work recorded for each practice.
+The table records the first delivery (M1–M3). The [final delivery record](final-delivery.md)
+links M4–M6 to the implementation, tests and remaining checks.
 The points below are course rubric weights, not awarded marks.
 
 | Milestone / practice | Points | Evidence and verification | Remaining work |
@@ -17,11 +17,21 @@ The points below are course rubric weights, not awarded marks.
 
 M4-M6 cover the remaining 50 points: system design (15), APIs (10), containers
 (5), CI/CD for ML (10), resource monitoring (5), and model monitoring (5).
-They remain later work. Existing PR CI is not evidence of a deployed system.
+The [Virtech rehearsal](evidence/virtech-2026-12-12.md) covers alert delivery to
+a test receiver and replay of delayed observations. The [published-image
+drill](evidence/virtech-release-2026-12-12.md) records the upgrade, deliberate
+failure and recovery. Both used the selected checkpoint.
 
 Sources: supplied course lab slides, pages 18, 21-26 and 34-41. See the current
 [Project](https://github.com/orgs/mlops-2627q1-mds-upc/projects/3) for operational
 progress; its status fields are updated manually after checks and review.
+
+## M4 system design
+
+The [serving architecture](architecture.md) covers the API, deployment and
+request flow. Its evidence includes the [Virtech benchmark](experiments/009-serving-benchmark.md)
+and the 9 December API smoke check. [PR #108](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/108)
+records the architecture review.
 
 ## Engineering decisions for M4-M6
 

@@ -30,6 +30,9 @@ def artifacts(tmp_path, monkeypatch):
     model.mkdir(parents=True)
     (model / "model.safetensors").write_bytes(b"fixture weights")
     (model / "config.json").write_text("{}")
+    # DVC sorts full POSIX names, so config.json precedes config/extra.json.
+    (model / "config").mkdir()
+    (model / "config/extra.json").write_text("{}")
     with Repo(str(root)) as repo:
         repo.add([str(data / "raw"), str(model)])
     outputs = []
@@ -554,6 +557,7 @@ def test_source_record_binds_build_configuration_and_workflow(artifacts, monkeyp
         "dvc.yaml",
         "tests/test_minimum_functionality_model.py",
         ".github/workflows/release-validation.yml",
+        ".github/workflows/release-context.yml",
         "src/release_validation.py",
     ):
         path = artifacts.root / name
@@ -573,4 +577,5 @@ def test_source_record_binds_build_configuration_and_workflow(artifacts, monkeyp
         "uv.lock",
         "src/release_validation.py",
         ".github/workflows/release-validation.yml",
+        ".github/workflows/release-context.yml",
     } <= source["sha256"].keys()

@@ -76,8 +76,9 @@ marked failed and must not be interpreted as a complete comparison.
 
 1. Install the locked optional forecasting environment:
    `uv sync --locked --dev --extra forecast`.
-2. Restore the two input files with your own configured DVC access:
-   `uv run dvc pull data/processed/train.parquet data/processed/validation.parquet -r origin`.
+2. Restore the versioned split with your DVC account. The test reads the training
+   and validation tables.
+   `uv run --locked --extra forecast dvc pull -r origin split`.
 3. Run the paired checks:
 
    ```sh
