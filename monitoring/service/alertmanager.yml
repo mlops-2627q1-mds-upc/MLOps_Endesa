@@ -1,0 +1,13 @@
+route:
+  receiver: team-webhook
+  group_by: [alertname, job, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: team-webhook
+    webhook_configs:
+      # The URL is read from a private file mounted by Compose; it is never committed.
+      - url_file: /etc/alertmanager/secrets/webhook-url
+        send_resolved: true

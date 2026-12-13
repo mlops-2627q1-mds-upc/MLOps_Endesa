@@ -37,7 +37,7 @@ try:
         verify_release(config)
     deployment.target()
     target_verified = True
-    if action == "quiesce":
+    if action in ("quiesce", "restore"):
         names = deployment.docker("container", "ls", "--all", "--format", "{{.Names}}").splitlines()
         # A killed preflight can leave its owned parser. Retain its exit evidence
         # before removing only that transient parser, as #75's normal finally does.
@@ -50,6 +50,7 @@ try:
             parser = deployment.owned(name)
             parsers.append({"id": parser["Id"], "state": parser["State"]})
             deployment.docker("rm", parser["Id"])
+    if action == "quiesce":
         value = deployment.lifecycle("stop") if config.deployment_id in names else {
             "status": "passed", "absent": True, "running": False}
         value["interrupted_parsers"] = parsers
@@ -58,12 +59,12 @@ try:
     elif action == "start":
         value = deployment.start()
     elif action == "restore":
-        verified = deployment.preflight()
-        names = deployment.docker("container", "ls", "--all", "--format", "{{.Names}}").splitlines()
-        if config.deployment_id in names and deployment.owned()["State"]["Running"]:
-            value = deployment.receipt(verified)
-        else:
-            value = deployment.start()
+        result["interrupted_parsers"] = parsers
+        reused_running = (
+            config.deployment_id in names and deployment.owned()["State"]["Running"]
+        )
+        value = deployment.receipt() if reused_running else deployment.start()
+        value["reused_running"] = reused_running
     elif action == "inspect":
         value = deployment.receipt()
     elif action == "forecast":
