@@ -74,9 +74,7 @@ For the project's versioned data, follow the [clean-checkout setup](setup.md#set
 
 ```sh
 uv sync --locked --dev
-uv run dvc pull -r origin data/raw.dvc \
-  data/processed/train.parquet data/processed/validation.parquet \
-  data/processed/test.parquet data/processed/origins.parquet
+uv run --locked dvc pull -r origin data/raw.dvc split
 ```
 
 This restores only the raw and processed data. An unrestricted

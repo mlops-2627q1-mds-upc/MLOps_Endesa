@@ -114,14 +114,23 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 - **FR-11 Forecast endpoint.** Accept a state and its 512 most recent values; return
   48 point forecasts (the median of the sampled trajectories) and their 10th and
   90th percentiles (an 80% interval), with the model version and the value scale.
-  The service is stateless; the state is used for input validation, logging and
-  monitoring, not by the model. A date-based replay for monitoring is a separate
-  script, not an endpoint.
+  The stateless API validates and returns the state label. The model receives
+  only the history values. The original requirement called for a separate
+  date-based replay script. The [replay client](replay.md) records forecasts
+  by state outside the API and orders histories by source position because
+  civil timestamps remain unverified.
   *Source:* Agreed (#30); Course M4; inference in [PR #52](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/52),
   API in [#49](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/49).
   *Verify:* endpoint tests and the historical selected-model HTTP smoke in
-  [API verification](api.md#verification). Inference PR #52 and API PR #86 are
-  merged; final-image/target execution remains pending.
+  [API verification](api.md#verification). At `289b899`, Pablo Pérez Cano
+  confirmed that all 48 HTTP medians matched the evaluator for two synthetic
+  512-value histories using the selected checkpoint. The evaluator processed
+  one history at a time with the same CPU and sampling settings as the API,
+  resetting the seed before each history. Repeating TAS after NSW returned the
+  same medians. The [Virtech check][virtech-check] matched candidate metadata
+  to the forecast and repeated the same request on two local builds.
+  Independent startup of the published image is pending.
+  [PR #116 review][api-parity-review]
 - **FR-12 Input validation.** Reject invalid input (wrong length, non-numeric or
   non-finite values, unknown state) with a clear error.
   *Source:* Course M4. *Verify:* merged endpoint tests in `tests/test_api.py`,
@@ -140,14 +149,17 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   [forecast-quality](forecast-quality.md) public interfaces merged in #89 and
   #92. The synthetic delayed-truth joins and bounded historical validation
   subset are recorded. The stateless API does not automatically journal arbitrary
-  client traffic. Final target replay/dashboard checks remain pending.
+  client traffic. A [five-state replay][virtech-check] matched 240 steps on
+  Virtech. A longer run on the published release is pending.
 - **FR-15 Drift detection.** Detect drift in the input distribution relative to
   the training data.
   *Source:* Course M6. *Verify:* merged PR #91 and
   [fresh synthetic Alibi scenarios](monitoring-scenarios.md#recorded-local-results-12-november-2026).
-  Historical validation raised 8/30 control alarms and took 56-112 nominal days
-  for first shift detection, with missed windows retained. No operational
-  detection-delay target or notification delivery is established.
+  The historical comparison recorded alarms in 8 of 30 control state-windows
+  and 11 of 30 using annual phase matching. First detections of declared shifts
+  took 56-112 nominal days, and some shifts were missed. The operational
+  detection-delay target and notification delivery are open.
+  [Historical comparison](../monitoring/drift/seasonal-control-2026-12-05.json)
 
 ### Model testing
 
@@ -190,8 +202,9 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Agreed (#5). *Verify:* tests on context windows and training-only scales.
 - **NFR-4 Portability.** *ISO 25010: flexibility / installability. Scope: system.*
   Setup works on Windows, macOS and Linux with uv and Python 3.11
-  ([setup guide](setup.md)), and later in a container. On Windows, Smart App
-  Control must be off or WSL used.
+  ([setup guide](setup.md)). The [serving container](container.md) targets
+  Linux amd64. The [Windows setup](setup.md#troubleshooting-on-windows)
+  documents the Smart App Control restriction and WSL workaround.
   *Source:* Documented; Course M5. *Verify:* a teammate's clean setup on each OS.
 - **NFR-5 Code quality.** *ISO 25010: maintainability / testability. Scope: system.*
   On every PR, CI runs Ruff (lint and format), Pylint (score at least 9.0 and no
@@ -207,11 +220,13 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Course M3. *Verify:* `energy.*` metrics on each run.
 - **NFR-7 Latency.** *ISO 25010: performance efficiency / time behaviour. Scope:
   system.* A 48-step forecast for one state returns within *X* seconds at the 95th
-  percentile on the serving machine. The historical
-  [2 November VM experiment](experiments/009-serving-benchmark.md) measured c1
-  warm p95 of 4.791/5.028 s and c2 p95 of 9.189/9.363 s in discovery/confirmation,
-  with 20 warm requests per phase. Its source, image and VM identity are retained.
-  This small, unadopted experiment does not qualify the final release.
+  percentile on the serving machine. In the [2 November Virtech
+  benchmark](experiments/009-serving-benchmark.md), warm p95 for the selected
+  model was 4.791 s in discovery and 5.028 s in confirmation at concurrency 1
+  (c1). At concurrency 2 (c2), it was 9.189 s and 9.363 s respectively. Each
+  phase used 20 warm requests. These measurements describe the historical
+  candidate. The [serving architecture](architecture.md#deployment-target)
+  documents the target and the limits of the comparison.
   *Source:* Agreed (#30) to measure first. *Verify:* load test. *X*: **Open**,
   set from the serving-machine measurement with a margin.
 - **NFR-8 Compute budget.** *ISO 25010: performance efficiency / resource
@@ -288,3 +303,7 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 4. **Holiday errors** (FR-8): amend the #5 protocol to record the deferral; revisit once
    the timestamp alignment in #6 is resolved.
 5. **API authentication** (NFR-9): decide whether the demonstration API needs it.
+
+[api-parity-review]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116#pullrequestreview-6312648607
+
+[virtech-check]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/3881655be84aee2c902961e67272c7035f4ffb54/docs/evidence/virtech-2026-12-12.md
