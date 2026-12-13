@@ -5,7 +5,7 @@
 - **Activity / Topic:** Publishing the forecast API (#78)
 - **Decision Participants:** Dídac Cayuela. Pablo Pérez Cano reviewed the
   implementation and asked how a teammate would download the image.
-- **Status:** Proposed for team review. We published two private images on
+- **Status:** Accepted by the team on Discord. We published two private images on
   12 December 2026.
 
 ## Decision

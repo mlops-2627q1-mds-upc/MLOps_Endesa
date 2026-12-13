@@ -6,7 +6,7 @@
 - **Decision Participants:** Dídac Cayuela. Pablo Pérez Cano suggested
   keeping the results in GitHub Actions for 90 days. Pau Adal reviewed
   the workflow in [PR #123](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/123#pullrequestreview-6313661137).
-- **Status:** Proposed for team review. The workflows produced three
+- **Status:** Accepted by the team on Discord. The workflows produced three
   archives on 12 December 2026.
 
 ## Decision
@@ -54,7 +54,8 @@ check matters because we can rerun a workflow without changing the code.
 
 The [release record](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/132ee13b229875f3590450def78eeb016c2e4ced/docs/evidence/virtech-release-2026-12-12.md#from-validation-to-startup)
 lists the validation archive and both publication archives, with the run
-attempts, file IDs and hashes. All three expire on 12 March 2027. Pablo
-checked the image and the archive metadata independently. We still need
-a second person to verify the downloaded archives and a place to keep them
-[after expiry](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
+attempts, file IDs and hashes. On 13 December,
+[Pablo verified all three archives](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102#issuecomment-7675128082)
+from a clean checkout of 43ffa8b using his own account. The checks rejected
+a changed digest and an RC1 manifest paired with RC2. The archives expire on
+12 March 2027. [Issue #102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102) tracks retention after that date.
