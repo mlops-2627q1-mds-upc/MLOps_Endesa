@@ -264,8 +264,9 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   Reviewers reach it through an SSH tunnel over the UPC network or VPN, so the
   API has no token check. External clients would need an HTTPS gateway in front
   of the API and short-lived tokens from an identity provider. The gateway would
-  check each JWT's signature, issuer, audience, expiry and permissions, as
-  the OWASP guidance recommends.
+  check each JWT's signature, issuer, audience, expiry and permissions, as the
+  [OWASP REST security cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html#jwt)
+  recommends.
   *Source:* Documented (CONTRIBUTING); network-level access for the demo
   **Proposed**. *Verify:* on the VM, `ss -ltn` lists the API port only on
   `127.0.0.1`, and a request to the VM's address on that port fails.
