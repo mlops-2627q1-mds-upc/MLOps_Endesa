@@ -179,7 +179,7 @@ reports/figures/  Generated figures for the reports
 src/              Python package with the project code
   config.py       Project paths and configuration
   dataset.py      Data download and preparation
-  modeling/       Evaluation commands; training (#13) and later prediction (M4)
+  modeling/       Model training, evaluation and forecasting
 tests/            Pytest suite
 docs/             Project documentation, cards and EDN
 pyproject.toml    Package metadata, dependencies and tool configuration
@@ -189,10 +189,12 @@ Makefile          Shortcuts for common tasks
 
 The EDA notebook creates `data/external/aus_elec/` on demand to cache pinned
 upstream AEMO files for source checks. The cache is ignored by Git and does not
-need a checked-in placeholder. `src/modeling/predict.py` is reserved for the M4
-prediction interface; it exits with an explicit error until implemented. The
-validation forecasting command is `python -m src.modeling.evaluate`, documented
-in [evaluation.md](evaluation.md).
+need a checked-in placeholder.
+
+The [forecast interface](inference.md) in `src/modeling/predict.py` provides
+`ChronosForecaster` for the [API](api.md) and a command-line tool that reads a
+JSON array of 512 history values. For validation over multiple forecast origins,
+use `python -m src.modeling.evaluate` as described in the [evaluation guide](evaluation.md).
 
 ## Adaptations from the CCDS template
 
