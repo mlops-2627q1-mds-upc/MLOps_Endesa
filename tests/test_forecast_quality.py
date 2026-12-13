@@ -3,6 +3,7 @@
 from copy import deepcopy
 from dataclasses import replace
 import json
+import sqlite3
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -273,6 +274,45 @@ def test_conflicting_or_invalid_join_is_rejected(quality_case, change, message):
             quality_report(
                 _reader_proxy(reader, matched_observations=corrupted), case.directory, case.params
             )
+
+
+@pytest.mark.parametrize("other", [("TAS", 512), ("NSW", 513)])
+def test_swapped_observation_ids_fail_before_scoring(quality_case, other, capsys):
+    case = quality_case
+    _complete(case)
+    with sqlite3.connect(case.path) as connection:
+        rows = connection.execute(
+            """SELECT id FROM observations
+            WHERE (state='NSW' AND position=512) OR (state=? AND position=?)""",
+            other,
+        ).fetchall()
+        (first,), (second,) = rows
+        swapped = connection.execute(
+            """UPDATE matches SET observation_id=CASE observation_id WHEN ? THEN ? ELSE ? END
+            WHERE observation_id IN (?,?)""",
+            (first, second, first, first, second),
+        )
+        assert swapped.rowcount == 2
+    with JournalReader(case.path) as reader:
+        assert reader.counts().matched_steps == 192
+        with pytest.raises(ValueError, match="Observation state or position"):
+            reader.matched_observations()
+    assert (
+        main(
+            [
+                "--journal",
+                str(case.path),
+                "--data-dir",
+                str(case.directory),
+                "--params",
+                str(case.params),
+            ]
+        )
+        == 1
+    )
+    output = capsys.readouterr()
+    assert not output.out
+    assert "Observation state or position" in output.err
 
 
 def test_conflicting_duplicate_join_is_rejected(quality_case):

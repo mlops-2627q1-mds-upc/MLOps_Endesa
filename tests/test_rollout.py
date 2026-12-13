@@ -11,6 +11,8 @@ import sys
 
 import pytest
 
+pytest.importorskip("fcntl", reason="The deployment helpers require POSIX file locking")
+
 from src.deployment import release, rollout, rollout_state
 from src.deployment.__main__ import main as deploy_main
 from src.deployment.config import compute_lock, file_sha256, fingerprint

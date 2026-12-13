@@ -1,5 +1,6 @@
 """Release gates use fixture artifacts and subprocess doubles, never model inference."""
 
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -13,6 +14,20 @@ import pytest
 import yaml
 
 from src import release_validation as release
+
+requires_posix_runner = pytest.mark.skipif(
+    os.name != "posix", reason="Release validation requires POSIX process-group timeouts"
+)
+
+
+@contextmanager
+def _require_symlink_permission():
+    try:
+        yield
+    except OSError as error:
+        if getattr(error, "winerror", None) == 1314:
+            pytest.skip("Windows did not grant permission to create symlinks")
+        raise
 
 
 @pytest.fixture
@@ -109,7 +124,8 @@ def test_verification_rejects_missing_or_changed_artifacts(artifacts, target, ch
 def test_verification_rejects_extra_files_and_member_symlinks(artifacts, symlink):
     extra = artifacts.model / "extra.json"
     if symlink:
-        extra.symlink_to(artifacts.model / "config.json")
+        with _require_symlink_permission():
+            extra.symlink_to(artifacts.model / "config.json")
     else:
         extra.write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="symlinks|identity mismatch"):
@@ -172,6 +188,18 @@ def runner(artifacts, monkeypatch):
     return calls
 
 
+def test_non_posix_validation_stops_before_running_checks(tmp_path, monkeypatch):
+    monkeypatch.setattr(release, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(release, "_source_record", lambda: pytest.fail("must stop before checks"))
+    path, report = release.run_validation(
+        output_dir=tmp_path, data_dir=tmp_path / "data", checkpoint=tmp_path / "model"
+    )
+    assert report["status"] == "failed" and report["exit_code"] == 1
+    assert report["steps"] == []
+    assert "POSIX process-group timeouts" in json.loads(path.read_text())["error"]
+
+
+@requires_posix_runner
 def test_success_propagates_exact_weights_sampling_reports_and_budgets(artifacts, runner):
     path, report = release.run_validation(
         output_dir=artifacts.output, data_dir=artifacts.data, checkpoint=artifacts.model
@@ -204,6 +232,7 @@ def test_success_propagates_exact_weights_sampling_reports_and_budgets(artifacts
     assert runner[-1][0][runner[-1][0].index("--max-seconds") + 1] == "180"
 
 
+@requires_posix_runner
 @pytest.mark.parametrize(
     "failed_step,status,code",
     [
@@ -234,6 +263,7 @@ def test_failed_check_stops_later_checks_and_retains_report(
     assert json.loads(path.read_text())["exit_code"] == code
 
 
+@requires_posix_runner
 def test_missing_artifact_prevents_any_data_or_model_checks(artifacts, runner):
     (artifacts.data / "processed/train.parquet").unlink()
     path, report = release.run_validation(
@@ -243,6 +273,7 @@ def test_missing_artifact_prevents_any_data_or_model_checks(artifacts, runner):
     assert "train.parquet" in json.loads(path.read_text())["error"]
 
 
+@requires_posix_runner
 def test_total_budget_caps_each_step_and_prevents_false_success(artifacts, runner, monkeypatch):
     clock = iter([0, 0, 0.8, 1.2, 1.3, 1.4, 1.5])
     monkeypatch.setattr(release.time, "monotonic", lambda: next(clock))
@@ -257,6 +288,7 @@ def test_total_budget_caps_each_step_and_prevents_false_success(artifacts, runne
     assert runner[1][2] == pytest.approx(0.2)
 
 
+@requires_posix_runner
 def test_fresh_directory_preserves_previous_failure(artifacts, runner):
     first, _ = release.run_validation(
         output_dir=artifacts.output, data_dir=artifacts.data, checkpoint=artifacts.model
@@ -268,6 +300,7 @@ def test_fresh_directory_preserves_previous_failure(artifacts, runner):
     assert first != second and first.read_bytes() == previous
 
 
+@requires_posix_runner
 def test_source_capture_failure_is_reported_before_any_checks(artifacts, monkeypatch):
     def missing_source():
         raise FileNotFoundError("missing tracked source")
@@ -280,6 +313,7 @@ def test_source_capture_failure_is_reported_before_any_checks(artifacts, monkeyp
     assert "missing tracked source" in path.read_text(encoding="utf-8")
 
 
+@requires_posix_runner
 def test_pull_rejects_relocated_artifacts_without_retrieving(artifacts, runner):
     _, report = release.run_validation(
         output_dir=artifacts.output, data_dir=artifacts.data, checkpoint=artifacts.model, pull=True
@@ -288,6 +322,7 @@ def test_pull_rejects_relocated_artifacts_without_retrieving(artifacts, runner):
     assert "repository-local" in report["error"]
 
 
+@requires_posix_runner
 def test_pull_occurs_before_verification(artifacts, runner):
     target = artifacts.root / release.MODEL
     artifacts.model.rename(target)
@@ -406,7 +441,8 @@ def test_data_workspace_does_not_write_to_original_source_or_data(artifacts):
     (artifacts.root / "src").mkdir()
     (artifacts.root / "src/config.py").write_text("# fixture")
     artifacts.output.mkdir()
-    workspace = release._data_workspace(artifacts.output, artifacts.data)
+    with _require_symlink_permission():
+        workspace = release._data_workspace(artifacts.output, artifacts.data)
     (workspace / "src/config.py").write_text("# changed private copy")
     assert (artifacts.root / "src/config.py").read_text() == "# fixture"
     assert (workspace / "data").resolve() == artifacts.data
@@ -432,6 +468,7 @@ def _pull_validation(artifacts):
     )
 
 
+@requires_posix_runner
 def test_public_handoff_binds_reports_without_paths_commands_or_credentials(
     artifacts, runner, monkeypatch
 ):
@@ -464,6 +501,7 @@ def test_public_handoff_binds_reports_without_paths_commands_or_credentials(
         assert private not in public
 
 
+@requires_posix_runner
 @pytest.mark.parametrize(
     "name",
     [
@@ -489,6 +527,7 @@ def test_handoff_rejects_tampered_evidence(artifacts, runner, name):
         release.check_handoff(path.parent / "handoff.json", source_commit="b" * 40)
 
 
+@requires_posix_runner
 @pytest.mark.parametrize("mutation", ["source", "dirty", "github"])
 def test_handoff_rejects_incompatible_source(artifacts, runner, monkeypatch, mutation):
     record = release._source_record()
@@ -504,6 +543,7 @@ def test_handoff_rejects_incompatible_source(artifacts, runner, monkeypatch, mut
         release.check_handoff(path.parent / "handoff.json", source_commit="b" * 40)
 
 
+@requires_posix_runner
 def test_handoff_requires_retrieval(artifacts, runner):
     path, _ = release.run_validation(
         output_dir=artifacts.output, data_dir=artifacts.data, checkpoint=artifacts.model
@@ -512,6 +552,7 @@ def test_handoff_requires_retrieval(artifacts, runner):
         release.check_handoff(path.parent / "handoff.json", source_commit="b" * 40)
 
 
+@requires_posix_runner
 def test_failed_validation_retains_unusable_public_handoff(artifacts, runner):
     (artifacts.model / "config.json").write_text('{"changed": true}')
     path, report = _pull_validation(artifacts)
@@ -520,6 +561,7 @@ def test_failed_validation_retains_unusable_public_handoff(artifacts, runner):
         release.check_handoff(path.parent / "handoff.json", source_commit="b" * 40)
 
 
+@requires_posix_runner
 def test_source_change_during_checks_prevents_success(artifacts, runner, monkeypatch):
     record = release._source_record()
     changed = {**record, "git_dirty": True}
@@ -533,6 +575,7 @@ def test_source_change_during_checks_prevents_success(artifacts, runner, monkeyp
     assert json.loads((path.parent / "handoff.json").read_text())["outcome"]["status"] == "failed"
 
 
+@requires_posix_runner
 def test_handoff_cli_checks_evidence_without_running_validation(artifacts, runner, monkeypatch):
     path, _ = _pull_validation(artifacts)
     monkeypatch.setattr(release, "run_validation", lambda **_: pytest.fail("must not infer"))

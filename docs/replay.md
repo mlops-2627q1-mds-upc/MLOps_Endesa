@@ -35,28 +35,39 @@ response fields in this file are ignored. A checksum alone is insufficient:
 training run, seed, sampling, CPU threads and the other executed settings must
 also match.
 
-After retrieving the DVC validation split, this command declares two origins
-from the checked-in protocol, one state and a four-position monitoring delay:
+Retrieve the DVC training and validation Parquets. The example uses **60 origins
+per state** so one journal can supply both [forecast quality](forecast-quality.md)
+and [demand drift](drift.md#replay-consumption-and-retry-behavior). Start with an
+unused journal path. If you choose a different path, use it for replay, status
+and both consumers.
 
 ```sh
-uv run --dev python -m src.monitoring run \
+uv run --locked --dev python -m src.monitoring run \
   --source-dir data/processed --params params.yaml \
   --identity temporary/selected-api-identity.json \
   --journal reports/replay/validation.sqlite \
   --endpoint http://127.0.0.1:8000 \
-  --origin-start 195696 --origin-stop 195792 --states NSW \
-  --observation-delay 4 --max-forecasts 2 --max-seconds 60 \
-  --release-through 195796
+  --origin-start 195696 --origin-stop 198576 --origin-stride 48 \
+  --states NSW VIC QLD SA TAS --observation-delay 4 \
+  --max-forecasts 300 --max-seconds 600 --release-through 198580
 
-uv run --dev python -m src.monitoring status \
+uv run --locked --dev python -m src.monitoring status \
   --journal reports/replay/validation.sqlite
 ```
 
-`origin-stop` is exclusive. Requests process origins chronologically, then states
-in the supplied order. Repeating the command resumes the same run; a completed
-run sends no further HTTP requests. Every run prints its identities and counts.
-The example's expected final counts are 2 forecasts, 96 steps, 96 matches and
-zero pending steps; these are positional expectations, not measured model scores.
+`--origin-stop` is exclusive. Each origin issues one request per state in the
+listed order. The last target, 198575, releases at clock 198580 with delay 4.
+Check for `"complete": true`, 300 completed forecasts, 14,400 matched steps and
+zero pending steps. If the time budget runs out between requests, the command
+prints the saved counts with `"complete": false`. Repeat the same command until
+it completes. If a request times out, inspect `status` before retrying.
+A completed run sends no more requests.
+
+Each state/horizon pair needs 30 released samples for quality metrics. Drift
+skips the first 192 positions (four origins) to align to a complete cycle, then
+needs 2,688 positions (56 origins) per state. Starting at 195696 therefore
+requires all 60 origins to fill the first drift window, `[195888, 198576)`.
+
 The source loader opens only `train.parquet` and `validation.parquet`, verifies
 their integer positions and ordered numeric columns, and hashes both files and
 the exact parameter bytes. It never opens `test.parquet`.
@@ -71,7 +82,8 @@ The retry delay defaults to 0.1 seconds and is bounded at 5 seconds. Transport
 failures and HTTP 408/425/429/500/502/503/504 consume attempts and may retry;
 other statuses, malformed responses, crossed quantiles and identity/settings
 mismatches stop the invocation. There are no redirects or environment proxies
-in the default client. A stopped invocation exits nonzero and preserves progress.
+in the default client. An invocation that stops on a failed request exits
+nonzero and preserves progress.
 
 After the API recovers, rerun the original command with
 `--resume-attempt-limit 6` to allow up to six total attempts for the first
@@ -89,10 +101,11 @@ keeps exception details out of the output.
 
 Without `--release-through`, the clock stops at the last requested origin.
 The next request advances it to its origin, releasing earlier labels there.
-`--release-through` explicitly advances further, but cannot pass the next
-unissued origin. After all requests it can reach `last_origin + 48 + delay` to
-release the last targets. It cannot move backwards. The source range and delay
-are immutable; use the same declaration on restart. Invocation limits and the
+Use `--release-through` with `last_origin + 48 + delay` to release the last
+targets when all forecasts have committed. The CLI defers this final position
+while forecasts are pending. Other requests can advance from the saved clock
+to the next unissued origin, or to the final position after the last forecast.
+Use the same source range and delay on restart. Invocation limits and the
 release-through position may change without creating a different run.
 
 ## Consume committed records
@@ -240,8 +253,11 @@ and run identity. The optional resume limit authorizes more attempts for an
 eligible stopped request without resetting prior attempts.
 
 A journal binds the endpoint, state order, range, stride, delay, retry/timeout
-policy, model/settings and exact source manifests. A changed declaration is
-refused. It stores predictions, baselines, attempt reason codes and released
+policy, model/settings and exact source manifests. On restart, the CLI and
+Python accept equivalent integer and float durations such as 10 and 10.0 seconds
+for timeout or retry delay. The original run ID, manifest bytes and SHA-256
+hashes stay unchanged. Different settings or invalid hashes prevent a restart.
+The journal stores predictions, baselines, attempt reason codes and released
 observations, not raw 512-value request histories, future labels or HTTP error
 bodies. It has no automatic pruning or expiry: retain the entire journal as the
 record of the declared bounded run. Archive it with SQLite's backup API or after

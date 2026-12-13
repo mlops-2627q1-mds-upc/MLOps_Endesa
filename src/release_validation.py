@@ -192,7 +192,7 @@ def _source_record() -> dict:
         ".github/workflows/release-validation.yml",
         ".github/workflows/release-context.yml",
     ]
-    files += [str(p.relative_to(ROOT)) for p in sorted((ROOT / "src").rglob("*.py"))]
+    files += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "src").rglob("*.py"))]
     return {
         "git_commit": git("rev-parse", "HEAD"),
         "git_tree": git("rev-parse", "HEAD^{tree}"),

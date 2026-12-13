@@ -6,6 +6,8 @@ import sys
 
 import pytest
 
+pytest.importorskip("fcntl", reason="The deployment helpers require POSIX file locking")
+
 from src.deployment.rollout_runtime import SourceRunner
 from src.deployment.rollout_state import durable_json, read_json
 from tests.test_deployment_release import (  # pylint: disable=unused-import

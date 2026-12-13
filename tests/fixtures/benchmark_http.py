@@ -13,13 +13,15 @@ import subprocess
 import sys
 
 
-def fixture_plan(port, cwd):
-    """Declare an unmistakably synthetic lifecycle with actual local machine facts."""
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=cwd, text=True).strip()
+def _host_memory():
     if sys.platform == "darwin":
-        memory = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True))
-    else:
-        memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+        return int(subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True))
+    return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+
+
+def fixture_plan(port, cwd, *, memory_bytes=None):
+    """Use actual host memory for CLI runs and allow a fixed value in unit tests."""
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=cwd, text=True).strip()
     return {
         "evidence_kind": "fixture",
         "purpose": "discovery",
@@ -35,7 +37,7 @@ def fixture_plan(port, cwd):
             "os": platform.platform(),
             "cpu": platform.machine(),
             "cpu_count": os.cpu_count(),
-            "memory_bytes": memory,
+            "memory_bytes": _host_memory() if memory_bytes is None else memory_bytes,
         },
         "request": {
             "state": "TAS",
