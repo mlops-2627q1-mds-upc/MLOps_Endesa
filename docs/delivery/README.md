@@ -13,7 +13,7 @@ Build both from the same Git commit.
 
 | File to submit | Build output |
 | --- | --- |
-| `MLOps_Endesa_Final_Report.pdf` | `temporary/issue-85/artifacts-final/endesa-final-report.pdf` |
+| [`MLOps_Endesa_Final_Report.pdf`](MLOps_Endesa_Final_Report.pdf) | `temporary/issue-85/artifacts-final/endesa-final-report.pdf` |
 | `MLOps_Endesa_Final_Presentation.pdf` | `docs/delivery/slidev/Endesa-forecast-service.pdf` |
 
 Use the [Slidev export instructions](slidev/README.md#export-and-verify) for
