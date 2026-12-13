@@ -6,10 +6,27 @@ the release checks. The report includes a bibliography and an annex built from
 the numbered entries in the notebook index. Entries marked as proposals in the
 index carry a label that team agreement is pending.
 
-The repository also includes a 24-slide interactive talk and speaker notes in
-`docs/delivery/slidev/`. See its README for offline export instructions. The
-commands below build the report and 16-slide Beamer talk. The Slidev source
-is separate from the submission ZIP.
+## Which files go to Atenea?
+
+For the 24-slide talk, pair the report with a PDF of the same Slidev deck.
+Build both from the same Git commit.
+
+| File to submit | Build output |
+| --- | --- |
+| `MLOps_Endesa_Final_Report.pdf` | `temporary/issue-85/artifacts-final/endesa-final-report.pdf` |
+| `MLOps_Endesa_Final_Presentation.pdf` | `docs/delivery/slidev/Endesa-forecast-service.pdf` |
+
+Use the [Slidev export instructions](slidev/README.md#export-and-verify) for
+the interactive talk, its PDF and the presenter notes. The report builder
+also produces a separate 16-slide Beamer version. The report source ZIP
+rebuilds that version. To archive the editable 24-slide deck separately,
+run this from the repository root at the reviewed commit.
+
+```sh
+git archive --format=zip -o temporary/MLOps_Endesa_Slidev_Source.zip HEAD docs/delivery/slidev
+```
+
+## Build the report and Beamer version
 
 The report uses pdfLaTeX. The 16:9 presentation uses Beamer with editable TikZ and
 pgfplots figures. This reuses the installed TeX workflow and needs no model,

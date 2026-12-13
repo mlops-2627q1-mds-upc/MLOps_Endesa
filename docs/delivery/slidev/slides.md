@@ -295,9 +295,9 @@ milestone: monitoring
 <!--
 7:21–7:48 · Follow the dip in CPU use and compare it with memory below.
 
-Would we spot a failure just by looking at CPU use? Here's a healthy run on a local machine with two cores. We sent 36 requests in two bursts. In between, CPU use fell almost to zero. Memory barely changed. Chronos was still loaded, just waiting for work.
+Would we spot a failure just by looking at CPU use? Here's a healthy run on a local machine with two cores. Of 36 successful requests, 27 came in two bursts. In between, CPU use fell almost to zero. Memory barely changed. Chronos was still loaded, just waiting for work.
 
-[Service queries](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1f10222105a88f40be98ffe0f0c097376fa86c66/monitoring/service/grafana/dashboards/service.json). The 11 December run completed 36 valid requests. Five-second Prometheus samples and a 20-second CPU rate produced these Grafana panels. Peak process RSS and peak Virtech container memory measure different things.
+[Service queries](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1f10222105a88f40be98ffe0f0c097376fa86c66/monitoring/service/grafana/dashboards/service.json). On 11 December, one successful request preceded the bursts. The first burst had 11 successful requests and the second had 16. Eight more followed. Five-second Prometheus samples and a 20-second CPU rate produced these Grafana panels. Peak process RSS and peak Virtech container memory measure different things.
 -->
 
 ---
@@ -425,7 +425,7 @@ milestone: monitoring
 
 We expected the band to cover eight readings in ten. Even in New South Wales, our best result, it covered about three quarters. Across all five states we missed one reading in three. For someone planning supply, the worrying ones are the 1,060 times demand went above the upper estimate.
 
-[Coverage and counts](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/1f10222105a88f40be98ffe0f0c097376fa86c66/monitoring/quality/validation-subset.json). The interval is inclusive. There were 1,348 readings below the band and 1,060 above it. This is a 30-day validation subset, with 1,440 matched steps per state. The 80% figure comes from the quantiles.
+[Counts by state](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/c58a3bbfefd655135a6c6d323631fdfa0a3f516a/docs/delivery/slidev/data/coverage.json). The interval is inclusive. There were 1,348 readings below the band and 1,060 above it. This is a 30-day validation subset, with 1,440 matched steps per state. The 80% figure comes from the quantiles.
 -->
 
 ---
@@ -478,5 +478,5 @@ milestone: overview
 
 Would we use Chronos for tomorrow's demand? Yes. It beat yesterday's readings in all five states. Would we plan capacity around its upper estimate? In Tasmania, that would have left us short. Across all five states, demand went above that line nearly fifteen percent of the time. We expected ten. We'd check a full year of forecasts before deciding how much extra capacity to allow.
 
-[Replay counts](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/7be9b6ac8341a45b6073fc76e6baed3e16f25770/monitoring/quality/validation-subset.json) · [Independent pull](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/128#pullrequestreview-6314811460). For a calibrated 90th percentile, about 720 of 7,200 readings would exceed it. Here 1,060 did. Capacity planning is a hypothetical use.
+[Replay counts](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/c58a3bbfefd655135a6c6d323631fdfa0a3f516a/docs/delivery/slidev/data/coverage.json) · [Independent pull](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/128#pullrequestreview-6314811460). For a calibrated 90th percentile, about 720 of 7,200 readings would exceed it. Here 1,060 did. Capacity planning is a hypothetical use.
 -->

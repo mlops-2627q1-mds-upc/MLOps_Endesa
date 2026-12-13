@@ -266,3 +266,30 @@ alert threshold has been adopted. The
 [versioned summary](../monitoring/quality/validation-subset.json) retains identities,
 counts and exact aggregate results. The journal and full per-horizon JSON report
 are retained outside Git.
+
+### How often did demand exceed the upper estimate?
+
+The [counts by state](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/c58a3bbfefd655135a6c6d323631fdfa0a3f516a/docs/delivery/slidev/data/coverage.json)
+come from the retained SQLite journal for run `fa10d1080be943ebbf4586a235b2788a`.
+Its run, data and configuration identifiers match the validation summary above.
+We counted observations equal to either bound as inside. Across the five states,
+1,348 of 7,200 readings fell below p10, 4,792 fell inside and 1,060 exceeded p90.
+The 14.7% above p90 describes these 30 days only.
+
+With the retained journal, run this query from a read-only SQLite session.
+The journal SHA-256 is `002641daedf24526aeb2f011341d9255c8ac5659cdc2907d163f7a4d2141d7f9`.
+
+```sh
+sqlite3 -readonly -header -csv first-30-origins.sqlite <<'SQL'
+SELECT f.state, COUNT(*) AS matched,
+       SUM(o.value < s.p10) AS below,
+       SUM(o.value BETWEEN s.p10 AND s.p90) AS inside,
+       SUM(o.value > s.p90) AS above
+FROM matches AS m
+JOIN steps AS s ON s.id = m.step_id
+JOIN forecasts AS f ON f.forecast_id = s.forecast_id
+JOIN observations AS o ON o.id = m.observation_id
+  AND o.state = f.state AND o.position = s.target_position
+GROUP BY f.state ORDER BY f.state;
+SQL
+```

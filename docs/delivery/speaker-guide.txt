@@ -122,10 +122,10 @@ docs/evidence/virtech-2026-12-12.md.
 Use the dashed line to explain what p10 to p90 should mean. In the first
 30 validation forecasts per state, only 61 to 75 percent of observations
 landed inside the interval. The median forecast still beat the daily rule
-on MASE in every state. If someone wanted to use the upper bound to plan
-reserves, we'd first need to count misses above that bound separately and
-test coverage over a longer period.
-[Sources] monitoring/quality/validation-subset.json, 150 forecasts and 7,200 steps.
+on MASE in every state. Demand exceeded the upper estimate 1,060 times in
+7,200 readings. That's 14.7 percent. We'd expect about 10 percent for a
+calibrated upper estimate. We'd check a full year before planning reserves.
+[Sources] docs/forecast-quality.md and monitoring/quality/validation-subset.json.
 
 13. The drift test caught a simulated shift - 65 seconds
 The numbers on the left are positions in the simulation. We compared

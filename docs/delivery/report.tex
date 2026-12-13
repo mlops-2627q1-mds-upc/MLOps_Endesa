@@ -1088,13 +1088,11 @@ test while losing accuracy on all six repeating patterns. During an outage
 the alert cleared before the client could reach the service. In each case,
 a second observation changed what we could conclude.
 
-We would keep the selected model for the historical point-forecast task.
-The closest of the three predeclared comparators trailed by 0.2604 mean test MASE. If the task
-were to set a reserve from an upper quantile, we would need a different
-success criterion. Our coverage calculation combines misses above and below
-the interval. It cannot tell us how often the upper bound alone fell short.
-That distinction matters more for that decision than a further reduction
-in average point error.
+We would keep the model for point forecasts. Its mean test MASE was 0.2604 lower
+than the closest of three predeclared comparators. In the \href{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/c58a3bbfefd655135a6c6d323631fdfa0a3f516a/docs/delivery/slidev/data/coverage.json}{30-day replay},
+1,348 of 7,200 readings fell below p10 and 1,060 (14.7\%) exceeded p90.
+We expect about 10\% above a calibrated p90. We would check a full year
+before using it to plan reserves.
 
 \subsection{What we would change in the next iteration}
 We would start with a small end-to-end release while the model comparison
@@ -1144,8 +1142,9 @@ records and helped adapt Pau's diagrams.
 \kicker{Reading the evidence}
 The implementation links point to \href{\repo/tree/\MainSource}{\texttt{\MainSourceShort}} on the shared branch.
 The cards and requirements use the \href{\repo/tree/\docpin}{13 December revision}.
-The images we tested on Virtech came from \texttt{43ffa8b}. The source ZIP
-includes the replication guide, editable report and slides.
+The images we tested on Virtech came from \texttt{43ffa8b}. The report ZIP
+includes the replication guide and Beamer slides. The 24-slide talk and notes
+are in \texttt{docs/delivery/slidev/}.
 
 \kicker{Project records}
 These records contain our observations. Some links require access to the
