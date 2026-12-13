@@ -1,10 +1,13 @@
 # Final delivery and release evidence
 
-**Checked 12 December 2026.** The report and slides describe the implementation
-on [main at `43ffa8b`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/43ffa8be5495c43eba611893214daa64059deacd).
-We revised the [report draft in #127](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/127) to include the release
-checks and the Virtech results below. The build manifest records the document
-source and the SHA-256 of every file in the source ZIP.
+**Checked 13 December 2026.** The report and slides use the implementation
+at [`e14004e`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/e14004e927c4f15b2521a77f92000d846c58cef3) after the
+[Windows](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/122), [replay](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/119)
+and [data and training](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/118) fixes.
+The [notebook revision](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/106) updated the annex.
+The published images and Virtech drill used [`43ffa8b`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/43ffa8be5495c43eba611893214daa64059deacd) on 12 December.
+The build manifest records the document source and the SHA-256 of every
+file in the source ZIP.
 
 ## Reviewed implementation
 
@@ -16,12 +19,12 @@ source and the SHA-256 of every file in the source ZIP.
 | Replay, dashboards and notifications | [#89](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/89), [#90](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/90), [#91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91), [#92](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/92), [#100](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/100), [#110](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/110) |
 | Architecture diagrams and decision records | [#108](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/108), [#97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97) |
 
-The [CI run on main](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/48998839463/attempts/1) recorded
-1,153 passed tests, 110 skips and 83% rounded coverage. The same commit passed
-[container smoke](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/48998839423),
-[monitoring configuration](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/48998839484),
-[workflow checks](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/48998839469)
-and the [synthetic Alibi scenario](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/48998839425).
+The [CI run on main](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/49120540659/attempts/1) recorded
+1,180 passed tests, 110 skips and 83% rounded coverage. The same commit passed
+[container smoke](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/49120540767),
+[monitoring configuration](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/49120540749),
+[workflow checks](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/49120540878)
+and the [synthetic Alibi scenario](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/49120540910).
 
 ## Published images on Virtech
 

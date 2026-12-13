@@ -1,7 +1,7 @@
 # Replication and release evidence
 
 The [report and slides](delivery/README.md) use the [reviewed implementation at
-`43ffa8b`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/43ffa8be5495c43eba611893214daa64059deacd).
+`e14004e`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/e14004e927c4f15b2521a77f92000d846c58cef3).
 Record `git rev-parse HEAD` before comparing results. The [delivery record](final-delivery.md)
 links each result to the run that produced it.
 
@@ -129,7 +129,7 @@ Recorded compact local results are in
 ## Published images and recovery
 
 On 12 December we [validated the selected model](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/49009274205)
-and published two private builds of the same commit. The
+on [`43ffa8b`](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/tree/43ffa8be5495c43eba611893214daa64059deacd) and published two private builds of that commit. The
 [Virtech record](evidence/virtech-release-2026-12-12.md) gives both digests,
 the stop and restart times, and the checks we ran from the VM and a Mac.
 A reviewer can compare the receipts with that record without changing the service.

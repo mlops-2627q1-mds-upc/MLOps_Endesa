@@ -83,7 +83,7 @@ trajectories and the band spans p10 to p90. The input is a synthetic Tasmanian s
 \lead{Fine-tuning reduced mean scaled error by 31.9\% against untuned Chronos on the test block.
 In a separate validation replay, the nominal 80\% interval covered only \Empirical\% of observations.}
 \vspace{.7cm}
-\kicker{Team Endesa \hfill 12 December 2026}
+\kicker{Team Endesa \hfill 13 December 2026}
 \begin{exhibit}
 \begin{tabularx}{\linewidth}{@{}llYl@{}}\toprule
 Surname & Name & UPC email & GitHub \\\midrule
@@ -460,7 +460,7 @@ position. We used the course's file-based Great Expectations (GX)
 checkpoint~\cite{course-lab,gx} for the table rules and wrote Python checks
 for relationships across rows and forecast windows.
 
-For this revision we rebuilt the Parquet files in an isolated directory
+On 11 December we rebuilt the Parquet files in an isolated directory
 using the local archive after checking its SHA-256. The raw directory hash
 and all four processed hashes matched \file{data/raw.dvc}{\texttt{raw.dvc}}
 and \file{dvc.lock}{\texttt{dvc.lock}}. We then ran the GX configuration and
@@ -701,7 +701,7 @@ the value we saved in the image.
 \captionof{table}{We used different environments to answer different questions.}
 \begin{tabularx}{\linewidth}{@{}L{3.05cm}YY@{}}\toprule
 Environment & What ran & What we learned \\\midrule
-\href{\repo/actions/runs/48998839423}{Container CI} &
+\href{\repo/actions/runs/49120540767}{Container CI} &
 Linux amd64 build, import and user checks, missing-weight startup and a synthetic predictor in the test harness. &
 The API ran without administrator rights and refused to start without the model. We tested requests with a simple substitute. \\[4pt]
 \file{monitoring/service/compose.yml}{Local Compose} &
@@ -766,8 +766,8 @@ cases, 12 directional cases and the unchanged control. Separate runs returned
 1 for missing weights and 124 for an imposed one-second timeout.\\[5pt]
 \MainCIDate, \href{\repo/\MainCIPath}{integrated CI}\newline \texttt{\MainSourceShort} &
 Lint passed. The test job recorded \MainCIPassed{} passes and \MainCISkipped{}
-skips. Separate jobs checked \href{\repo/actions/runs/48998839469}{workflow syntax}
-and the \href{\repo/actions/runs/48998839484}{monitoring stack}.\\[5pt]
+skips. Separate jobs checked \href{\repo/actions/runs/49120540878}{workflow syntax}
+and the \href{\repo/actions/runs/49120540749}{monitoring stack}.\\[5pt]
 12 Dec, \href{\repo/actions/runs/49009274205/attempts/1}{model validation}\newline \texttt{43ffa8b} &
 Attempt 1 retrieved the data and checkpoint and passed the identity, data
 and model checks. GitHub stored the results as artifact
@@ -1143,9 +1143,9 @@ records and helped adapt Pau's diagrams.
 \input{references.tex}
 \kicker{Reading the evidence}
 The implementation links point to \href{\repo/tree/\MainSource}{\texttt{\MainSourceShort}} on the shared branch.
-The \docfile{replication.md}{replication guide}, cards and requirements use the
-\href{\repo/tree/\docpin}{12 December revision}. The experiments identify the
-versions they ran. The source ZIP contains the editable report and slides.
+The cards and requirements use the \href{\repo/tree/\docpin}{12 December revision}.
+The images we tested on Virtech came from \texttt{43ffa8b}. The source ZIP
+includes the replication guide, editable report and slides.
 
 \kicker{Project records}
 These records contain our observations. Some links require access to the
@@ -1183,7 +1183,7 @@ Monitoring &
 This annex contains the \EdnCount{} numbered entries bundled with the report sources.
 Pablo reviewed the original EDN-013 to EDN-023 in \pr{97}. The
 \href{\repo/tree/\MainSource/docs/edn}{notebook at the implementation revision}
-contains those earlier versions. EDN-024 to EDN-026 describe Dídac's
+contains the earlier versions. In \pr{106}, Dídac added EDN-024 to EDN-026 to explain his
 choices for publication, rollback and evidence retention. The team still
 needs to review those proposals.
 
