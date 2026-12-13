@@ -126,9 +126,7 @@ from 0.8175 to 0.5571. Both versions of Chronos outperformed the daily
 and weekly seasonal baselines. In a separate 30-day validation sample,
 the nominal 80\% prediction interval contained \Empirical\% of the
 observations. Demand exceeded the upper bound in 14.7\% of cases.
-These results support using the fine-tuned model for point forecasts,
-but reserve planning would require further evaluation of its prediction
-intervals. We also tested service recovery on Virtech. After we
+So the fine-tuned model is good for point forecasts, but we would need to check its prediction intervals more before using them to plan reserves. We also tested service recovery on Virtech. After we
 interrupted an update, the deployment controller restored the original
 container and completed all four checks 31.0 seconds after detecting
 the failure.
@@ -222,9 +220,7 @@ nominal half-hour. Holiday and daylight-saving effects require a verified
 mapping to local time.
 
 The Monash curators drew these aggregate series from \texttt{tsibbledata}.
-They contain no household identifiers or language fields. State totals obscure
-local peaks and the industrial exclusion limits what a planner could infer about
-total load. We use the historical series for research and credit the dataset
+They contain no household identifiers or language fields. Because they are state totals without the industrial load, they hide local peaks and say little about the total load. We use the historical series for research and credit the dataset
 under CC BY 4.0~\cite{aus-elec}.
 
 \subsubsection{Model card}
@@ -235,8 +231,7 @@ time using demand alone. The paper lists this dataset in its zero-shot benchmark
 We have no independent audit of pretraining exposure.
 
 The model uses no weather covariates. Its prediction intervals fell short
-of nominal coverage in every state. We therefore restrict the evaluation
-to historical forecasting and exclude grid dispatch and reserve sizing.
+of nominal coverage in every state. For this reason we only evaluate it on historical forecasting, not for grid dispatch or reserve sizing.
 Section~\ref{sec:api} gives a \hyperref[sec:api]{worked request}, and
 \hyperref[sec:cards]{Annex B} documents the dataset and model metadata.
 
@@ -389,15 +384,12 @@ Rank-8 LoRA adapters, base weights frozen & 0.6325 & 0.6383 & 0.6326 & 0.6345\\\
 Full fine-tuning produced the lowest mean validation error. Restricting
 training to the last three years gave a similar result. The ranges across
 seeds met at 0.5740. For the selected configuration, seed 8 gave the
-lowest validation MASE. At the tested learning rate LoRA ranked last,
-so we did not proceed to AdaLoRA. The comparison leaves open how other
-adapter settings would perform.
+lowest validation MASE. With the learning rate we tested, LoRA was the worst option, so we did not try AdaLoRA. We did not test other adapter settings.
 
 We \href{\repo/commit/903f7c4b1f98f38e4fdc18a863c1ad3b7a1b53b0}{specified the selection criterion}
 before evaluating the test block. The reduction in mean MASE relative to
 each alternative had to exceed $0.5740-0.5649=0.0091$, the observed range
-across the three training seeds. This margin has no statistical confidence
-interpretation.
+across the three training seeds. This margin is not a statistical confidence interval.
 
 \begin{exhibit}
 \captionof{table}{Validation and test MASE at common forecast origins. The validation
@@ -418,18 +410,13 @@ The daily baseline had the smaller validation error, so we retained it
 as the primary seasonal comparison even though the weekly baseline
 performed better on the test block. Fine-tuning reduced test MASE by
 43.6\% relative to the daily baseline and by 31.9\% relative to untuned
-Chronos. Over the full year, even untuned Chronos outperformed both
-seasonal baselines. This differs from the ranking in the original
-single-window comparison.
+Chronos. Over the full year, even untuned Chronos beat both seasonal baselines. In the original paper, which used a single window, the seasonal naive forecast was better than zero-shot Chronos.
 
-We evaluated seeds 7 and 9 separately as a sensitivity check. Their test
-scores of 0.5618 and 0.5669 had no bearing on the choice of checkpoint.
+We evaluated seeds 7 and 9 separately as a sensitivity check. Their test scores of 0.5618 and 0.5669 did not affect which checkpoint we chose.
 
 For each method and state, we ranked the 365 forecast origins by error.
 The worst 19 accounted for 18.3\% of the selected model's total error on
-average and 14.7\% of the untuned model's error. The dates can differ
-between methods, so these shares describe the concentration of errors
-within each method.
+average and 14.7\% of the untuned model's error. These worst days are not always the same for both methods, so the shares only compare how concentrated the errors are within each one.
 
 \topic{Energy and quality assurance}
 \subsection{Energy use and quality assurance (M3)}
@@ -522,9 +509,7 @@ would let DVC continue.
 
 \topic{Behavioural tests}
 \subsubsection{Model behaviour on synthetic series}
-Both checkpoints passed all ten minimum-functionality tests. The
-fine-tuned model nevertheless produced larger errors on all six periodic
-series.
+Both checkpoints passed all ten minimum-functionality tests. However, the fine-tuned model had larger errors on all six periodic series.
 
 We compared the saved \file{docs/evidence/issue-54-minimum-functionality.json}{base}
 and \file{docs/evidence/selected-checkpoint-2026-10-17/minimum-functionality.json}{fine-tuned}
@@ -551,11 +536,7 @@ their respective limits of 100 and 250 synthetic units.}\label{fig:pattern}
 \end{exhibit}
 
 The acceptance thresholds limit the absolute error of each checkpoint
-independently. They therefore allowed the increase in error shown in
-Figure~\ref{fig:pattern}. A direct comparison with the untuned model
-would detect this regression. All six periodic tests varied the scale
-or amplitude of a sine wave, so the result applies to a narrower range
-of signals than the historical demand evaluation.
+independently. That is why they did not catch the increase in error in Figure~\ref{fig:pattern}. Comparing directly with the untuned model would catch it. All six periodic tests were sine waves with a different scale or amplitude, so this result covers much simpler signals than real demand.
 
 \begin{exhibit}
 \captionof{table}{Other selected-checkpoint checks in
@@ -873,9 +854,7 @@ New stop request on clean retry & Candidate & 29.9 s\\\bottomrule
 \end{tabularx}
 \end{exhibit}
 
-This rehearsal established that the original service could resume
-forecasting. Testing automatic recovery required a controller that
-could detect the failed update and decide whether to restart the baseline.
+This showed that the original service could start forecasting again. But the script always restarted the baseline, so to test real automatic recovery we needed a controller that detects the failed update and decides whether to restart it.
 
 \subhead{Automatic recovery with the published images}
 For \issue{103} we ran \file{src/deployment/rollout.py}{\texttt{src.deployment.rollout}}
@@ -906,8 +885,7 @@ The controller reported \texttt{failed\_recovered}, cleared the pending
 update and returned 1. On the VM and from a Mac we checked the service at
 adoption, after the switch and after recovery. For a TAS request with 512
 copies of $-1.5$, all six responses had identical medians at all 48 steps.
-This test establishes consistency for one synthetic input. Changes to
-the model or API would require a separate evaluation.
+This only shows that the results are consistent for one synthetic input. If the model or the API changed, we would need to evaluate them again.
 
 \topic{Resources and latency}
 \subsection{Service and forecast monitoring (M6)}
@@ -930,9 +908,7 @@ and a 2~GiB memory limit. Neither includes external network latency.}\label{fig:
 In the confirmation run, increasing concurrency from one request to two
 raised throughput from 0.2203 to 0.2238 forecasts per second (1.6\%).
 Over the same comparison, p95 latency rose from 5.028 to 9.363 seconds
-(86.2\%). We therefore recommend sequential replay on this VM.
-Twenty requests per phase with one input are insufficient to estimate
-maximum capacity or guarantee a response time.
+(86.2\%). For this reason we recommend sending replay requests one at a time on this VM. With only twenty requests per phase and one input, we cannot estimate the maximum capacity or promise a response time.
 
 The two containers took 14.833 and 15.544 seconds to become ready. Peak
 container memory reached 1.266~GiB. Both stops returned code 137 after the
@@ -979,7 +955,7 @@ During the \file{docs/evidence/virtech-2026-12-12.md}{Virtech test on 12 Decembe
 Grafana recorded the outage. About 110 seconds after we stopped the API,
 a temporary receiver received the \texttt{ForecastApiDown} alert. The
 resolution arrived at 13:06:44.800 UTC with the same fingerprint.
-Delivery to the team's own receiver remains unverified.
+We have not yet tested delivery to the team's own channel.
 \begin{exhibit}
 \captionof{table}{Diagnostic steps for the monitored service. The
 \file{monitoring/service/rules/alerts.yml}{alert rules} distinguish a
@@ -1082,20 +1058,18 @@ Natural shifts could account for some of these alarms. To check for annual
 seasonality, we centred each feature by its position in a 52-week cycle
 using nine earlier training years. With the same windows and thresholds,
 the \file{monitoring/drift/seasonal-control-2026-12-05.json}{adjusted count}
-rose to \SeasonalAlarms{}. Seasonal adjustment therefore increased the alarm count.
+rose to \SeasonalAlarms{}. So the seasonal adjustment did not reduce the number of alarms. It increased it.
 
 Every state flagged the imposed increase of one training standard deviation
 after the first eight weeks. As the shift continued, SA missed three subsequent
-windows and VIC missed one. Given the detection delay and missed
-windows, we use the alarms to guide manual investigation.
+windows and VIC missed one. Because of this delay and the missed windows, we only use the alarms as a reason to investigate by hand, not to retrain automatically.
 
 \subhead{Minimum replay length}
 One comparison needs $8\times336=2,688$ positions per state. The first
 aligned window starts at 195,888, four days after validation begins.
 The replay supplied only $30\times48-192=1,248$ eligible positions per
 state. Starting at the same origin would require 60 daily forecasts per
-state, 300 in total, and release through clock 198,580 at delay 4. We
-calculated that requirement without extending the replay.
+state, 300 in total, and release through clock 198,580 at delay 4. We calculated this number but did not run the longer replay.
 
 \subsubsection{Feedback loops and retraining}
 The replay client saves each API forecast in SQLite. As readings arrive,
@@ -1119,12 +1093,9 @@ controller would restore the previous release.
 \section{Self-evaluation of the project}
 \subsection{Interpreting the verification results}
 On Windows we reproduced the weekly baseline score even though the
-target hash differed. Checking the hash exposed a discrepancy that the
-aggregate score concealed. We encountered the same limitation in two
-other tests. The fine-tuned model passed every minimum-functionality
+target hash differed. The hash showed a difference that the score alone did not show. The same thing happened in two other tests. The fine-tuned model passed every minimum-functionality
 test despite larger errors on all six periodic series. During an outage,
-the alert cleared before the client could reach the service. In each
-case we needed a second check to interpret the first result.
+the alert cleared before the client could reach the service. In all three cases, one check alone was not enough to understand the result.
 
 We would keep the model for point forecasts. Its mean test MASE was 0.2604 lower
 than the closest of three predeclared comparators. In the \href{https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/c58a3bbfefd655135a6c6d323631fdfa0a3f516a/docs/delivery/slidev/data/coverage.json}{30-day replay},
@@ -1137,8 +1108,7 @@ across a full year.
 We would deploy a baseline while the model comparison was still in
 progress. That would give us a working version to restore during the
 first deployment tests. We would also archive the validation reports
-before the Actions artifacts expire. A checksum is useful only if a
-reviewer can still obtain the file.
+before the Actions artifacts expire. A checksum does not help if the reviewer can no longer download the file.
 
 We would plan the monitoring experiment around the detector's first
 complete window. Thirty origins per state were sufficient to test
@@ -1152,8 +1122,7 @@ Here that meant choosing a training seed on validation and keeping the daily
 comparator even after the weekly baseline overtook it on test.
 Statistical Inference and Modeling gave us the two-sample tests and
 multiple-comparison correction used in drift monitoring~\cite{mds-curriculum}.
-The historical alarms showed why we also had to question the independence
-and stability of our samples.
+The alarms on historical data also reminded us that our samples are not independent and not always stable.
 
 \subsection{AI assistance and responsibility}
 Pablo proposed the training options and checked the validation records in
