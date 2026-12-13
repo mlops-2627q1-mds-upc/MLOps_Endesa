@@ -18,6 +18,12 @@ or compiled dependencies, see [Troubleshooting on Windows](#troubleshooting-on-w
 git clone https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa.git
 cd MLOps_Endesa
 uv sync --locked --dev
+```
+
+On native Windows, use the [two PowerShell checks](#troubleshooting-on-windows)
+after syncing. On Linux, macOS or WSL, run the full suite in that environment.
+
+```sh
 uv run --locked pytest -rs
 ```
 
@@ -114,18 +120,19 @@ collection. The second runs portable fixtures and shows the reasons for skips.
 
 ```powershell
 uv run --locked pytest --collect-only -q -rs
-uv run --locked pytest -q -rs tests/test_serving_benchmark.py tests/test_ghcr_privacy.py tests/test_portability.py
+uv run --locked pytest -q -rs tests/test_serving_benchmark.py tests/test_ghcr_privacy.py tests/test_portability.py tests/test_release_validation.py
 ```
 
-The [Windows workflow](../.github/workflows/windows-portability.yml) runs these
-checks on pull requests affecting the deployment, benchmark, registry or
-portability files and their dependency setup. It does not run every test on
-Windows. The full Ubuntu checks remain in the CI workflow.
+The [Windows workflow](../.github/workflows/windows-portability.yml) runs
+these checks on every pull request to `main`. A new import anywhere in the
+suite can break collection. The full suite runs on Ubuntu.
 
 The four deployment and rollout test modules import helpers that require
 `fcntl`. Native Windows skips those modules, benchmark cases using POSIX locks
-or process groups, and the publication script fixture requiring `/bin/bash`.
-Benchmark accounting, HTTP validation and Python registry checks still run.
+or process groups, release tests that need POSIX process-group timeouts and
+the publication script fixture requiring `/bin/bash`. Two release fixtures
+also need permission to create symlinks. The portable tests check artifact
+identities, registry responses and how the runner reports missing POSIX support.
 Use a Linux checkout inside WSL with its own `uv sync --locked --dev` environment
 to exercise the POSIX fixtures. Deployment still requires the
 [documented Linux target](virtech-deployment.md).
