@@ -11,11 +11,11 @@ skinparam ArrowColor #43566B
 skinparam defaultTextAlignment left
 skinparam linetype polyline
 
-title Deployment view
+title Deployment view · Published images on Virtech
 
 node "Developer or reviewer\nworkstation" as laptop <<device>> {
-  artifact "Repository checkout" as checkout <<artifact>>
   component "SSH client" as ssh
+  artifact "Repository checkout" as checkout <<artifact>>
 }
 
 node "Training and evaluation\nPython environment" as experiments <<executionEnvironment>> #F5F7FA
@@ -23,38 +23,44 @@ node "Training and evaluation\nPython environment" as experiments <<executionEnv
 rectangle "GitHub" as github #F5F7FA {
   node "GitHub Actions runner\nCI and release workflows" as actions <<executionEnvironment>>
   artifact "Actions artifacts\nRelease evidence" as evidence <<artifact>>
-  artifact "Private GHCR image\nPublication pending (#78)" as ghcr <<artifact>> #F3F4F6;line:8B95A1;line.dashed
+  artifact "Private GHCR images\nRC1 and RC2 · 43ffa8b" as ghcr <<artifact>>
 }
 
 rectangle "DagsHub" as dagshub #F5F7FA {
   database "DVC remote\nData and checkpoint" as dvc
   component "MLflow\nExperiment tracking" as mlflow
-  dvc -[hidden]right- mlflow
+  mlflow -[hidden]right- dvc
 }
 
-rectangle "Virtech VM 2245" as vm #FFFFFF {
+node "Virtech VM 2245" as vm #FFFFFF {
   node "Docker Engine" as docker <<executionEnvironment>> #F5F7FA {
-    node "Forecast API\nLocal image · 1 worker · 2 threads\n127.0.0.1:18075 to container :8000" as api <<container>> #E0EDFC
-    node "Prometheus\n:9090 · pending on VM" as prom <<container>> #F3F4F6;line:8B95A1;line.dashed
-    node "Grafana\n:3000 · pending on VM" as grafana <<container>> #F3F4F6;line:8B95A1;line.dashed
+    node "Forecast API\n1 worker · 2 threads\nDedicated loopback port" as api <<container>> #E0EDFC
+    node "Prometheus\n:9090 · pending for RC2" as prom <<container>> #F3F4F6;line:8B95A1;line.dashed
+    node "Grafana\n:3000 · pending for RC2" as grafana <<container>> #F3F4F6;line:8B95A1;line.dashed
+    node "Alertmanager\n:9093 · pending for RC2" as alertmanager <<container>> #F3F4F6;line:8B95A1;line.dashed
     grafana -[#8B95A1,dashed]left-> prom : PromQL
+    prom -[#8B95A1,dashed]down-> alertmanager : firing and\nresolved alerts
     prom -[#8B95A1,dashed]left-> api : scrape /metrics\non release image
   }
   artifact "Selected checkpoint\nRead-only mount" as checkpoint <<artifact>>
-  component "Deploy / recover CLI\nVirtech drill pending (#103)" as rollout #F3F4F6;line:8B95A1;line.dashed
+  artifact "Prepared release slots\nImage digest and manifest" as slots <<artifact>>
+  component "Rollout controller\nUpgrade and rollback" as rollout
+  slots -down-> rollout : verify slot
   checkpoint -down-> api : bind mount
-  rollout -[#8B95A1,dashed]down-> api : start and verify
+  rollout -down-> api : start and verify
 }
 
-checkout -right-> actions : Git push / PR
-actions -right-> dvc : validation inputs
+checkout -right-> actions : Git push
+actions -right-> dvc : pull
 experiments -up-> mlflow : log run metadata,\nmetrics and artifacts
 actions -down-> evidence : upload
-actions -[#8B95A1,dashed]down-> ghcr : push
-ghcr -[#8B95A1,dashed]-> rollout : pre-pull by digest
-evidence -[#8B95A1,dashed]-> rollout : prepare release slots
+actions -down-> ghcr : push
+ghcr --> slots : pull by digest
+evidence --> slots : verify manifest
 dvc -down-> checkpoint : provision weights
 ssh -down-> api : SSH tunnel\nUPC network / VPN
+cloud "Team webhook\nPrivate URL file" as webhook <<cloud>> #F3F4F6;line:8B95A1;line.dashed
+alertmanager -[#8B95A1,dashed]-> webhook : notify
 
 legend bottom
 |= Stereotype |= Meaning |
@@ -62,6 +68,8 @@ legend bottom
 | «executionEnvironment» | Runtime for software (Docker Engine, CI runner or Python). |
 | «container» | Service packaged to run in Docker. |
 | «artifact» | Checkout, image, checkpoint or release evidence. |
-Grey dashed boxes and arrows mark pending publication, rollout and monitoring.
+| «cloud» | External service reached over the network. |
+Dashed lines show monitoring still to verify with the published image.
+The earlier rehearsal used a separate API and a test receiver.
 endlegend
 @enduml

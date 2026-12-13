@@ -75,6 +75,7 @@ repository root:
 export GIT_SHA="$(git rev-parse HEAD)"
 export COMPOSE_PROJECT_NAME="endesa-monitoring-issue80"
 export FORECAST_CHECKPOINT_DIR="/absolute/path/to/chronos-t5-small-fine-tuned"
+export ALERTMANAGER_WEBHOOK_URL_FILE="/absolute/path/outside/the/repo/webhook-url"
 # Set GRAFANA_ADMIN_PASSWORD privately in this shell; do not commit its value.
 docker compose -f monitoring/service/compose.yml config --quiet
 docker compose -f monitoring/service/compose.yml up --build -d
@@ -124,7 +125,14 @@ an absent scrape job, reachable but unready models, missing core or expected
 process telemetry, and unavailable process collection. Each annotation gives
 an investigation step. Prometheus evaluates the rules and shows their state at
 `http://127.0.0.1:9090/alerts`. Operators can also inspect the signals in Grafana.
-Notification routing remains unconfigured. The one-minute hold avoids alerting
+Prometheus sends firing and resolved alerts to the pinned
+[Alertmanager](../monitoring/service/alertmanager.yml) at `alertmanager:9093`
+(loopback port `ALERTMANAGER_PORT`, default 9093). It groups them by alert, job
+and instance and posts them to one webhook. The webhook URL is never committed:
+set `ALERTMANAGER_WEBHOOK_URL_FILE` to the absolute path of a private file that
+holds only the URL. A generic webhook receives Alertmanager's JSON payload;
+chat services such as Slack or Discord need their own Alertmanager receiver type
+or a relay. Grouping and repeat intervals are provisional. The one-minute hold avoids alerting
 on a single scrape and remains provisional. If Prometheus itself fails, Grafana
 shows a data-source error. Detecting that failure independently requires another
 observer.
@@ -139,8 +147,10 @@ owner adoption in this monitoring change. The measurements in
 [#76 / PR #93](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/93)
 remain experimental evidence. A recorded owner decision and comparable final
 source/model/target measurements are required before using them as thresholds.
-No capacity alert is enabled here. The separate #75 runbook records historical
-Virtech candidate evidence; this configuration has not been deployed there.
+No capacity alert is enabled here.
+The [Virtech test](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/126)
+used an isolated network and a local receiver. Delivery to the team still
+needs verification.
 
 Without Docker, use the locked Python environment and a matching native
 Prometheus 3.15.1 `promtool` binary from its
@@ -212,6 +222,51 @@ checks and static Grafana provisioning checks do not establish Grafana rendering
 container collection, deployment or target capacity. Record those results
 separately when run.
 
+## Watching a release during a switch
+
+Compose scrapes its own API at `api:8000`. The [release commands](deployment-release.md)
+start a separate container. To watch that container through a switch, point
+Prometheus at the **shared host port**. Starting the whole Compose stack
+would give you a second API and could hide the outage.
+
+On the observer machine, forward local `127.0.0.1:18075` through the
+[SSH tunnel](virtech-deployment.md) to the VM's configured loopback port.
+Check the model identity and a forecast against the release record first.
+The November image returns 404 for `/metrics` and cannot serve this check.
+
+Use native Prometheus and promtool 3.15.1. Start only Alertmanager with
+the private settings above, using a test receiver for a drill. Keep the
+default local Alertmanager port (9093). From the repository root run
+`docker compose -f monitoring/service/compose.yml up -d --no-deps alertmanager`.
+With port 9090 free, run this in a separate shell at the repository root.
+
+```sh
+set -eu
+curl -fsS http://127.0.0.1:18075/metrics | grep '^endesa_model_ready 1'
+curl -fsS http://127.0.0.1:9093/-/ready
+work=$(mktemp -d)
+cp -R monitoring/service/rules "$work/"
+sed -e 's/api:8000/127.0.0.1:18075/' \
+    -e 's/alertmanager:9093/127.0.0.1:9093/' \
+    monitoring/service/prometheus.yml > "$work/prometheus.yml"
+promtool check config "$work/prometheus.yml"
+prometheus --config.file="$work/prometheus.yml" \
+  --storage.tsdb.path="$work/data" --storage.tsdb.retention.time=1h \
+  --web.listen-address=127.0.0.1:9090
+```
+
+At `http://127.0.0.1:9090/targets`, verify the forecast target is
+`127.0.0.1:18075`. Check `up{job="forecast-api"}` and
+`endesa_model_ready` before and after the switch. A dropped tunnel also
+breaks the scrape. Check the VM's loopback endpoint before attributing an
+alert to the API. A short gap may end before the one-minute hold expires.
+
+Stop this Prometheus process when finished. Keep the temporary directory
+until you have saved the observations you need. Stop the dedicated
+Alertmanager project and close the tunnel. This check covers the release
+API and notifications. The Compose Grafana dashboard still reads the
+Compose Prometheus instance.
+
 ## Contract for #83 and #84
 
 Consume `/metrics` through the `forecast-api` job on the private network. Keep
@@ -223,8 +278,8 @@ deployment receipt and documents access through an authorized SSH tunnel.
 Keep `job` and `instance` for matching. HTTP labels are only `method`, `route` and
 `status_class`, plus the histogram's `le`. Model, configuration and event
 identities belong in retained evidence, not metric labels. This service stack
-does not supply delayed-observation quality, replay/drift metrics or an external
-notification receiver.
+does not supply delayed-observation quality or replay/drift metrics. The
+notification receiver behind the webhook is chosen by whoever runs the stack.
 
 Use the fixed alert names `ForecastApiDown`, `ForecastScrapeTargetMissing`,
 `ForecastModelNotReady`, `ForecastTelemetryMissing` and

@@ -1,7 +1,7 @@
 # Course evidence
 
-This register links the M1-M3 practices to implementation and verification
-evidence, with the remaining work recorded for each practice.
+The table records the first delivery (M1–M3). The [final delivery record](final-delivery.md)
+links M4–M6 to the implementation, tests and remaining checks.
 The points below are course rubric weights, not awarded marks.
 
 | Milestone / practice | Points | Evidence and verification | Remaining work |
@@ -17,7 +17,10 @@ The points below are course rubric weights, not awarded marks.
 
 M4-M6 cover the remaining 50 points: system design (15), APIs (10), containers
 (5), CI/CD for ML (10), resource monitoring (5), and model monitoring (5).
-They remain later work. Existing PR CI is not evidence of a deployed system.
+The [Virtech rehearsal](evidence/virtech-2026-12-12.md) covers alert delivery to
+a test receiver and replay of delayed observations. The [published-image
+drill](evidence/virtech-release-2026-12-12.md) records the upgrade, deliberate
+failure and recovery. Both used the selected checkpoint.
 
 The M5 proposals cover
 [private image publication](edn/0024-private-image-publication.md),

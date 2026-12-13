@@ -1,6 +1,6 @@
 # Serving architecture
 
-The design uses one FastAPI process on the FIB Virtech VM to serve the selected
+Each deployment uses one FastAPI process on the FIB Virtech VM to serve the selected
 Chronos checkpoint. Clients send a complete history with each request. Historical
 replay uses the same API and keeps its progress and observations in a separate
 SQLite journal. GitHub Actions validates releases and builds the image. An
@@ -89,13 +89,14 @@ reference. Prometheus scrapes service metrics and the quality exporter in
 the monitoring stack. Grafana reads from Prometheus. See [replay](replay.md),
 [forecast quality](forecast-quality.md) and [drift](drift.md).
 
-The release validation job retrieves its inputs from DVC. The publication
-workflow is designed to push the image to private GHCR and retain the release
-manifest in GitHub Actions. The manifest ties the digest to the source,
-checkpoint, configuration and validation run. First successful publication is
-pending. PR #123 proposes running both workflows in a private repository
-so their artifacts and logs stay private. [Publication workflow](image-publication.md) ·
-[#78][publication-issue] · [PR #123][private-evidence-pr]
+On 12 December, GitHub Actions retrieved the data and checkpoint from DVC
+and validated `43ffa8b`. The [publication workflow](image-publication.md)
+pushed two builds of that commit to private GHCR. Each manifest ties its
+image digest to the source, checkpoint, configuration and validation run.
+Under [PR #123][release-evidence-pr], this repository retains the validation
+and publication artifacts in GitHub Actions for 90 days. The three
+[archives from 12 December](evidence/virtech-release-2026-12-12.md) expire
+on 12 March 2027.
 
 ## Deployment view
 
@@ -110,13 +111,22 @@ ordered p10, p50 and p90 values from the selected checkpoint. The host port `180
 loopback and the container had a 2.75 GiB memory limit.
 [November deployment record](virtech-deployment.md)
 
-The November build returned 404 for `/metrics`. On 12 December we tested
-two newer builds on a separate port on the same VM. Prometheus picked up
-the API metrics and Grafana showed the service going down and coming back.
-The [test record][rollout-issue] covers the local images. The dashed steps
-in the diagram still need to run with the published image.
-[Monitoring scenarios](monitoring-scenarios.md) · [#78][publication-issue] ·
-[#102][archive-issue] · [#103][rollout-issue]
+The November build returned 404 for `/metrics`. We kept that service on its
+original port during two separate exercises on 12 December.
+
+- **[Monitoring rehearsal](evidence/virtech-2026-12-12.md).** Prometheus
+  scraped a local build on an isolated Docker network. Grafana showed the
+  outage and recovery. A temporary receiver recorded both the firing and
+  resolved alerts from Alertmanager. We removed the test stack afterwards.
+- **[Published-image rollout](evidence/virtech-release-2026-12-12.md).**
+  We pulled RC1 and RC2 by digest before starting the rollout controller.
+  It switched from RC1 to RC2 on a dedicated loopback port. When we stopped
+  a fresh RC1 instance before its first forecast, the controller restored
+  the same RC2 container. All four HTTP checks passed 30.97 seconds after
+  the failed checks. The VM and a separate client verified the forecast.
+
+The dashed paths show the monitoring checks that remain for the published
+image, including delivery to the team's webhook.
 
 ## Forecast sequence
 
@@ -141,7 +151,7 @@ Compose configuration. [API failures](api.md#health-and-failures) ·
   cover scrape failures, readiness and missing telemetry.
   See the [open requirements](requirements.md).
 - Verify that the team receives both firing and resolved alerts from Virtech.
-  The proposed local Compose configuration in [PR #110](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/110)
+  The Compose configuration merged in [PR #110](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/110)
   routes service alerts through Alertmanager to an operator-supplied webhook.
   [PR #121](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/121)
   preserves that route when the forecast quality exporter is enabled.
@@ -160,8 +170,5 @@ the new model to serving. [Google Cloud maturity levels][maturity]
 [api-contract-pr]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/116
 [access-evidence]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/74#issuecomment-6577891457
 [course-guide]: https://github.com/mlops-2627q1-mds-upc/MLOps-2627q1-demos/blob/main/docs/deployment/01_deploy_general.md
-[publication-issue]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/78
-[private-evidence-pr]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/123
-[archive-issue]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102
-[rollout-issue]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103
+[release-evidence-pr]: https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/123
 [maturity]: https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning
