@@ -8,8 +8,9 @@
 
 ## Decision
 
-I kept the quick tests on every pull request. Before a release we also
-download the data and the model, check the data and test how the model
+I kept the quick tests on every pull request and required a separate
+check of the trained model before publication. That check retrieves the
+data and weights, verifies their identities and tests how the model
 responds to simple patterns and changes in demand.
 
 ## Rationale
@@ -21,24 +22,26 @@ depend on downloading the data and model.
 
 ## AI Involvement
 
-I went through the options with Codex. After it wrote and tested the command,
-we looked at the results together to see whether the download code needed any
-changes.
+Codex implemented the command and workflow. I used it to investigate
+whether the first download exposed a problem in the code. It ran the
+local tests and, with my authorisation, the checks on GitHub Actions.
 *(Information seeking, alternative generation, alternative assessment,
 recommendation, solution generation and other)*
 
 ## Response to AI
 
-The test downloaded all 15 items from DVC even when we started without a local
-copy. I kept the code and the 15-minute limit. What I still wanted to check
-was whether GitHub Actions could do the same. *(Used as input for further
-analysis)*
+I kept the 15-minute limit and the existing download code. A second
+run could pass with files already on the machine, so I wanted to see
+the results with an empty cache. I also needed to check that the GitHub
+runner could retrieve the same files.
+*(Used as input for further analysis)*
 
 ## Assessment of the AI Contribution
 
-A successful download on my computer only told me that my account had access.
-On 16 November, GitHub Actions also downloaded the files and passed the tests
-for version `01984a4`. We have to repeat them for the version we release.
+The November run on `01984a4` showed that the runner could retrieve the
+files. For the December builds I required the result for their exact
+commit. On 12 December [release validation](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/actions/runs/49009274205)
+passed for `43ffa8b`. Both published images used that same attempt.
 
 ## Other Evidence
 

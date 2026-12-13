@@ -1,7 +1,7 @@
 # Engineering Decision Notebook
 
-The EDN records selected engineering choices: what was decided, why, who took
-part, and how AI contributed where applicable.
+Each entry explains a choice we made, the options we considered, who
+took part and how we used AI.
 
 | Entry | Date | Milestone | Status |
 | --- | --- | --- | --- |
@@ -28,24 +28,27 @@ part, and how AI contributed where applicable.
 | [EDN-021: When to show forecast errors on the dashboard](0021-forecast-quality.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
 | [EDN-022: Choosing a virtual machine on Virtech](0022-virtech-deployment.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
 | [EDN-023: How long does it take to get the first forecast?](0023-serving-benchmark.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
-| [EDN-024: How can a teammate tell which version we tested?](0024-private-image-publication.md) | 2026-12-07 | M5 | Proposed. The first upload needs team agreement ([#104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)). |
-| [EDN-025: How do we know the previous version is back?](0025-target-local-release-rollback.md) | 2026-12-07 | M5 | Proposed. The [published-image test](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103) is pending. |
-| [EDN-026: Which release results do we need to share?](0026-release-evidence.md) | 2026-12-12 | M5 | Proposed. The workflow merged in [PR #123](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/123). The release run is pending. |
+| [EDN-024: How can a teammate tell which version we tested?](0024-private-image-publication.md) | 2026-12-07 | M5 | Proposed. [Two private builds and an independent pull](../evidence/virtech-release-2026-12-12.md#verification-from-two-machines) verified on 12 December. |
+| [EDN-025: How do we know the previous version is back?](0025-target-local-release-rollback.md) | 2026-12-07 | M5 | Proposed. [Upgrade and recovery](../evidence/virtech-release-2026-12-12.md#upgrade-and-controlled-failure) tested on Virtech on 12 December. |
+| [EDN-026: Which release results do we need to share?](0026-release-evidence.md) | 2026-12-12 | M5 | Proposed. [Three Actions archives](../evidence/virtech-release-2026-12-12.md#from-validation-to-startup) expire on 12 March 2027. |
 
-Dídac Cayuela proposed the changes in EDN-013 to EDN-023 and made the
-decisions described in those entries. He used Codex to research the options
-and went back over them as the test results came in.
+Dídac Cayuela made the engineering decisions he describes in EDN-013 to
+EDN-026. When he was unsure of the options, he asked Codex to research
+and compare them. He chose which suggestions to use. For example, he
+rejected encryption for the release reports and limited what they
+contain. He adopted Pablo Pérez Cano's suggestion to keep them in Actions
+for 90 days. Codex wrote and tested code, ran checks and, with Dídac's
+authorisation, published the images and ran the Virtech drills. It helped
+draft these entries from his instructions and the project records.
 
-Pablo Pérez Cano reviewed the [original entries](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/96)
+Pablo reviewed the [original EDN-013 to EDN-023](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/96)
 on 5 December and [approved them in PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493)
-on 7 December. Each entry gives the date we wrote it. Some tests took
-place later.
+on 7 December. The dates in the index are the dates we recorded the
+entries. The later results identify when each test took place.
 
-In EDN-024 to EDN-026, Dídac explains his proposals for publishing the API,
-recovering a previous release and sharing the test results. Codex helped
-compare the options, wrote and tested code and drafted the entries using
-the project records and Dídac's instructions. The entries distinguish
-the proposals from the code the team has already reviewed.
+EDN-024 to EDN-026 describe choices Dídac put into practice. The team
+still needs to review the proposed policies for [publication and recovery](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)
+and [evidence retention](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
 
 ## Adding an entry
 

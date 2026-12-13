@@ -8,9 +8,9 @@
 
 ## Decision
 
-I proposed keeping the API responsible for making forecasts. A separate
-program sends it past demand data in order and saves the predictions so we can
-evaluate them as the actual values become available.
+I kept forecast generation in the API and put scoring in a separate
+program. It sends past demand readings in order and saves each prediction
+until the corresponding observation becomes available.
 
 ## Rationale
 
@@ -26,9 +26,10 @@ generation, alternative assessment, recommendation and solution generation)*
 
 ## Response to AI
 
-I based my decision on what we'd need after a restart. I kept one copy of the
-model running with two CPU threads and saved the forecasts in a separate
-database. *(Used as input for further analysis)*
+I considered what would happen if the API restarted before the next
+reading arrived. It can reload the model from disk, but it can't recreate
+a caller's history. I chose to keep that history in the replay database.
+*(Used as input for further analysis)*
 
 ## Assessment of the AI Contribution
 

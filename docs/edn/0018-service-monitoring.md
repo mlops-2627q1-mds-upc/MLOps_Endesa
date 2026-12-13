@@ -26,10 +26,10 @@ assessment, solution generation and other)*
 
 ## Response to AI
 
-I added a separate indication of whether we could read the figures. I also
-kept the counts for each copy of the API separate and grouped requests by
-route, so a mistyped address wouldn't create another line on the graph.
-*(Used as input for further analysis)*
+I chose to report whether a reading was available alongside its value.
+I kept separate counts for each copy of the API and grouped requests by
+route so a mistyped address wouldn't create another line on the graph.
+*(Other)*
 
 ## Assessment of the AI Contribution
 

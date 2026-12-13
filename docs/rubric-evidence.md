@@ -22,14 +22,6 @@ a test receiver and replay of delayed observations. The [published-image
 drill](evidence/virtech-release-2026-12-12.md) records the upgrade, deliberate
 failure and recovery. Both used the selected checkpoint.
 
-The M5 proposals cover
-[private image publication](edn/0024-private-image-publication.md),
-[rollback on Virtech](edn/0025-target-local-release-rollback.md) and
-[which results to share](edn/0026-release-evidence.md).
-The [first upload](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104),
-[published-image test](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/103) and
-[independent download](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102) are still pending.
-
 The course rubric is in the supplied lab slides, pages 18, 21-26 and 34-41.
 See the current
 [Project](https://github.com/orgs/mlops-2627q1-mds-upc/projects/3) for operational
@@ -49,8 +41,17 @@ records the architecture review.
   [API lifecycle](edn/0015-api-model-lifecycle.md),
   [Virtech deployment](edn/0022-virtech-deployment.md) and
   [serving benchmark](edn/0023-serving-benchmark.md).
-* Packaging and CI/CD. [Serving container](edn/0016-serving-container.md) and
-  [release validation](edn/0017-release-validation.md).
+* Packaging and CI/CD. [Serving container](edn/0016-serving-container.md),
+  [release validation](edn/0017-release-validation.md),
+  [private image publication](edn/0024-private-image-publication.md),
+  [rollback on Virtech](edn/0025-target-local-release-rollback.md) and
+  [which results to share](edn/0026-release-evidence.md).
 * Monitoring. [Service metrics](edn/0018-service-monitoring.md),
   [replay journal](edn/0019-replay-journal.md), [demand drift](edn/0020-demand-drift.md)
   and [forecast quality](edn/0021-forecast-quality.md).
+
+EDN-024 to EDN-026 await team review. The [12 December record](evidence/virtech-release-2026-12-12.md)
+covers the two private images, Pablo's independent pull and the rollback
+test. [Issue #104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104) tracks the notebook review.
+[Issue #102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102) covers independent verification of
+the archives and keeping them after they expire on 12 March 2027.

@@ -8,39 +8,42 @@
 
 ## Decision
 
-I decided to use the test to identify changes in demand worth looking into. I
-wouldn't send an automatic alert every time it detects a change.
+I use a change in demand as a reason to investigate. I decided against
+paging the team on that signal alone.
 
 ## Rationale
 
-For each state, I compared six separate periods of eight weeks with the
-pattern we learnt from the training data. That way, each observation only
-counts once, although we have to wait eight weeks for the first result.
+If a state's demand changes but our forecast follows it, there may be
+nothing to fix. I wanted to see how often the detector reacted to the
+original data and how quickly it caught changes we introduced ourselves.
 
 ## AI Involvement
 
-Codex helped me design and run the tests. We subtracted the usual weekly
-pattern and compared how much demand varied and how far it was from that
-pattern on average. Codex set up Alibi Detect separately because it needs an
-older version of NumPy. *(Alternative assessment, solution generation and
-other)*
+I chose to compare six separate eight-week periods per state with a
+reference from training. Codex worked out how to measure changes in level
+and variability after removing the weekly pattern. It set up Alibi Detect
+in a separate environment and implemented and ran the comparisons.
+*(Solution generation and other)*
 
 ## Response to AI
 
-What made me cautious was that the test flagged 8 of the 30 comparisons before
-we changed anything in the historical data. When we deliberately changed
-demand, it took 8 to 16 weeks of data to detect the change. *(Used as input
-for further analysis)*
+With a synthetic series whose pattern we held constant, the detector
+raised no alarms in 30 comparisons. On the original historical data it
+raised eight. I couldn't call those eight false alarms because demand
+may really have changed. I wanted to know how much the time of year
+mattered. *(Used as input for further analysis)*
 
 ## Assessment of the AI Contribution
 
-I wanted to know whether the time of year could explain those eight alarms.
-When we accounted for annual seasonality, the count actually went up to 11.
-Some could reflect real changes in demand, but we still don't know whether our
-forecasts got worse in those periods.
+We repeated the comparison on the same windows, adjusting for a 52-week
+cycle estimated from nine earlier years of training data. The count rose
+from 8 to 11. That left the cause open. Even for the changes we deliberately
+introduced, detection took 8 to 16 weeks. Before using these alarms to
+alert the team, I'd want to know whether our forecasts got worse in
+the same periods.
 
 ## Other Evidence
 
-[Results by state](../drift.md) and
+[Results by state](../drift.md), [seasonal comparison](../drift.md#annual-seasonality-check) and
 [PR #91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91). The separate
 30-day simulation was too short for even one eight-week comparison.

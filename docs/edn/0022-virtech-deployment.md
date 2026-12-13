@@ -25,9 +25,10 @@ recommendation, solution generation and other)*
 
 ## Response to AI
 
-I could either ask for more space or use an older version of Ubuntu. For the
-course tests I went with the smaller template and gave the API read-only
-access to the model files. *(Used as input for further analysis)*
+I could ask for more space or accept an older operating system whose
+standard security maintenance had already ended. I chose the smaller
+template for the course tests, restricted access to an SSH tunnel and
+mounted the model files read-only. *(Used as input for further analysis)*
 
 ## Assessment of the AI Contribution
 

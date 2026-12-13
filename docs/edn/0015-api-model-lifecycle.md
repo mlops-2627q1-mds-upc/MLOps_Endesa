@@ -20,16 +20,15 @@ difficult to test what happens when the files are missing.
 
 ## AI Involvement
 
-I compared both options with Codex, which wrote the code to start the API,
-check requests and handle errors. It also wrote the tests and sent a request
-to the API with the trained model. *(Alternative assessment, solution
-generation and other)*
+Codex implemented startup, request validation and error handling. It
+wrote the tests and sent a request to the API with the trained model.
+*(Solution generation and other)*
 
 ## Response to AI
 
-I kept the option of using a substitute that returns a known forecast. That
-way, we could run the same API tests without downloading the model each time.
-*(Other)*
+I kept a way to supply a predictor with a known answer in the tests.
+That lets me check how the API behaves with a slow or failing predictor
+without having to reproduce a model failure. *(Other)*
 
 ## Assessment of the AI Contribution
 

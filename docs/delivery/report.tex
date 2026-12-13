@@ -1128,15 +1128,16 @@ Claude Code drafted the initial report and wrote the first versions of the GX co
 Codex to check the data sources, record experiments and test the model.
 It also helped us trace the model files back to the training run.
 
-Dídac proposed the changes in EDN-013 to EDN-023 and made the final decisions.
-He discussed alternatives with Codex, returning to them as the results came in.
-For example, the demand test raised 8 alarms in 30 comparisons on the original
-data. Dídac chose to investigate demand shifts without paging the team on drift alone. Codex helped write and test the API, release tools
-and monitoring code and ran the simulations. With Dídac's authorisation,
-Codex ran release validation, published both images and operated the
-isolated Virtech drill. For the report, Codex checked
-the data, compared predictions, drafted text and charts and helped adapt
-Pau's diagrams.
+Dídac made the decisions in EDN-013 to EDN-026. When unsure, he asked
+Codex to research alternatives. He rejected its encryption proposal,
+limited the reports to what reviewers need and adopted Pablo's suggestion
+to keep them in Actions for 90 days.
+
+Codex implemented and tested the API, monitoring and release tools. It ran
+simulations and, with Dídac's authorisation, validated the release,
+published both images and ran the Virtech drill. It also checked data,
+compared predictions, drafted text and charts for the report and decision
+records and helped adapt Pau's diagrams.
 
 \topic{References}
 \input{references.tex}
@@ -1180,9 +1181,11 @@ Monitoring &
 \appendix
 \section{Engineering Decision Notebook}
 This annex contains the \EdnCount{} numbered entries bundled with the report sources.
-The \href{\repo/tree/\MainSource/docs/edn}{notebook at the implementation revision} provides the project record.
-Dídac explains his decisions in EDN-013 to EDN-023. We retained the original
-status of each entry. Pablo reviewed those eleven entries in \pr{97}.
+Pablo reviewed the original EDN-013 to EDN-023 in \pr{97}. The
+\href{\repo/tree/\MainSource/docs/edn}{notebook at the implementation revision}
+contains those earlier versions. EDN-024 to EDN-026 describe Dídac's
+choices for publication, rollback and evidence retention. The team still
+needs to review those proposals.
 
 {\small
 \input{edn-annex.tex}

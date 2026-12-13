@@ -20,16 +20,16 @@ were testing a different model.
 
 ## AI Involvement
 
-I discussed ways of checking the model version with Codex. It wrote the checks
-and tests, then ran a forecast with the trained model. It also wrote the code
-that keeps two requests from affecting each other's random samples.
-*(Information seeking, alternative assessment, solution generation and other)*
+Codex implemented the identity checks, isolated random sampling between
+requests and wrote the tests. It also ran a forecast with the trained model.
+*(Solution generation and other)*
 
 ## Response to AI
 
-I decided to reuse the check we already had for evaluation. It compares the
-contents of the model file and the ID of the training run with the values we
-recorded. *(Other)*
+I chose the same check we use for evaluation. A directory name can stay
+the same even when someone replaces its contents. I wanted the hash of the
+weights and the training run ID to match the recorded values.
+*(Other)*
 
 ## Assessment of the AI Contribution
 

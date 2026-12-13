@@ -8,20 +8,20 @@
 
 ## Decision
 
-I proposed putting the API and the libraries it needs in the Docker image.
-When we start the container, we give it read-only access to the trained model.
+I chose to package the API and its runtime libraries in the Docker image.
+At startup we give the container read-only access to the trained model.
 
 ## Rationale
 
-We already keep each version of the trained model in DVC, so I saw little
-point in copying it into every image. We only need to include enough
-information to check that the person running the API supplied the right files.
+We already track the weights in DVC. Keeping them there avoids copying
+them into each build. It also puts an extra step on whoever starts the
+container, so I required the API to check the supplied weights before
+accepting requests.
 
 ## AI Involvement
 
-Codex helped me compare the two options, wrote the Docker configuration and
-checked which files went into the image. It also set up and ran the tests.
-*(Alternative assessment, solution generation and other)*
+Codex wrote the Docker configuration, checked which files went into the
+image and set up and ran the tests. *(Solution generation and other)*
 
 ## Response to AI
 

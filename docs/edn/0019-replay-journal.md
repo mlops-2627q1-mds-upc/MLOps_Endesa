@@ -20,23 +20,23 @@ disagree.
 
 ## AI Involvement
 
-I went through the possible interruptions with Codex. It wrote and tested the
-code that saves each update in one step and fixed an error that occurred if
-the program stopped while creating the database. *(Alternative assessment,
-solution generation and other)*
+Codex worked out how to save each forecast and the position of the
+next request in a single transaction. It implemented and tested recovery and fixed
+a failure when database creation was interrupted.
+*(Solution generation and other)*
 
 ## Response to AI
 
 If the API makes a forecast and we lose the reply, we may have to send the
 request again. I decided to keep the number of attempts across restarts and
-allow only one saved forecast for that request. *(Used as input for further
-analysis)*
+allow only one saved forecast for that request. *(Other)*
 
 ## Assessment of the AI Contribution
 
-When we repeated the completed simulation with our model, the total stayed at
-150 forecasts. That gave me a way to check that restarting the program hadn't
-counted any of them twice.
+When we repeated the completed simulation, the total stayed at 150
+forecasts. That was the behaviour I wanted to verify. The API might have
+received a request twice, but a retry must never give that forecast twice
+the weight in our scores.
 
 ## Other Evidence
 

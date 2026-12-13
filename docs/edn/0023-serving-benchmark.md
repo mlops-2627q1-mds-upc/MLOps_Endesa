@@ -8,10 +8,9 @@
 
 ## Decision
 
-I decided to measure two things separately on Virtech. How long does the API
-take to start, and once it's ready, how long do we wait for a forecast? We
-ran the test twice, each time with a fresh copy of the API and the same input
-and settings.
+I decided to measure startup separately from the time it took to get a
+forecast once the API was ready. We ran the test twice on Virtech, each time with
+a fresh copy of the API and the same input and settings.
 
 ## Rationale
 
@@ -35,14 +34,16 @@ input for further analysis)*
 
 ## Assessment of the AI Contribution
 
-It took about 15 seconds for the API to be ready and another five for the
-first forecast. All 94 requests succeeded, but neither copy stopped cleanly
-within the one-second limit. I kept that result in the report and left the
-question of an acceptable response time open.
+The API took about 15 seconds to start and another five to return the
+first forecast. In the second run, the 95th percentile for later requests
+rose from 5.028 seconds with one client to 9.363 with two. Throughput
+barely changed. I kept those timings as measurements for this VM and
+left the question of an acceptable response time open.
 
 ## Other Evidence
 
 [Experiment 009](../experiments/009-serving-benchmark.md),
 [tests for interrupted runs](../../tests/test_serving_benchmark.py) and
-[PR #93](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/93). Both
-containers exited with code 137. Docker recorded no out-of-memory event.
+[PR #93](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/93). All 94
+requests succeeded. Neither copy stopped within the one-second limit.
+Both containers exited with code 137. Docker recorded no out-of-memory event.
