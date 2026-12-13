@@ -226,8 +226,10 @@ identities and cannot supply this evidence.
    the run links, attempts, artifact IDs, ZIP digests and image reference in
    [#102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
    Ask a teammate to download and verify the release before the files expire.
-   The publication ZIP contains the manifest, the checked reports, the original
-   validation ZIP and the run identifiers. Keep operator logs, Docker inspection
+   The publication ZIP contains the manifest, checked reports and original
+   validation ZIP. The manifest identifies the validation run. Match the
+   publication ZIP to its own run and attempt using the artifact name and
+   SHA-256 digest that GitHub reports. Keep operator logs, Docker inspection
    output and VM receipts out of the release.
 2. Use a separate clean checkout at the manifest's exact `source.git_commit`.
    Install `uv sync --locked --dev`, set the paths below to the downloaded files,

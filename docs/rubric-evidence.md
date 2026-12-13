@@ -50,8 +50,9 @@ records the architecture review.
   [replay journal](edn/0019-replay-journal.md), [demand drift](edn/0020-demand-drift.md)
   and [forecast quality](edn/0021-forecast-quality.md).
 
-EDN-024 to EDN-026 await team review. The [12 December record](evidence/virtech-release-2026-12-12.md)
+The team accepted EDN-024 to EDN-026 on Discord. The [12 December record](evidence/virtech-release-2026-12-12.md)
 covers the two private images, Pablo's independent pull and the rollback
-test. [Issue #104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104) tracks the notebook review.
-[Issue #102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102) covers independent verification of
-the archives and keeping them after they expire on 12 March 2027.
+test. Pablo and Pau also recorded their agreement in
+[issue #104](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104).
+On 13 December [Pablo verified all three archives](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102#issuecomment-7675128082).
+[Issue #102](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102) tracks retention after 12 March 2027.

@@ -6,7 +6,7 @@
 - **Decision Participants:** Dídac Cayuela. [Pau Adal](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/99#pullrequestreview-5914103267)
   and [Pablo Pérez Cano](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/99#pullrequestreview-6210830522)
   reviewed the procedure and asked for a test on Virtech.
-- **Status:** Proposed for team review. We tested the procedure with two
+- **Status:** Accepted by the team on Discord. We tested the procedure with two
   published images on 12 December 2026.
 
 ## Decision
