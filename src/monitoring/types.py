@@ -3,7 +3,6 @@
 from dataclasses import asdict, dataclass
 import hashlib
 import json
-import math
 from urllib.parse import urlsplit
 
 from src.api.schemas import CheckpointIdentity, ForecastResponse, PredictionSettings
@@ -103,8 +102,7 @@ class ReplayConfig:
         ):
             value = getattr(self, name)
             if (
-                isinstance(value, bool)
-                or not math.isfinite(value)
+                type(value) not in (int, float)
                 or not 0 <= value <= upper
                 or (value == 0 and not zero_allowed)
             ):
