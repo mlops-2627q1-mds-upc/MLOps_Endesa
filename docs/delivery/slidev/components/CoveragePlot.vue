@@ -1,9 +1,20 @@
 <script setup>
 import rows from '../data/coverage.json'
 const names={NSW:'New South Wales',VIC:'Victoria',QLD:'Queensland',SA:'South Australia',TAS:'Tasmania'}
+const sum = key => rows.reduce((n, row) => n + row[key], 0)
+const figures = [
+  ['below', sum('below')],
+  ['inside', sum('matched') - sum('below') - sum('above')],
+  ['above', sum('above')],
+]
 const x = c => 251+c*615
 </script>
 <template>
+<div class="misses">
+  <span v-for="[label, number] in figures" :key="label">
+    <strong>{{ number.toLocaleString('en-US') }}</strong> {{ label }} the band
+  </span>
+</div>
 <div class="coverage-plot">
   <svg viewBox="0 0 984 350" role="img" aria-label="Observed coverage of an 80 percent forecast band, by Australian state. Every state falls below 80 percent.">
     <text :x="x(.8)" y="27" text-anchor="middle" class="target-text">80% expected</text>
@@ -19,3 +30,13 @@ const x = c => 251+c*615
   </svg>
 </div>
 </template>
+
+<style scoped>
+.misses {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 26px; margin: 28px 0 0; letter-spacing: -.04em;
+}
+.misses strong { font: 650 38px var(--display); letter-spacing: -.055em; margin-right: 4px; color: #48359a; }
+.misses span:nth-child(2) strong { color: #006973; }
+.misses span:last-child strong { color: #a83b14; }
+</style>

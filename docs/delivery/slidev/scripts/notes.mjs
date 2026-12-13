@@ -43,12 +43,12 @@ const handovers = groups.map(([a,b,label]) => `<tr>
 pages.push(page('Rehearsal', `
   <article>
     <h2>Running order</h2>
-    <p>Leave 1 minute 10 seconds for handovers and pauses.</p>
+    <p>Leave 1 minute 30 seconds for handovers and pauses.</p>
     <table>${handovers.join('')}</table>
     <p class="demo"><b>Slide 17</b> opens at step 14. Advance once to show step 26 and again to continue. The PDF shows step 14 on slide 16 and step 26 on slide 17.</p>
     <h2>Questions to rehearse</h2>
     <h3>Why keep the replay outside FastAPI?</h3>
-    <p>A request includes all 512 readings. The replay needs a clock, stored forecasts and delayed readings. A separate client does that work, leaving a single model in memory on a one-CPU VM.</p>
+    <p>The API loads one model and gets all 512 readings per request. SQLite lets the replay client keep each original forecast across API restarts and match it to delayed readings.</p>
     <h3>Why did we see both 64 seconds and 110 seconds?</h3>
     <p>The local Prometheus rule fired after 64 seconds. In the separate Virtech outage, a test webhook received the alert after 110 seconds and later received its resolution. The team’s own channel still needs a delivery test.</p>
     <h3>Did we test the published release?</h3>
