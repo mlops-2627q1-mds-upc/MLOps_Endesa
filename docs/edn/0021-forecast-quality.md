@@ -1,42 +1,53 @@
-# EDN-021: Score only released observations and suppress stale quality values
+# EDN-021: When to show forecast errors on the dashboard
 
 - **Date:** 2026-11-11 (recorded).
 - **Milestone:** M6
-- **Activity / Topic:** Forecast-quality monitoring (#83)
+- **Activity / Topic:** Comparing forecasts as readings arrive (#83)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Recorded; peer review pending.
+- **Status:** Original entry reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
-I chose to score the selected model and lag48 baseline on identical released
-observations, using training-only MASE scales. A separate exporter omits quality values
-when reports are missing, invalid or stale.
+I chose to compare our model with a forecast that repeats the previous
+48 readings. I decided to score both forecasts for a given half-hour
+only once the actual demand for that half-hour was available.
 
 ## Rationale
 
-Reading targets directly would bypass delayed-label semantics, and unmatched rows would
-make the comparison inconsistent. I kept source-bound scales and a display minimum of 30
-matched rows per state/horizon. Report refresh runs separately from inference and metric
-scrapes.
+The file already contains the demand for the whole period. If I used those
+values as soon as the model made a prediction, I could calculate tomorrow's
+error today.
 
 ## AI Involvement
 
-Solution generation; Other. Codex implemented scoring, reports, the exporter, dashboard
-and tests. Native agent QA found and corrected an aggregate horizon-label error.
+Codex implemented scoring, the dashboard and the code that updates it.
+While testing the results it found and corrected a label that gave the
+wrong forecast horizon for the combined score. *(Solution generation and
+other)*
 
 ## Response to AI
 
-Other. I used scoring and exporter implementation support.
+I set a minimum of 30 observations for each score, both for a state as a whole
+and for each half-hour ahead. I also chose to hide the scores if we go five
+minutes without an update. Otherwise an old result could look current. *(Used
+as input for further analysis)*
 
 ## Assessment of the AI Contribution
 
-I retained explicit availability states because a reachable exporter does not mean its
-quality report is valid. Missing samples stay undefined, and the observed interval
-coverage remains descriptive rather than becoming a coverage target.
+When updates stopped, the graphs went blank and then came back with the
+next update. The Virtech replay showed why I also needed a sample count.
+We matched all 240 readings, but each state had only one observation at
+each forecast horizon. A score for the 48th half-hour in Tasmania would
+have described a single prediction.
 
 ## Other Evidence
 
-The subset had 150 forecasts, with state-level p10-p90 coverage of 61.25-74.93%.
-Local Compose and browser checks confirmed that the dashboard hides stale and
-missing results and restores them after recovery. Virtech monitoring is pending.
-[PR #92](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/92)
+[Scoring method](../forecast-quality.md) and
+[PR #92](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/92). We used
+training data to scale the errors. Across 150 forecasts, the 80% interval covered
+61.25% to 74.93% of readings by state.
+
+The [12 December Virtech replay](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/blob/241a4137a4c829bc22fc35a47479215fb2416f6d/docs/evidence/virtech-2026-12-12.md#delayed-observations)
+matched all 48 steps in each of the five states. No state and horizon
+pair reached 30 observations. We tested the forecast quality dashboard
+locally and still need to check it on Virtech.

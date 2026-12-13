@@ -1,45 +1,49 @@
-# EDN-020: Keep drift assessment finite and separate from serving
+# EDN-020: Should a change in demand trigger an alert?
 
 - **Date:** 2026-11-11 (recorded).
 - **Milestone:** M6
-- **Activity / Topic:** Demand drift (#82)
+- **Activity / Topic:** Detecting changes in demand (#82)
 - **Decision Participants:** Dídac Cayuela
-- **Status:** Recorded; peer review pending.
+- **Status:** Original entry reviewed and merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493).
 
 ## Decision
 
-I chose a fixed training-only reference and six disjoint eight-week validation windows,
-evaluated separately for each state. Alibi runs offline in its own locked environment.
-The detector supports investigation; operational notification thresholds remain open.
+I use a change in demand as a reason to investigate. I decided against
+paging the team on that signal alone.
 
 ## Rationale
 
-Overlapping forecast histories would inflate sample counts. Weekly residual summaries
-retain level/variability information, while a finite schedule bounds repeated testing.
-Alibi requires NumPy below 2, so isolation avoids downgrading the serving environment.
-The eight-week windows also impose a substantial detection delay.
+If a state's demand changes but our forecast follows it, there may be
+nothing to fix. I wanted to see how often the detector reacted to the
+original data and how quickly it caught changes we introduced ourselves.
 
 ## AI Involvement
 
-Solution generation; Other. I used Codex for the detailed detector design and
-implementation of the reference/window approach I selected, including features, test
-scheduling, dependency isolation and assessment.
+I chose to compare six separate eight-week periods per state with a
+reference from training. Codex worked out how to measure changes in level
+and variability after removing the weekly pattern. It set up Alibi Detect
+in a separate environment and implemented and ran the comparisons.
+*(Solution generation and other)*
 
 ## Response to AI
 
-Other. I used detector design and assessment support.
+With a synthetic series whose pattern we held constant, the detector
+raised no alarms in 30 comparisons. On the original historical data it
+raised eight. I couldn't call those eight false alarms because demand
+may really have changed. I wanted to know how much the time of year
+mattered. *(Used as input for further analysis)*
 
 ## Assessment of the AI Contribution
 
-I kept the assessment as an investigation tool because it produced 8/30
-historical-control alerts and shift-detection delays of 56-112 nominal days. Those
-results need further calibration before operational paging; input drift alone does not
-establish forecast degradation.
+We repeated the comparison on the same windows, adjusting for a 52-week
+cycle estimated from nine earlier years of training data. The count rose
+from 8 to 11. That left the cause open. Even for the changes we deliberately
+introduced, detection took 8 to 16 weeks. Before using these alarms to
+alert the team, I'd want to know whether our forecasts got worse in
+the same periods.
 
 ## Other Evidence
 
-The weekly template pools seasons. A follow-up centered the same features with
-a 52-week profile fitted on earlier training years. Alarms rose from 8 to 11 of
-30 state-windows. The causes of those alarms remain open. The shorter
-selected-model replay had too few observations for an eight-week test.
-[PR #91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91)
+[Results by state](../drift.md), [seasonal comparison](../drift.md#annual-seasonality-check) and
+[PR #91](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/91). The separate
+30-day simulation was too short for even one eight-week comparison.

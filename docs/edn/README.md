@@ -1,7 +1,7 @@
 # Engineering Decision Notebook
 
-The EDN records selected engineering choices: what was decided, why, who took
-part, and how AI contributed where applicable.
+Each entry explains a choice we made, the options we considered, who
+took part and how we used AI.
 
 | Entry | Date | Milestone | Status |
 | --- | --- | --- | --- |
@@ -17,26 +17,38 @@ part, and how AI contributed where applicable.
 | [EDN-010: Forecast invariance](0010-forecast-invariance.md) | 2026-10-14 | M3 | Base-model cases reviewed in PR #59; local-checkpoint extension included in approved and merged PR #69 |
 | [EDN-011: Directional expectations](0011-directional-expectations.md) | 2026-10-14 | M3 | Base-model cases reviewed in PR #58; local-checkpoint extension included in approved and merged PR #69 |
 | [EDN-012: Bounded fine-tuning](0012-chronos-fine-tuning.md) | 2026-10-12 | M2/M3 | Experiment records, integration and provenance repair included in approved and merged PR #69 |
-| [EDN-013: Verified checkpoint loading](0013-checkpoint-loading.md) | 2026-11-11 | M4 | Peer review pending |
-| [EDN-014: Keep replay and monitoring outside the API](0014-serving-architecture.md) | 2026-11-11 | M4 | Peer review pending |
-| [EDN-015: One model per API lifecycle](0015-api-model-lifecycle.md) | 2026-11-11 | M4 | Peer review pending |
-| [EDN-016: Separate the serving image from model provisioning](0016-serving-container.md) | 2026-11-11 | M5 | Peer review pending |
-| [EDN-017: Separate release validation from fast PR checks](0017-release-validation.md) | 2026-11-11 | M5 | Peer review pending |
-| [EDN-018: Bounded metrics with explicit missing samples](0018-service-monitoring.md) | 2026-11-11 | M6 | Peer review pending |
-| [EDN-019: Use SQLite for restartable historical replay](0019-replay-journal.md) | 2026-11-11 | M6 | Peer review pending |
-| [EDN-020: Keep drift assessment finite and separate from serving](0020-demand-drift.md) | 2026-11-11 | M6 | Peer review pending |
-| [EDN-021: Score only released observations and suppress stale quality values](0021-forecast-quality.md) | 2026-11-11 | M6 | Peer review pending |
-| [EDN-022: Fit the Virtech deployment to the account quota](0022-virtech-deployment.md) | 2026-11-11 | M4 | Peer review pending |
-| [EDN-023: Measure serving with an isolated, supervised benchmark](0023-serving-benchmark.md) | 2026-11-11 | M4 | Peer review pending |
+| [EDN-013: Making sure the API uses the model we evaluated](0013-checkpoint-loading.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-014: Where to compare forecasts with actual demand](0014-serving-architecture.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-015: Loading the model once when the API starts](0015-api-model-lifecycle.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-016: Keeping the model files outside the Docker image](0016-serving-container.md) | 2026-11-11 | M5 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-017: When to run the tests that need the trained model](0017-release-validation.md) | 2026-11-11 | M5 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-018: What to show when a measurement is missing](0018-service-monitoring.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-019: Resuming a simulation without counting forecasts twice](0019-replay-journal.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-020: Should a change in demand trigger an alert?](0020-demand-drift.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-021: When to show forecast errors on the dashboard](0021-forecast-quality.md) | 2026-11-11 | M6 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-022: Choosing a virtual machine on Virtech](0022-virtech-deployment.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-023: How long does it take to get the first forecast?](0023-serving-benchmark.md) | 2026-11-11 | M4 | Original entry merged in [PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493) |
+| [EDN-024: How can a teammate tell which version we tested?](0024-private-image-publication.md) | 2026-12-07 | M5 | Proposed. [Two private builds and an independent pull](../evidence/virtech-release-2026-12-12.md#verification-from-two-machines) verified on 12 December. |
+| [EDN-025: How do we know the previous version is back?](0025-target-local-release-rollback.md) | 2026-12-07 | M5 | Proposed. [Upgrade and recovery](../evidence/virtech-release-2026-12-12.md#upgrade-and-controlled-failure) tested on Virtech on 12 December. |
+| [EDN-026: Which release results do we need to share?](0026-release-evidence.md) | 2026-12-12 | M5 | Proposed. [Three Actions archives](../evidence/virtech-release-2026-12-12.md#from-validation-to-startup) expire on 12 March 2027. |
 
-Entries EDN-013 to EDN-023 are recorded under
-[issue #96](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/96).
-Their dates record when the entries were written; implementation evidence retains its
-own dates.
+Dídac Cayuela made the engineering decisions he describes in EDN-013 to
+EDN-026. When he was unsure of the options, he asked Codex to research
+and compare them. He chose which suggestions to use. For example, he
+rejected encryption for the release reports and limited what they
+contain. He adopted Pablo Pérez Cano's suggestion to keep them in Actions
+for 90 days. Codex wrote and tested code, ran checks and, with Dídac's
+authorisation, published the images and ran the Virtech drills. It helped
+draft these entries from his instructions and the project records.
 
-Pablo Pérez Cano reviewed entries EDN-013 to EDN-023 on 5 December and requested
-evidence updates. The participants in each entry are the people who made the
-decision. [Review](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#issuecomment-7445033846)
+Pablo reviewed the [original EDN-013 to EDN-023](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/96)
+on 5 December and [approved them in PR #97](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/97#pullrequestreview-6224713493)
+on 7 December. The dates in the index are the dates we recorded the
+entries. The later results identify when each test took place.
+
+EDN-024 to EDN-026 describe choices Dídac put into practice. The team
+still needs to review the proposed policies for [publication and recovery](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/104)
+and [evidence retention](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/102).
 
 ## Adding an entry
 

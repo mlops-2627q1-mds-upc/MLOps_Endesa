@@ -85,8 +85,9 @@ returned 200.
    `dvc pull -r origin models/chronos-t5-small-fine-tuned.dvc`. The
    [replication guide](replication.md) gives the checks for each step.
 2. Follow the [build guide](delivery/README.md) to reproduce the report, slides
-   and source ZIP offline. Check the build manifest, the 23 decision records
+   and source ZIP offline. Check the build manifest, the [26 entries](edn/README.md)
    in Annex A and the team's contribution statement in Section 1.2.
+   EDN-024 to EDN-026 still await team review.
 3. Check instructor access to the repository and project board, DagsHub data
    and runs, and the private image. A model startup requires the checkpoint
    as well as the image.
