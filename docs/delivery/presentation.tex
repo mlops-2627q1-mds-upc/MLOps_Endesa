@@ -111,7 +111,7 @@ On Virtech we loaded the selected checkpoint.
 \draw[->,thick] (2.5,0)--(3.1,0);
 \draw[->,thick] (6.2,0)--(6.8,0);
 \draw[->,thick] (9.9,0)--(10.5,0);
-\node[draw,align=center,minimum height=1.6cm,text width=2.5cm] at (1.15,0){Reviewed code\\\texttt{\MainSourceShort}};
+\node[draw,align=center,minimum height=1.6cm,text width=2.5cm] at (1.15,0){Release code\\\texttt{43ffa8b}};
 \node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (4.65,0){Actions\\model checks\\results digest};
 \node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (8.35,0){Private GHCR\\two image\\digests};
 \node[draw,align=center,minimum height=1.6cm,text width=2.7cm] at (12.05,0){Virtech\\switch between\\the two builds};
@@ -157,7 +157,7 @@ Tests passed\par\vspace{.25cm}
 \begin{column}{.52\textwidth}
 Lint and test jobs passed\par
 \vspace{.2cm}
-\textbf{Separate 12 December checks}\par
+\textbf{Other checks on \MainCIDate}\par
 Workflow semantics\par
 Native-amd64 container fixture\par
 Service/promtool checks\par
@@ -165,7 +165,7 @@ Synthetic Alibi scenario
 \end{column}
 \end{columns}
 \vspace{.5cm}
-{\small These checks used synthetic or fixture inputs. Release validation used the selected checkpoint.}\par
+{\small CI used fixtures. We validated the selected checkpoint separately on \texttt{43ffa8b}.}\par
 \vspace{.15cm}
 {\scriptsize \href{\repo/\MainCIPath}{GitHub Actions run on \texttt{\MainSourceShort}}}
 \end{frame}

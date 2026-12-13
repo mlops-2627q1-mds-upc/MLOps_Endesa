@@ -77,13 +77,13 @@ candidate after 42.4 seconds. A separate manual recovery took 49.8 seconds.
 [Sources] docs/evidence/virtech-2026-12-12.md and
 docs/evidence/virtech-release-2026-12-12.md.
 
-8. CI passed on 43ffa8b - 45 seconds
-The test job recorded 1,153 passes, 110 skips and 83 percent coverage.
+8. CI passed on e14004e - 45 seconds
+After the replay, data and Windows fixes, CI recorded 1,180 passes, 110 skips and 83 percent coverage.
 The same commit passed lint, workflow, container, monitoring and synthetic
 drift checks. A passing container test tells us how the service behaves
-with a substitute predictor. That's why we also ran release validation
-with the selected checkpoint.
-[Sources] Actions run 48998839463 and docs/final-delivery.md.
+with a substitute predictor. We validated the selected checkpoint on
+the earlier release commit, 43ffa8b.
+[Sources] Actions run 49120540659 and docs/final-delivery.md.
 
 9. A second client nearly doubled p95 - 70 seconds
 Read the chart in pairs. We ran each phase twice with 20 warm requests.
