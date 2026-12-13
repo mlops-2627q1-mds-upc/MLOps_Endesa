@@ -91,6 +91,14 @@ def main(
 
     tsf_ids, series_list = _parse_tsf(tsf_bytes)
     output_dir.mkdir(parents=True, exist_ok=True)
+    # The empty marker is part of the six-file directory pinned in data/raw.dvc.
+    marker = output_dir / ".gitkeep"
+    if marker.is_symlink() or (
+        marker.exists() and (not marker.is_file() or marker.stat().st_size)
+    ):
+        raise ValueError("Expected an empty .gitkeep in the raw data directory")
+    if not marker.exists():
+        marker.touch(exist_ok=False)
 
     for tsf_id, values in zip(tsf_ids, series_list, strict=True):
         state = TSF_ID_TO_STATE[tsf_id]

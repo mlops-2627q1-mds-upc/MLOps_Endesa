@@ -163,7 +163,25 @@ To download, verify, and inspect the source using an ignored scratch directory:
 uv run python -m src.dataset --output-dir temporary/archive-check/raw
 ```
 
-This command accesses Zenodo and writes to the specified scratch directory.
+This downloads the Zenodo archive into memory and writes the rebuilt files
+to the scratch directory. Use an empty directory for a clean rebuild.
+
+To verify the pinned directory hash, run `make data` in a fresh checkout.
+DVC checks `data/raw`, which must contain five Parquet files and the empty
+`.gitkeep`. It does not check the scratch directory above.
+
+```sh
+uv run --locked dvc status data/raw.dvc
+uv run --locked dvc fetch -r origin data/raw.dvc
+uv run --locked dvc status data/raw.dvc
+```
+
+If the first status says `not in cache`, the hash is still unverified.
+The fetch requires remote access and fills the cache without replacing the
+rebuilt files. Read the second status even if the commands exit with code 0.
+Only `Data and pipelines are up to date.` confirms a match. Investigate any
+other result before continuing. Keep the pinned metadata unchanged.
+
 The offline ingestion tests use synthetic ZIP/TSF fixtures, require no network or
 credentials, and check both new and existing output directories:
 
