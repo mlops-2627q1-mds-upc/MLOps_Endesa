@@ -2,7 +2,6 @@
 
 import argparse
 from contextlib import contextmanager
-import fcntl
 import hashlib
 import http.client
 import json
@@ -33,6 +32,11 @@ DEFAULT_LOCK = (
 @contextmanager
 def compute_lock(path):
     """Fail busy instead of overlapping #75/#76/#77 heavyweight subprocesses."""
+    try:
+        import fcntl  # pylint: disable=import-outside-toplevel
+    except ModuleNotFoundError as error:
+        raise RuntimeError("Benchmark supervision requires POSIX file locking") from error
+
     with Path(path).open("a", encoding="utf-8") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
