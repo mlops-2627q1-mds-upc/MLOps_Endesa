@@ -23,6 +23,20 @@ The project-specific question is the trade-off among forecast error, uncertainty
 | Decision rule | Before test evaluation, select the configuration on validation data. Report whether the fine-tuned model beats both the primary naive comparator and the unadapted checkpoint on held-out mean MASE, with per-state MAE and compute cost. An unchanged or worse result is still a valid finding. |
 | Traceability | Pin source archive, base checkpoint, code, split configuration, seed, environment, and later trained artifact. Link DVC and MLflow records when M2 introduces them. |
 
+### Amendment: holiday errors deferred
+
+The Metrics row above asks for errors on public holidays and the days after
+them. In the [PR #30 discussion](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/pull/30)
+the team deferred them. The source has no verified civil timestamps: the first
+reading of each day could mean 00:00 or 00:30
+([#6](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/6)), so a
+reading near midnight can fall on a different date. Holiday errors are therefore
+not part of model selection or the test report. Every method used the same
+positions and targets, so the overall errors remain comparable. We cannot yet
+judge performance on holidays. They can be computed later from stored
+predictions under both alignments, or once #6 settles the alignment
+([FR-8](requirements.md#modelling-and-evaluation)).
+
 The split and origin values are versioned in [`params.yaml`](../params.yaml) and implemented in [`src/splits.py`](../src/splits.py) ([issue #17](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/17)). The DVC stage `split` cuts each state to the common prefix and writes `train`, `validation` and `test` blocks plus the forecast origins to `data/processed/`; restore it with `uv run dvc pull -r origin`, or rebuild it with `uv run dvc repro split`. Changing a boundary in `params.yaml` reruns the stage.
 
 The protocol uses a 48-step horizon for the project's one-day task. The [Monash dataset card](DATASET_CARD.md) lists 60 steps for its Hub configuration, and the [Chronos checkpoint](MODEL_CARD.md) defaults to 64; published scores under different horizons or splits are not directly comparable. The [dataset validation issue #6](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/6) tracks source semantics and checks; [issue #7](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/7) tracks the later trained-model evidence.

@@ -93,10 +93,14 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   share of error in the worst 5% of origins. **Holiday errors are deferred:** the
   interval alignment of the source timestamps (00:00 or 00:30) is unresolved
   ([#6](https://github.com/mlops-2627q1-mds-upc/MLOps_Endesa/issues/6)), so they are
-  not part of model selection or the test report. They may later be computed from
-  stored predictions under both alignments as an exploratory analysis.
-  *Source:* Agreed (#5); holiday deferral Agreed (#30); the matching amendment of
-  the #5 protocol is still to be made. *Verify:* evaluation report.
+  not part of model selection or the test report. Every method used the same
+  positions, so the overall errors remain comparable, but we cannot yet judge
+  performance on holidays. They may later be computed from stored predictions
+  under both alignments as an exploratory analysis. The
+  [problem definition](problem-definition.md#amendment-holiday-errors-deferred)
+  records this change to the #5 protocol.
+  *Source:* Agreed (#5); holiday deferral Agreed (#30). *Verify:* evaluation
+  report; the test report contains no holiday metric.
 - **FR-9 Run tracking.** Log each run with Git commit, data version,
   parameters, seed, metrics, and artifacts.
   *Source:* Documented (CONTRIBUTING); Course M2. *Verify:* MLflow run record.
@@ -139,13 +143,21 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 ### Monitoring
 
 - **FR-14 Prediction logging.** Log requests and predictions, and compute forecast
-  error once the observed values arrive.
-  *Source:* Course M6. *Verify:* the [replay client](replay.md) in #89 logs
-  its own requests and forecasts. The API does not journal other traffic.
+  error once the observed values arrive. **Partly met.**
+  *Source:* Course M6. *Verify:* the [replay client](replay.md) in #89 records
+  its requests and forecasts in a SQLite journal. When the observed values arrive,
+  the [quality report](forecast-quality.md) from #92 computes MAE and MASE. The
+  [validation replay](forecast-quality.md#bounded-selected-model-observation)
+  evaluated 7,200 steps (NFR-17).
   In the [Virtech replay](evidence/virtech-2026-12-12.md#delayed-observations),
   matches rose from 120 of 240 steps to all 240 and stayed there on retry.
-  With just one origin per state, the [quality report](forecast-quality.md)
-  from #92 correctly withheld scores. See NFR-17 for the longer replay.
+  With just one origin per state, the quality report correctly withheld scores.
+  *Limit:* the API does not record forecasts requested by other clients. We keep
+  this design for the delivery ([EDN-014](edn/0014-serving-architecture.md)).
+  In production, the API would write one record per forecast (request ID, state,
+  model version, forecast and interval) to a store outside the request path. A
+  scheduled job would then join each record with its observed values and score it
+  like the replay does.
 - **FR-15 Drift detection.** Detect drift in the input distribution relative to
   the training data.
   *Source:* Course M6. *Verify:* the detector from #91 caught the
@@ -180,11 +192,18 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
     and within a stated tolerance across devices.
 
   *Source:* Agreed (#5); Course M2; byte-identical files Agreed (#30); cross-device
-  tolerance **Proposed**: about 0.002 in mean MASE, based on the observed 0.0015
-  GPU/CPU difference of the control in Experiment 004.
+  tolerance **Proposed**: 0.002, for the mean MASE only.
+  *Measured:* in [Experiment 004](experiments/004-chronos-fine-tuning.md#verification),
+  the untuned control differed by 0.0015 in mean MASE between CPU and GPU, and
+  by 0.029 in one state. The weights were identical; the GPU draws different
+  random numbers for the 20 sampled trajectories. A single state varies too much
+  for a tolerance, so we report each state next to the mean without one.
   *Verify:* the lag-336 baseline reproduced to every digit on macOS and Windows
   (#28 review); the minimum functionality cases matched macOS on Windows to 4–6
-  significant digits (#57 review).
+  significant digits (#57 review). To check the tolerance, evaluate the untuned
+  control on validation on CPU and on GPU with the same weights, the same DVC
+  inputs and the same sampling settings (512-value context, 20 samples, seed 7).
+  Compare the mean MASE with 0.002 and list the five states.
 - **NFR-2 Traceability.** *ISO 25010: security / accountability. Scope: system.*
   Every reported result links code commit, data version, checkpoint, configuration
   and run ID, and important runs start from a clean working tree (`git.dirty = false`).
@@ -213,14 +232,22 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Course M3. *Verify:* `energy.*` metrics on each run. One timed-out
   evaluation lacks a record. We have no serving energy measurement.
 - **NFR-7 Latency.** *ISO 25010: performance efficiency / time behaviour. Scope:
-  system.* A 48-step forecast for one state returns within *X* seconds at the 95th
-  percentile on the serving machine. In the two runs of the
+  system.* With one client and a warm API, a 48-step forecast for one state
+  returns within 5.75 seconds at the 95th percentile on the serving machine.
+  *Source:* Agreed (#30) to measure first; the 5.75 s limit is **Proposed**. It
+  applies the 20% margin declared before the benchmark
+  ([protocol](serving-benchmark.md#derive-and-confirm-an-nfr-7-proposal)) to the
+  first run's 4.791 s, rounded.
+  *Measured:* in the two runs of the
   [2 November Virtech benchmark](experiments/009-serving-benchmark.md),
   warm p95 was 4.791 s and 5.028 s with one client and 9.189 s and 9.363 s
-  with two. Each phase had 20 warm requests. The benchmark predates the
-  private images and does not establish a latency target.
-  *Source:* Agreed (#30) to measure first. *Verify:* load test. *X*: **Open**,
-  set from the serving-machine measurement with a margin.
+  with two. Each phase had 20 warm requests. The repeat run met the proposed
+  limit. Both runs used an earlier build, so the limit is not yet checked on
+  the published image (RC2).
+  *Verify (test for RC2):* on the serving VM, send the same 512-value input
+  with two warm-up requests, then time 20 requests from one client. Compare the
+  p95 of the successful responses with 5.75 s and count the errors. Report the
+  two-client run separately; the limit does not apply to it.
 - **NFR-8 Compute budget.** *ISO 25010: performance efficiency / resource
   utilisation. Scope: model.* The fine-tuning budget was set per run during the
   #13 pilot rather than upfront: a 1,000-step run takes about 680 s and 0.028 kWh
@@ -231,9 +258,17 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Agreed (#30). *Verify:* `energy.*` metrics and runtimes in MLflow.
 - **NFR-9 Security.** *ISO 25010: security / confidentiality. Scope: system.* No
   credentials in the repository; each contributor uses their own DagsHub
-  credentials in an ignored `.env`. Whether the API needs authentication is a team
-  decision.
-  *Source:* Documented (CONTRIBUTING); authentication **Open**.
+  credentials in an ignored `.env`. For the demonstration, the API publishes
+  only a loopback port on the VM
+  ([Virtech deployment](virtech-deployment.md#start-and-verify-from-a-separate-client)).
+  Reviewers reach it through an SSH tunnel over the UPC network or VPN, so the
+  API has no token check. External clients would need an HTTPS gateway in front
+  of the API and short-lived tokens from an identity provider. The gateway would
+  check each JWT's signature, issuer, audience, expiry and permissions, as
+  the OWASP guidance recommends.
+  *Source:* Documented (CONTRIBUTING); network-level access for the demo
+  **Proposed**. *Verify:* on the VM, `ss -ltn` lists the API port only on
+  `127.0.0.1`, and a request to the VM's address on that port fails.
 - **NFR-10 Transparency.** *ISO 25059: transparency. Scope: system.* Outputs and
   documentation state the limitations: historical data, not for operational use,
   and values in the stored source scale. Any MW label keeps the qualification that
@@ -244,12 +279,19 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   (Apache 2.0). *Scope: system.*
   *Source:* Documented (cards).
 - **NFR-12 Availability.** *ISO 25010: reliability / availability. Scope: system.*
-  The course demonstration has no agreed uptime target.
-  *Source:* Proposed. *Verify:* during the [Virtech drill](evidence/virtech-release-2026-12-12.md#upgrade-and-controlled-failure),
+  After a failed update, the rollback restores a working service within 90 s
+  of the stop request and within 45 s of the failure being detected. The course
+  demonstration has no uptime target: one drill cannot support an uptime
+  guarantee.
+  *Source:* Proposed; both limits **Proposed** for the next drill.
+  *Measured:* during the [Virtech drill](evidence/virtech-release-2026-12-12.md#upgrade-and-controlled-failure),
   all four HTTP checks finished 34.6 s after the stop request for a successful
   upgrade and 65.2 s after the stop request for a failed update with automatic
-  rollback. Verification took 31.0 s from the failed checks. These timings
-  bound the interruption on the test port.
+  rollback. Verification took 31.0 s from the failed checks. Only the time from
+  the stop request bounds the whole interruption on the test port.
+  *Verify:* repeat the controlled failed update with the
+  [rollout controller](deployment-release.md) and compare both timings with
+  the limits.
 - **NFR-13 Data integrity.** *ISO 25010: security / integrity. Scope: data.* The raw
   archive matches its recorded SHA-256 (FR-1), and every input to a run matches the
   hashes in `dvc.lock`: `dvc status` reports no changes on a fresh clone.
@@ -272,11 +314,17 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
   *Source:* Proposed. *Verify:* per-state test MASE.
 - **NFR-17 Interval reporting.** *ISO 25059: transparency. Scope: model.* The 80%
   interval's empirical coverage is measured on validation before any coverage
-  target is set. With 20 samples, the 10th and 90th percentiles are coarse.
-  *Source:* Agreed (#30). *Verify:* the
+  target is set. The nominal 80% stays the reference. With 20 samples, the 10th
+  and 90th percentiles are coarse.
+  *Source:* Agreed (#30); measurement plan **Proposed**.
+  *Measured:* the
   [historical validation subset](forecast-quality.md#bounded-selected-model-observation)
-  has 30 origins per state, 7,200 matched steps and 61.25–74.93% empirical
-  coverage. It does not measure all validation origins or set a coverage target.
+  covers the first 30 of 365 validation days in each state. 4,792 of 7,200 steps
+  (66.56%) fell between p10 and p90, from 61.25% to 74.93% by state. In all five
+  states the model still had a lower MASE than lag 48.
+  *Plan:* measure coverage and mean interval width by state and by forecast
+  horizon over the full validation block. Review those results before setting
+  any coverage target or alert threshold. The test block stays untouched.
   Target: **Open**.
 
 ### ISO characteristics considered and not applied
@@ -291,11 +339,16 @@ for operational grid scheduling ([model card](MODEL_CARD.md#intended-use-and-inp
 
 ## Remaining open items
 
-1. **Latency target** (NFR-7). Decide whether the November benchmark applies
-   to the published image before setting *X*.
-2. **Interval coverage target** (NFR-17). Review the first 30 validation origins
-   per state and decide whether to test more origins before setting a target.
-3. **Cross-device tolerance** (NFR-1): agree the proposed 0.002 mean-MASE tolerance or another value.
-4. **Holiday errors** (FR-8): amend the #5 protocol to record the deferral; revisit once
-   the timestamp alignment in #6 is resolved.
-5. **API authentication** (NFR-9): decide whether the demonstration API needs it.
+The team still needs to agree these proposals:
+
+1. **Latency limit** (NFR-7): a p95 of 5.75 s with one client, then run the
+   RC2 test.
+2. **Interval coverage** (NFR-17): the plan to measure the full validation
+   block before setting a target.
+3. **Cross-device tolerance** (NFR-1): 0.002 for the mean MASE, with each state
+   reported.
+4. **Recovery limits** (NFR-12): 90 s from the stop request and 45 s from
+   detection for the next drill.
+5. **API access** (NFR-9): loopback and SSH for the demo, without tokens.
+6. **Holiday errors** (FR-8): revisit once the timestamp alignment in #6 is
+   resolved.

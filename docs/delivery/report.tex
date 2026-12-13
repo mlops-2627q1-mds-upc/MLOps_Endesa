@@ -599,8 +599,8 @@ both test versions exposed metrics. This let us follow a failure through
 Prometheus and Grafana while the original service stayed on its own port.
 
 We chose one worker because a second one would load another copy of the
-model and share the same CPU. The API stays private while we consider how
-to authenticate users. If the VM fails, the service stops. With
+model and share the same CPU. The API stays private: reviewers reach it
+through SSH, so the demo uses no tokens (Annex~\ref{sec:req}). If the VM fails, the service stops. With
 \verb|--restart=no| we have to start it again after a crash or reboot.
 
 \topic{M4 \enspace / \enspace API design and testing}
@@ -1211,8 +1211,9 @@ FR-5 to 9\newline NFR-1 to 3\newline Reproducibility &
 \file{docs/experiments/001-baseline-chronos.md}{Windows baseline reproduction},
 \file{tests/test_splits.py}{causal window tests} and the
 \file{docs/edn/0002-mlflow-tracking.md}{MLflow record}. &
-A change in device can affect sampled forecasts. The observed mean difference
-of 0.0015 does not define a cross-device tolerance.\\[6pt]
+CPU and GPU differed by 0.0015 in mean MASE and by 0.029 in one state. We
+propose a tolerance of 0.002 for the mean only and report each state. Holiday
+errors stay deferred until the clock alignment is known (FR-8).\\[6pt]
 FR-10\newline NFR-15, 16\newline Accuracy by state &
 \experiment{} met the fixed mean-error rule and the selected checkpoint
 also won in all five states. &
@@ -1230,19 +1231,23 @@ One timeout has no energy record. We have yet to measure serving energy.\\[6pt]
 FR-11 to 13\newline NFR-4, 7, 9, 12\newline Service behaviour &
 \file{tests/test_api.py}{Endpoint tests}, \docfile{container.md}{container checks}
 and \file{docs/experiments/009-serving-benchmark.md}{VM measurements}. &
-The controller restored the published baseline on Virtech
-(Section~\ref{sec:rollback}). We still need latency and uptime targets
-and an API authentication policy.\\[6pt]
+Proposed: a warm p95 of 5.75~s with one client, still to be measured on RC2,
+and recovery within 90~s of the stop request and 45~s of detection
+(Section~\ref{sec:rollback}). One drill
+sets no uptime target. The API stays on loopback behind SSH; external clients
+would need HTTPS and short-lived tokens.\\[6pt]
 NFR-10, 11\newline Transparency and licensing &
 The \docfile{DATASET_CARD.md}{dataset} and \docfile{MODEL_CARD.md}{model}
 cards identify the source, attribution and intended use. &
 Resolve the physical units and clock mapping before joining civil timestamps
 or reporting energy quantities from these values.\\[6pt]
 FR-14, 15\newline NFR-17\newline Monitoring &
-\file{docs/replay.md}{Delayed joins}, \file{docs/drift.md}{input alarms} and
-\file{docs/forecast-quality.md}{interval coverage}. &
-Estimate coverage over the full validation block and compare alarms with
-forecast errors before adopting a response threshold.\\\bottomrule
+\file{docs/replay.md}{Replay journal} in SQLite with delayed joins (MAE and
+MASE on 7,200 steps), \file{docs/drift.md}{input alarms} and
+\file{docs/forecast-quality.md}{interval coverage} of 66.56\% against 80\%. &
+FR-14 is partly met: the API does not record other clients' forecasts.
+Measure coverage over the full validation block and compare alarms with
+forecast errors before adopting an alert threshold.\\\bottomrule
 \end{tabularx}
 \end{exhibit}
 
