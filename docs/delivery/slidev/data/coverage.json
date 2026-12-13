@@ -1,0 +1,47 @@
+[
+  {
+    "state": "NSW",
+    "coverage": 0.7493055555555556,
+    "modelMASE": 0.5039930060803449,
+    "lag48MASE": 1.024072479437551,
+    "matched": 1440,
+    "below": 217,
+    "above": 144
+  },
+  {
+    "state": "VIC",
+    "coverage": 0.7125,
+    "modelMASE": 1.0010681723572938,
+    "lag48MASE": 1.612117218202486,
+    "matched": 1440,
+    "below": 212,
+    "above": 202
+  },
+  {
+    "state": "QLD",
+    "coverage": 0.6222222222222222,
+    "modelMASE": 0.552092547532672,
+    "lag48MASE": 1.0122118702473688,
+    "matched": 1440,
+    "below": 308,
+    "above": 236
+  },
+  {
+    "state": "SA",
+    "coverage": 0.63125,
+    "modelMASE": 0.8559239981247554,
+    "lag48MASE": 1.2840921683545194,
+    "matched": 1440,
+    "below": 346,
+    "above": 185
+  },
+  {
+    "state": "TAS",
+    "coverage": 0.6125,
+    "modelMASE": 0.38593357016024715,
+    "lag48MASE": 0.6422132832858044,
+    "matched": 1440,
+    "below": 265,
+    "above": 293
+  }
+]

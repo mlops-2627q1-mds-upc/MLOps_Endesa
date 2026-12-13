@@ -1,0 +1,86 @@
+{
+  "dateUTC": "2026-12-12",
+  "evidenceSource": "8659909420071de7e6f684aca666052e6906c6b7",
+  "baseline": "1f10222105a88f40be98ffe0f0c097376fa86c66",
+  "candidate": "289b899d9f514d1fb10d0ecaf7b41bc247c47df0",
+  "request": "Fixed 512-value synthetic TAS history. The same selected Chronos checkpoint ran on both versions.",
+  "scope": "The API comparison and the scripted recovery used isolated builds. The separate published-image test used the release controller.",
+  "http": {
+    "baseline": {
+      "/health": 200,
+      "/ready": 200,
+      "/metadata": 404,
+      "/forecast": 200,
+      "/forecast-511": 422,
+      "/metrics": 200
+    },
+    "candidate": {
+      "/health": 200,
+      "/ready": 200,
+      "/metadata": 200,
+      "/forecast": 200,
+      "/forecast-511": 422,
+      "/metrics": 200
+    }
+  },
+  "p50Sha256": "70287d4989f402758c7dfd3a2483a0830860a76a64e9138591fe707fb106c519",
+  "matchingMedians": 48,
+  "seconds": {
+    "clean": 29.925,
+    "failure": 27.851,
+    "recovery": 30.117,
+    "total": 57.969
+  },
+  "testWebhook": {
+    "alert": "ForecastApiDown",
+    "sameFingerprint": true,
+    "notifications": [
+      {
+        "status": "firing",
+        "afterStopSeconds": 109.796
+      },
+      {
+        "status": "resolved",
+        "afterStopSeconds": 409.804
+      }
+    ]
+  },
+  "replay": {
+    "states": 5,
+    "steps": 240,
+    "first": 120,
+    "last": 240,
+    "repeat": 240,
+    "insufficient": 240,
+    "minimum": 30
+  },
+  "published": {
+    "source": "43ffa8be5495c43eba611893214daa64059deacd",
+    "dateUTC": "2026-12-12",
+    "evidenceSource": "d9fa80c26a607953c7762bec6b61f136767d83ef",
+    "builds": [
+      "v0.1.0-rc.1",
+      "v0.1.0-rc.2"
+    ],
+    "ciRun": 48998839463,
+    "ciPassed": 1153,
+    "ciSkipped": 110,
+    "validationRun": 49009274205,
+    "publicationRuns": [
+      49009637242,
+      49009878739
+    ],
+    "dataChecks": 118,
+    "minimumCases": 10,
+    "directionalCases": 12,
+    "unchangedControl": 1,
+    "p50Sha256": "8661e0dd7f1f4865611bbbbe94e28d93acfc3049bbc888f666f066a8c47d5f0e",
+    "matchingMedians": 48,
+    "seconds": {
+      "clean": 34.631,
+      "failure": 34.177,
+      "recovery": 30.973,
+      "total": 65.15
+    }
+  }
+}

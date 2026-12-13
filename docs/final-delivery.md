@@ -87,13 +87,16 @@ returned 200.
    `dvc pull -r origin data/raw.dvc split` and fetch the model separately with
    `dvc pull -r origin models/chronos-t5-small-fine-tuned.dvc`. The
    [replication guide](replication.md) gives the checks for each step.
-2. Follow the [build guide](delivery/README.md) to reproduce the report, slides
-   and source ZIP offline. Check the build manifest, the [26 entries](edn/README.md)
+2. Follow the [build guide](delivery/README.md) to reproduce the report and
+   source ZIP. Check the build manifest, the [26 entries](edn/README.md)
    in Annex A and the team's contribution statement in Section 1.2.
    The team accepted EDN-024 to EDN-026 on Discord.
 3. Check instructor access to the repository and project board, DagsHub data
    and runs, and the private image. A model startup requires the checkpoint
    as well as the image.
-4. Rehearse the [15-minute presentation](delivery/speaker-guide.txt) and
-   confirm the deadlines in Atenea. The course schedule lists 14 December at
-   23:55 for the report and 15 December for the presentation.
+4. [Export the 24-slide talk](delivery/slidev/README.md#export-and-verify) from
+   the same revision. Pair that PDF with the report for Atenea. Rehearse with
+   the Slidev presenter notes and allow 90 seconds for handovers and pauses
+   within the 15 minutes.
+5. Confirm the deadlines in Atenea. The course schedule lists 14 December at
+   23:55 for hand-in and 15 December for the presentation.
