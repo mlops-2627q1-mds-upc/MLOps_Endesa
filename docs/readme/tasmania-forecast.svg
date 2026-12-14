@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="392" viewBox="0 0 960 392"
+     role="img" aria-labelledby="title description">
+  <title id="title">Tasmania, first validation day</title>
+  <desc id="description">Of 48 readings, 24 fell within the forecast interval. At step 14, demand reached 570.0 and the 90th percentile was 565.5. Squares show readings within the band and circles show misses.</desc>
+  <!-- docs/delivery/slidev/data/tasmania.json, origin 195696. Historical demand from Monash and tsibbledata (CC BY 4.0), plotted in source units. -->
+  <defs>
+    <linearGradient id="lg1" x1="0.008" y1="0.413" x2="0.992" y2="0.587">
+      <stop offset="0" stop-color="#111E3A"/>
+      <stop offset="0.56" stop-color="#151931"/>
+      <stop offset="1" stop-color="#282054"/>
+    </linearGradient>
+    <linearGradient id="lg2" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#AE8BFF" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#8861EF" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="0" y="0" width="960" height="392" rx="20" ry="20" fill="url(#lg1)"/>
+    <text x="36" y="60" font-size="37" font-weight="700" fill="#FBFCFF">Tasmania</text>
+    <text x="37" y="92" font-size="23" fill="#C1CDE6">Validation day 1</text>
+    <text x="34" y="193" font-size="77" font-weight="700" fill="#62F2D1">24</text>
+    <text x="132" y="191" font-size="51" fill="#FBFCFF">/ 48</text>
+    <text x="37" y="231" font-size="23" fill="#FBFCFF">inside the 80% interval</text>
+    <line x1="37" y1="264" x2="265" y2="264" fill="none" stroke="#475270" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="37" y="302" font-size="21" fill="#C1CDE6">Demand in source units</text>
+    <rect x="38" y="325" width="13" height="13" rx="3" ry="3" fill="#62F2D1"/>
+    <text x="61" y="340" font-size="21" fill="#FBFCFF">Inside</text>
+    <circle cx="154" cy="331.5" r="6.7" fill="#FFCA79"/>
+    <text x="169" y="340" font-size="21" fill="#FBFCFF">Outside</text>
+    <line x1="351" y1="46" x2="379" y2="46" fill="none" stroke="#62F2D1" stroke-width="4" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="390" y="53" font-size="21" fill="#FBFCFF">Observed</text>
+    <line x1="530" y1="46" x2="558" y2="46" fill="none" stroke="#D8C6FF" stroke-width="4" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="8 5"/>
+    <text x="569" y="53" font-size="21" fill="#FBFCFF">Median</text>
+    <rect x="693" y="36" width="24" height="20" rx="3" ry="3" fill="#8268D0"/>
+    <text x="729" y="53" font-size="21" fill="#FBFCFF">80% interval</text>
+    <line x1="360" y1="274.636" x2="916" y2="274.636" fill="none" stroke="#414365" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="342" y="281.6363636363636" font-size="20" fill="#C1CDE6" text-anchor="end">300</text>
+    <line x1="360" y1="220.091" x2="916" y2="220.091" fill="none" stroke="#414365" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="342" y="227.0909090909091" font-size="20" fill="#C1CDE6" text-anchor="end">400</text>
+    <line x1="360" y1="165.545" x2="916" y2="165.545" fill="none" stroke="#414365" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="342" y="172.54545454545456" font-size="20" fill="#C1CDE6" text-anchor="end">500</text>
+    <line x1="360" y1="111" x2="916" y2="111" fill="none" stroke="#414365" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="342" y="118" font-size="20" fill="#C1CDE6" text-anchor="end">600</text>
+    <line x1="360" y1="111" x2="360" y2="291" fill="none" stroke="#363958" stroke-width="1.1" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="4 5"/>
+    <text x="360" y="341" font-size="21" fill="#C1CDE6" text-anchor="middle">1</text>
+    <line x1="490.128" y1="111" x2="490.128" y2="291" fill="none" stroke="#363958" stroke-width="1.1" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="4 5"/>
+    <text x="490.1276595744681" y="341" font-size="21" fill="#C1CDE6" text-anchor="middle">12</text>
+    <line x1="632.085" y1="111" x2="632.085" y2="291" fill="none" stroke="#363958" stroke-width="1.1" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="4 5"/>
+    <text x="632.0851063829787" y="341" font-size="21" fill="#C1CDE6" text-anchor="middle">24</text>
+    <line x1="774.043" y1="111" x2="774.043" y2="291" fill="none" stroke="#363958" stroke-width="1.1" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="4 5"/>
+    <text x="774.0425531914893" y="341" font-size="21" fill="#C1CDE6" text-anchor="middle">36</text>
+    <line x1="916" y1="111" x2="916" y2="291" fill="none" stroke="#363958" stroke-width="1.1" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="4 5"/>
+    <text x="916" y="341" font-size="21" fill="#C1CDE6" text-anchor="middle">48</text>
+    <polygon points="360,268.011 371.83,273.387 383.66,273.387 395.489,275.18 407.319,276.793 419.149,276.793 430.979,273.208 442.809,271.416 454.638,262.455 466.468,251.343 478.298,224.28 490.128,187.181 501.957,150.799 513.787,129.83 525.617,129.83 537.447,138.97 549.277,143.809 561.106,147.393 572.936,154.562 584.766,156.892 596.596,160.477 608.426,163.703 620.255,163.703 632.085,167.467 643.915,171.051 655.745,171.23 667.574,174.456 679.404,176.069 691.234,174.456 703.064,170.872 714.894,168.9 726.723,165.316 738.553,158.147 750.383,154.383 762.213,156.713 774.043,162.09 785.872,169.079 797.702,172.843 809.532,171.23 821.362,171.23 833.191,174.635 845.021,185.21 856.851,194.35 868.681,208.509 880.511,222.847 892.34,233.958 904.17,248.117 916,256.899 916,273.567 904.17,266.218 892.34,255.465 880.511,242.919 868.681,227.506 856.851,216.574 845.021,207.254 833.191,200.085 821.362,198.113 809.532,198.113 797.702,200.085 785.872,196.68 774.043,196.322 762.213,192.916 750.383,190.945 738.553,193.095 726.723,198.472 714.894,198.831 703.064,202.236 691.234,203.849 679.404,202.057 667.574,200.623 655.745,200.264 643.915,199.906 632.085,196.322 620.255,192.737 608.426,187.719 596.596,183.955 584.766,178.578 572.936,173.023 561.106,166.033 549.277,160.477 537.447,151.516 525.617,144.526 513.787,149.723 501.957,171.23 490.128,203.849 478.298,235.93 466.468,262.813 454.638,271.774 442.809,278.943 430.979,280.556 419.149,282.349 407.319,280.736 395.489,280.556 383.66,278.764 371.83,275.359 360,271.595" fill="url(#lg2)"/>
+    <polyline points="360,269.803 371.83,273.387 383.66,276.972 395.489,278.764 407.319,278.764 419.149,279.66 430.979,278.764 442.809,276.972 454.638,269.803 466.468,258.153 478.298,230.374 490.128,195.425 501.957,156.892 513.787,135.386 525.617,135.386 537.447,144.346 549.277,151.516 561.106,158.685 572.936,164.957 584.766,168.542 596.596,171.23 608.426,173.918 620.255,179.295 632.085,183.776 643.915,187.36 655.745,189.152 667.574,190.945 679.404,194.529 691.234,191.841 703.064,190.048 714.894,188.257 726.723,183.776 738.553,177.503 750.383,172.126 762.213,175.711 774.043,178.399 785.872,181.983 797.702,183.776 809.532,180.191 821.362,181.983 833.191,185.568 845.021,194.529 856.851,208.867 868.681,219.62 880.511,233.958 892.34,246.504 904.17,257.257 916,264.426" fill="none" stroke="#D8C6FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+    <polyline points="360,267.927 371.83,271.255 383.66,273.055 395.489,273 407.319,274.145 419.149,273.655 430.979,271.855 442.809,269.564 454.638,261.818 466.468,249.382 478.298,219.055 490.128,184.909 501.957,145.855 513.787,127.364 525.617,128.236 537.447,139.636 549.277,149.182 561.106,159.818 572.936,170.509 584.766,178.309 596.596,185.291 608.426,189.382 620.255,193.527 632.085,197.782 643.915,201.545 655.745,205.745 667.574,205.582 679.404,205.691 691.234,203.291 703.064,202.036 714.894,199.473 726.723,194.618 738.553,190.309 750.383,186.273 762.213,185.236 774.043,186.273 785.872,188.127 797.702,189.873 809.532,182.727 821.362,180.655 833.191,185.673 845.021,195 856.851,210.436 868.681,223.909 880.511,236.564 892.34,246.764 904.17,255.764 916,263.345" fill="none" stroke="#142949" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.67"/>
+    <polyline points="360,267.927 371.83,271.255 383.66,273.055 395.489,273 407.319,274.145 419.149,273.655 430.979,271.855 442.809,269.564 454.638,261.818 466.468,249.382 478.298,219.055 490.128,184.909 501.957,145.855 513.787,127.364 525.617,128.236 537.447,139.636 549.277,149.182 561.106,159.818 572.936,170.509 584.766,178.309 596.596,185.291 608.426,189.382 620.255,193.527 632.085,197.782 643.915,201.545 655.745,205.745 667.574,205.582 679.404,205.691 691.234,203.291 703.064,202.036 714.894,199.473 726.723,194.618 738.553,190.309 750.383,186.273 762.213,185.236 774.043,186.273 785.872,188.127 797.702,189.873 809.532,182.727 821.362,180.655 833.191,185.673 845.021,195 856.851,210.436 868.681,223.909 880.511,236.564 892.34,246.764 904.17,255.764 916,263.345" fill="none" stroke="#62F2D1" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="638" y="372" font-size="20" fill="#C1CDE6" text-anchor="middle">Half-hour step</text>
+    <circle cx="360" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="371.83" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="383.66" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="395.489" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="407.319" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="419.149" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="430.979" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="442.809" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="454.638" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="466.468" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="478.298" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="490.128" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="501.957" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="513.787" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="525.617" cy="308" r="3.8" fill="#FFCA79"/>
+    <rect x="533.425" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="545.254" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="557.084" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="568.914" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="580.744" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <circle cx="596.596" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="608.426" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="620.255" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="632.085" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="643.915" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="655.745" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="667.574" cy="308" r="3.8" fill="#FFCA79"/>
+    <circle cx="679.404" cy="308" r="3.8" fill="#FFCA79"/>
+    <rect x="687.212" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="699.042" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <circle cx="714.894" cy="308" r="3.8" fill="#FFCA79"/>
+    <rect x="722.701" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="734.531" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="746.361" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="758.191" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="770.02" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="781.85" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="793.68" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="805.51" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="817.34" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="829.169" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="840.999" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="852.829" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="864.659" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="876.489" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="888.318" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="900.148" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <rect x="911.978" y="304" width="8.044" height="8" rx="2" ry="2" fill="#62F2D1"/>
+    <circle cx="513.787" cy="127.364" r="8" fill="#20213C"/>
+    <circle cx="513.787" cy="127.364" r="5" fill="#FFCA79"/>
+    <polyline points="522.787,123.364 565.787,86 581.787,86" fill="none" stroke="#FFCA79" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="591.7872340425532" y="93" font-size="21" font-weight="700" fill="#FFCA79">Peak 570</text>
+  </g>
+</svg>

@@ -38,6 +38,15 @@ BEHAVIOUR = (
 )
 DOCUMENTS = (
     "README.md",
+    "docs/readme/tasmania-forecast.svg",
+    "docs/readme/tasmania-forecast-small.svg",
+    "docs/readme/service-path.svg",
+    "docs/readme/service-path-small.svg",
+    "docs/readme/validation-replay.svg",
+    "docs/readme/validation-replay-small.svg",
+    "docs/delivery/slidev/data/tasmania.json",
+    "docs/delivery/slidev/data/chronos-monitoring.json",
+    "docs/delivery/slidev/assets/media/chronos-outage.png",
     "CONTRIBUTING.md",
     "docs/final-delivery.md",
     "docs/evidence/virtech-2026-12-12.md",
