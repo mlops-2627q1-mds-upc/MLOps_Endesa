@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="500" viewBox="0 0 540 500"
+     role="img" aria-labelledby="title description">
+  <title id="title">DVC data validation pipeline</title>
+  <desc id="description">The split stage reads the raw data and parameters. The parameters also configure Great Expectations. The validation stage checks the raw and split data and writes the validation report.</desc>
+  <!-- Reflow of docs/delivery/data-flow.tex for narrow screens. See dvc.yaml. -->
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="0" y="0" width="540" height="500" rx="15" ry="15" fill="#FFFFFF"/>
+    <rect x="48" y="22" width="222" height="84" rx="10" ry="10" fill="#F0F3F4"/>
+    <text x="159" y="56" font-size="22" fill="#183342" text-anchor="middle">Raw Parquet</text>
+    <text x="159" y="87" font-size="22" fill="#183342" text-anchor="middle">five states</text>
+    <rect x="294" y="22" width="222" height="84" rx="10" ry="10" fill="#F0F3F4"/>
+    <text x="405" y="56" font-size="24" font-weight="700" fill="#183342" text-anchor="middle">params.yaml</text>
+    <text x="405" y="87" font-size="22" fill="#183342" text-anchor="middle">split and horizon</text>
+    <rect x="48" y="158" width="222" height="84" rx="10" ry="10" fill="#EDF8F5" stroke="#00685D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="159" y="192" font-size="24" font-weight="700" fill="#183342" text-anchor="middle">split</text>
+    <text x="159" y="223" font-size="22" fill="#183342" text-anchor="middle">blocks and origins</text>
+    <rect x="294" y="158" width="222" height="84" rx="10" ry="10" fill="#EDF8F5" stroke="#00685D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="405" y="192" font-size="24" font-weight="700" fill="#183342" text-anchor="middle">configure_gx</text>
+    <text x="405" y="223" font-size="22" fill="#183342" text-anchor="middle">suite setup</text>
+    <rect x="142" y="292" width="280" height="84" rx="10" ry="10" fill="#EDF8F5" stroke="#00685D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="282" y="326" font-size="24" font-weight="700" fill="#183342" text-anchor="middle">validate-data</text>
+    <text x="282" y="357" font-size="22" fill="#183342" text-anchor="middle">GX and Python</text>
+    <rect x="103" y="418" width="358" height="60" rx="10" ry="10" fill="#F0F3F4"/>
+    <text x="282" y="456" font-size="24" font-weight="700" fill="#183342" text-anchor="middle">reports/validation.json</text>
+    <g>
+      <path d="M135,106 L135,145.4" fill="none" stroke="#476070" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="135,155 126,143 135,145.16 144,143" fill="#476070"/>
+    </g>
+    <g>
+      <path d="M365,106 L365,122 Q365,130 357,130 L229,130 Q221,130 221,138 L221,145.4" fill="none" stroke="#476070" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="221,155 212,143 221,145.16 230,143" fill="#476070"/>
+    </g>
+    <g>
+      <path d="M445,106 L445,145.4" fill="none" stroke="#476070" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="445,155 436,143 445,145.16 454,143" fill="#476070"/>
+    </g>
+    <g>
+      <path d="M159,243 L159,257 Q159,265 167,265 L204,265 Q212,265 212,273 L212,279.4" fill="none" stroke="#476070" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="212,289 203,277 212,279.16 221,277" fill="#476070"/>
+    </g>
+    <g>
+      <path d="M405,243 L405,257 Q405,265 397,265 L360,265 Q352,265 352,273 L352,279.4" fill="none" stroke="#476070" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="352,289 343,277 352,279.16 361,277" fill="#476070"/>
+    </g>
+    <g>
+      <path d="M48,64 L30,64 Q22,64 22,72 L22,326 Q22,334 30,334 L129.4,334" fill="none" stroke="#476070" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="139,334 127,343 129.16,334 127,325" fill="#476070"/>
+    </g>
+    <g>
+      <path d="M282,377 L282,406.4" fill="none" stroke="#476070" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="282,416 273,404 282,406.16 291,404" fill="#476070"/>
+    </g>
+  </g>
+</svg>

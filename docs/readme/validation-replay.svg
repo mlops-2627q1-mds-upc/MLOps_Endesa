@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="392" viewBox="0 0 960 392"
+     role="img" aria-labelledby="title description">
+  <title id="title">Forecast error and coverage during the first 30 validation days</title>
+  <desc id="description">The fine-tuned model had lower MASE than lag 48 in every state. The interval included 74.93% of NSW observations, 71.25% in VIC, 62.22% in QLD, 63.13% in SA and 61.25% in TAS.</desc>
+  <!-- monitoring/quality/validation-subset.json, by_state. Each row represents 1,440 observations. MASE has a separate scale from interval coverage. -->
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="0" y="0" width="960" height="392" rx="20" ry="20" fill="#F5F7FD"/>
+    <text x="39" y="51" font-size="29" font-weight="700" fill="#141D38">Point error</text>
+    <text x="539" y="51" font-size="29" font-weight="700" fill="#141D38">Interval coverage</text>
+    <circle cx="47" cy="83" r="7" fill="#6040BE"/>
+    <text x="63" y="90" font-size="21" font-weight="700" fill="#6040BE">Chronos</text>
+    <rect x="188" y="76" width="13" height="13" rx="1" ry="1" fill="#435673"/>
+    <text x="210" y="90" font-size="21" font-weight="700" fill="#435673">Lag 48</text>
+    <text x="308" y="90" font-size="19" fill="#485971">Lower MASE is better</text>
+    <text x="539" y="90" font-size="21" font-weight="700" fill="#00786E">Inside p10–p90</text>
+    <text x="924" y="90" font-size="21" font-weight="700" fill="#435673" text-anchor="end">Nominal 80%</text>
+    <line x1="514" y1="28" x2="514" y2="362" fill="none" stroke="#D1D8E9" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <line x1="111" y1="112" x2="111" y2="343" fill="none" stroke="#D1D8E9" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="111" y="370" font-size="19" fill="#485971" text-anchor="middle">0.0</text>
+    <line x1="202" y1="112" x2="202" y2="343" fill="none" stroke="#D1D8E9" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="202" y="370" font-size="19" fill="#485971" text-anchor="middle">0.5</text>
+    <line x1="293" y1="112" x2="293" y2="343" fill="none" stroke="#D1D8E9" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="293" y="370" font-size="19" fill="#485971" text-anchor="middle">1.0</text>
+    <line x1="384" y1="112" x2="384" y2="343" fill="none" stroke="#D1D8E9" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="384" y="370" font-size="19" fill="#485971" text-anchor="middle">1.5</text>
+    <line x1="539" y1="112" x2="539" y2="343" fill="none" stroke="#D1D8E9" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="539" y="370" font-size="19" fill="#485971" text-anchor="middle">0%</text>
+    <line x1="656.6" y1="112" x2="656.6" y2="343" fill="none" stroke="#D1D8E9" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="656.6" y="370" font-size="19" fill="#485971" text-anchor="middle">40%</text>
+    <line x1="774.2" y1="112" x2="774.2" y2="343" fill="none" stroke="#435673" stroke-width="2.3" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="5 4"/>
+    <text x="774.2" y="370" font-size="19" font-weight="700" fill="#141D38" text-anchor="middle">80%</text>
+    <line x1="833" y1="112" x2="833" y2="343" fill="none" stroke="#D1D8E9" stroke-width="1.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="833" y="370" font-size="19" fill="#485971" text-anchor="middle">100%</text>
+    <line x1="32" y1="157" x2="929" y2="157" fill="none" stroke="#E2E6F3" stroke-width="1" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="34" y="142" font-size="22" font-weight="700" fill="#141D38">NSW</text>
+    <line x1="202.727" y1="134" x2="297.381" y2="134" fill="none" stroke="#B6A7E6" stroke-width="5" stroke-linecap="butt" stroke-linejoin="round"/>
+    <circle cx="202.727" cy="134" r="7.5" fill="#6040BE"/>
+    <rect x="290.381" y="127" width="14" height="14" rx="1" ry="1" fill="#435673"/>
+    <text x="186.72672710662277" y="141" font-size="21" font-weight="700" fill="#6040BE" text-anchor="end">0.50</text>
+    <text x="313.3811912576343" y="141" font-size="21" font-weight="700" fill="#435673">1.02</text>
+    <rect x="539" y="127" width="220.296" height="14" rx="2" ry="2" fill="#00786E"/>
+    <text x="923" y="141" font-size="22" font-weight="700" fill="#00786E" text-anchor="end">74.93%</text>
+    <line x1="32" y1="204" x2="929" y2="204" fill="none" stroke="#E2E6F3" stroke-width="1" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="34" y="189" font-size="22" font-weight="700" fill="#141D38">VIC</text>
+    <line x1="293.194" y1="181" x2="404.405" y2="181" fill="none" stroke="#B6A7E6" stroke-width="5" stroke-linecap="butt" stroke-linejoin="round"/>
+    <circle cx="293.194" cy="181" r="7.5" fill="#6040BE"/>
+    <rect x="397.405" y="174" width="14" height="14" rx="1" ry="1" fill="#435673"/>
+    <text x="277.1944073690275" y="188" font-size="21" font-weight="700" fill="#6040BE" text-anchor="end">1.00</text>
+    <text x="420.4053337128525" y="188" font-size="21" font-weight="700" fill="#435673">1.61</text>
+    <rect x="539" y="174" width="209.475" height="14" rx="2" ry="2" fill="#00786E"/>
+    <text x="923" y="188" font-size="22" font-weight="700" fill="#00786E" text-anchor="end">71.25%</text>
+    <line x1="32" y1="251" x2="929" y2="251" fill="none" stroke="#E2E6F3" stroke-width="1" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="34" y="236" font-size="22" font-weight="700" fill="#141D38">QLD</text>
+    <line x1="211.481" y1="228" x2="295.223" y2="228" fill="none" stroke="#B6A7E6" stroke-width="5" stroke-linecap="butt" stroke-linejoin="round"/>
+    <circle cx="211.481" cy="228" r="7.5" fill="#6040BE"/>
+    <rect x="288.223" y="221" width="14" height="14" rx="1" ry="1" fill="#435673"/>
+    <text x="195.48084365094633" y="235" font-size="21" font-weight="700" fill="#6040BE" text-anchor="end">0.55</text>
+    <text x="311.2225603850211" y="235" font-size="21" font-weight="700" fill="#435673">1.01</text>
+    <rect x="539" y="221" width="182.933" height="14" rx="2" ry="2" fill="#00786E"/>
+    <text x="923" y="235" font-size="22" font-weight="700" fill="#00786E" text-anchor="end">62.22%</text>
+    <line x1="32" y1="298" x2="929" y2="298" fill="none" stroke="#E2E6F3" stroke-width="1" stroke-linecap="butt" stroke-linejoin="round"/>
+    <text x="34" y="283" font-size="22" font-weight="700" fill="#141D38">SA</text>
+    <line x1="266.778" y1="275" x2="344.705" y2="275" fill="none" stroke="#B6A7E6" stroke-width="5" stroke-linecap="butt" stroke-linejoin="round"/>
+    <circle cx="266.778" cy="275" r="7.5" fill="#6040BE"/>
+    <rect x="337.705" y="268" width="14" height="14" rx="1" ry="1" fill="#435673"/>
+    <text x="250.77816765870546" y="282" font-size="21" font-weight="700" fill="#6040BE" text-anchor="end">0.86</text>
+    <text x="360.70477464052254" y="282" font-size="21" font-weight="700" fill="#435673">1.28</text>
+    <rect x="539" y="268" width="185.587" height="14" rx="2" ry="2" fill="#00786E"/>
+    <text x="923" y="282" font-size="22" font-weight="700" fill="#00786E" text-anchor="end">63.13%</text>
+    <text x="34" y="330" font-size="22" font-weight="700" fill="#141D38">TAS</text>
+    <line x1="181.24" y1="322" x2="227.883" y2="322" fill="none" stroke="#B6A7E6" stroke-width="5" stroke-linecap="butt" stroke-linejoin="round"/>
+    <circle cx="181.24" cy="322" r="7.5" fill="#6040BE"/>
+    <rect x="220.883" y="315" width="14" height="14" rx="1" ry="1" fill="#435673"/>
+    <text x="165.23990976916497" y="329" font-size="21" font-weight="700" fill="#6040BE" text-anchor="end">0.39</text>
+    <text x="243.8828175580164" y="329" font-size="21" font-weight="700" fill="#435673">0.64</text>
+    <rect x="539" y="315" width="180.075" height="14" rx="2" ry="2" fill="#00786E"/>
+    <text x="923" y="329" font-size="22" font-weight="700" fill="#00786E" text-anchor="end">61.25%</text>
+  </g>
+</svg>

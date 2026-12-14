@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="692" viewBox="0 0 540 692"
+     role="img" aria-labelledby="title description">
+  <title id="title">Deploying the forecast API on Virtech</title>
+  <desc id="description">The VM uses a private Docker image and read-only Chronos weights from DVC. The API verifies the weights at startup. The controller runs four HTTP checks and restores the previous container on failure.</desc>
+  <!-- Sources: docs/container.md and docs/evidence/virtech-release-2026-12-12.md. -->
+  <defs>
+    <linearGradient id="lg1" x1="0.008" y1="0.413" x2="0.992" y2="0.587">
+      <stop offset="0" stop-color="#111E3A"/>
+      <stop offset="0.56" stop-color="#151931"/>
+      <stop offset="1" stop-color="#282054"/>
+    </linearGradient>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="0" y="0" width="540" height="692" rx="20" ry="20" fill="url(#lg1)"/>
+    <g transform="translate(135 60) scale(0.93)" id="image">
+      <polygon points="0,-34 34,-16 0,2 -34,-16" fill="#E6DAFF"/>
+      <polygon points="-34,-13 -1.5,4 -1.5,36 -34,18" fill="#AB88EF"/>
+      <polygon points="34,-13 1.5,4 1.5,36 34,18" fill="#8262D4"/>
+      <polygon points="-17,-25 -9,-29 25,-11 17,-7" fill="#B69BF6"/>
+      <polygon points="25,-8 17,-4 17,9 25,5" fill="#D7C5FF"/>
+    </g>
+    <text x="135" y="133" font-size="26" font-weight="700" fill="#FBFCFF" text-anchor="middle">Docker image</text>
+    <text x="135" y="166" font-size="23" fill="#CBD5EF" text-anchor="middle">Private GHCR</text>
+    <text x="135" y="211" font-size="23" font-weight="700" fill="#D5BBFF" text-anchor="middle">Pull by digest</text>
+    <g>
+      <path d="M135,227 L135,252.8" fill="none" stroke="#D5BBFF" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="135,264 124,250 135,252.52 146,250" fill="#D5BBFF"/>
+    </g>
+    <g transform="translate(405 60) scale(0.93)" id="weights">
+      <polygon points="-37,16 0,-2 37,16 0,34" fill="#188B92"/>
+      <polygon points="-37,0 0,-18 37,0 0,18" fill="#1ABBAF"/>
+      <polygon points="-37,-16 0,-34 37,-16 0,2" fill="#79F6D6"/>
+      <circle cx="-10" cy="-16" r="2.7" fill="#136963"/>
+      <circle cx="0" cy="-16" r="2.7" fill="#136963"/>
+      <circle cx="10" cy="-16" r="2.7" fill="#136963"/>
+    </g>
+    <text x="405" y="133" font-size="26" font-weight="700" fill="#FBFCFF" text-anchor="middle">Chronos weights</text>
+    <text x="405" y="166" font-size="23" fill="#CBD5EF" text-anchor="middle">DVC on DagsHub</text>
+    <text x="405" y="211" font-size="23" font-weight="700" fill="#61ECD4" text-anchor="middle">Mount read-only</text>
+    <g>
+      <path d="M405,227 L405,252.8" fill="none" stroke="#61ECD4" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="405,264 394,250 405,252.52 416,250" fill="#61ECD4"/>
+    </g>
+    <rect x="19" y="269" width="502" height="204" rx="18" ry="18" fill="#243556" stroke="#607AA6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(111 321) scale(0.88)" id="machine">
+      <rect x="-33" y="-27" width="66" height="24" rx="5" ry="5" fill="#E3EEFF"/>
+      <circle cx="-22" cy="-15" r="3" fill="#15746E"/>
+      <circle cx="-12" cy="-15" r="3" fill="#15746E"/>
+      <path d="M 4 -15 h 17" fill="none" stroke="#617AA6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="-33" y="3" width="66" height="24" rx="5" ry="5" fill="#E3EEFF"/>
+      <circle cx="-22" cy="15" r="3" fill="#15746E"/>
+      <circle cx="-12" cy="15" r="3" fill="#15746E"/>
+      <path d="M 4 15 h 17" fill="none" stroke="#617AA6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="177" y="315" font-size="29" font-weight="700" fill="#FBFCFF" text-anchor="start">FIB Virtech VM</text>
+    <text x="177" y="349" font-size="24" fill="#CBD5EF" text-anchor="start">FastAPI + Chronos</text>
+    <text x="270" y="435" font-size="23" fill="#CBD5EF" text-anchor="middle">Run four HTTP checks</text>
+    <text x="270" y="402" font-size="25" font-weight="700" fill="#FBFCFF" text-anchor="middle">Verify weights (SHA-256)</text>
+    <line x1="270" y1="474" x2="270" y2="497" fill="none" stroke="#CBD5EF" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <g>
+      <path d="M270,497 L149,497 Q135,497 135,511 L135,520.8" fill="none" stroke="#61ECD4" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="135,532 124,518 135,520.52 146,518" fill="#61ECD4"/>
+    </g>
+    <g transform="translate(135 572) scale(0.98)" id="passed">
+      <circle cx="0" cy="0" r="26" fill="#144046" stroke="#61ECD4" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M -12 0 L -4 9 L 13 -9" fill="none" stroke="#61ECD4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="135" y="634" font-size="24" font-weight="700" fill="#61ECD4" text-anchor="middle">HTTP checks pass</text>
+    <text x="135" y="667" font-size="22" fill="#FBFCFF" text-anchor="middle">Keep new container</text>
+    <g>
+      <path d="M270,497 L391,497 Q405,497 405,511 L405,520.8" fill="none" stroke="#FFC77D" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="405,532 394,518 405,520.52 416,518" fill="#FFC77D"/>
+    </g>
+    <g transform="translate(405 572) scale(0.98)" id="recover">
+      <path d="M -21 -12 H 5 A 16 16 0 0 1 5 20 H -13" fill="none" stroke="#FFC77D" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M -9 -24 L -22 -12 L -9 0" fill="none" stroke="#FFC77D" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="405" y="634" font-size="24" font-weight="700" fill="#FFC77D" text-anchor="middle">HTTP checks fail</text>
+    <text x="405" y="667" font-size="22" fill="#FBFCFF" text-anchor="middle">Restore prior container</text>
+    <circle cx="270" cy="497" r="5" fill="#CBD5EF"/>
+  </g>
+</svg>
