@@ -37,8 +37,8 @@ and still need to time a rehearsal.
 
 Run the draft build from the repository root with Python 3.11+, pdfLaTeX,
 Poppler (`pdfinfo`, `pdftotext`) and qpdf. The report uses the TeX Live
-packages `libertinus`, `libertinus-type1`, `sourcesanspro`, `inconsolata` and
-`titlesec` alongside TikZ and pgfplots.
+packages `libertinus`, `libertinus-type1`, `fontaxes`, `sourcesanspro`,
+`inconsolata` and `titlesec` alongside TikZ and pgfplots.
 
 ```sh
 python3 docs/delivery/build.py
@@ -56,6 +56,24 @@ python3 docs/delivery/build.py --final
 The draft build writes to `temporary/issue-85/artifacts` and the final build
 writes to `temporary/issue-85/artifacts-final`. Use `--output` to choose another
 directory under `temporary/`.
+
+After editing the report, review the final build and update the PDF linked
+above in the same commit as the source. With the default output directory,
+run these commands from the repository root.
+
+```sh
+cp temporary/issue-85/artifacts-final/endesa-final-report.pdf docs/delivery/MLOps_Endesa_Final_Report.pdf
+git add docs/delivery/MLOps_Endesa_Final_Report.pdf
+```
+
+After committing, rebuild with `--final` on the same TeX installation and
+compare the tracked copy with the fresh build. `cmp` exits silently when
+the files match.
+
+```sh
+python3 docs/delivery/build.py --final
+cmp docs/delivery/MLOps_Endesa_Final_Report.pdf temporary/issue-85/artifacts-final/endesa-final-report.pdf
+```
 
 The builder compares errors from the two minimum-functionality reports
 on the same synthetic series. The monitoring JSON supplies the interval
@@ -115,8 +133,8 @@ pdftoppm -r 120 -png temporary/issue-85/artifacts-final/endesa-final-presentatio
 ```
 
 Open every rendered page, check diagrams and table labels at readable size, then
-rehearse using the guide. Generated PDFs, bundles and rendered pages stay under
-ignored `temporary/`.
+rehearse using the guide. Track the reviewed report PDF alongside its source.
+Keep intermediate builds, bundles and rendered pages under ignored `temporary/`.
 
 ## Architecture diagrams in the report
 

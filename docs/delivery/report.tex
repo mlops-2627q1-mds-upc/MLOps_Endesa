@@ -85,7 +85,7 @@ pdfauthor={Team Endesa},pdfsubject={Final report\ifdeliverydraft\space draft\fi,
 \vspace{2.4mm}
 {\large Master's Degree in Data Science\par}
 \vspace{6mm}
-{\large 13 December 2026\par}
+{\large 14 December 2026\par}
 \end{center}
 \vfill
 \begin{center}
@@ -126,10 +126,12 @@ from 0.8175 to 0.5571. Both versions of Chronos outperformed the daily
 and weekly seasonal baselines. In a separate 30-day validation sample,
 the nominal 80\% prediction interval contained \Empirical\% of the
 observations. Demand exceeded the upper bound in 14.7\% of cases.
-So the fine-tuned model is good for point forecasts, but we would need to check its prediction intervals more before using them to plan reserves. We also tested service recovery on Virtech. After we
-interrupted an update, the deployment controller restored the original
-container and completed all four checks 31.0 seconds after detecting
-the failure.
+These results support using the fine-tuned model for point forecasts,
+but reserve planning would require further evaluation of its prediction
+intervals. We also tested service recovery on Virtech. When we interrupted
+an update, the deployment controller restored the previously accepted
+container (RC2) and completed all four HTTP checks 31.0 seconds after
+detecting the failure.
 \par
 \medskip
 {\setlength{\parskip}{2pt}\tableofcontents}
@@ -149,18 +151,22 @@ Chronos-T5-small and 1.253 for the seasonal naive forecast on Australian
 Electricity. Their comparison covered the final 48 observations of each
 series. We repeated the comparison at daily intervals over a year and
 included a model fine-tuned on the training period. Table~\ref{tab:goals}
-sets out the criteria for model selection and for deploying the service.
+summarises how we assessed forecast accuracy, reproducibility and service
+recovery.
 
 \begin{exhibit}
 \captionof{table}{Evaluation criteria and observed results. Lower MASE indicates smaller errors.}\label{tab:goals}
 \begin{tabularx}{\linewidth}{@{}L{2.8cm}YY@{}}\toprule
 Objective & Criterion & Result \\\midrule
 Forecast accuracy &
-Reduce mean test MASE by more than 0.0091 relative to each of the three alternatives. &
-The selected model achieved 0.5571. The smallest reduction was 0.2604, relative to untuned Chronos (Section~\ref{sec:selection}). \\[4pt]
+Select the checkpoint on validation. The test decision rule requires a
+reduction in mean MASE of more than 0.0091 against each alternative. &
+Mean test MASE was 0.5571. The smallest reduction was 0.2604 relative to
+untuned Chronos (Section~\ref{sec:selection}). \\[4pt]
 Reproducibility &
 Recover identical validation targets on another machine and verify the origin of the weights. &
-The target hash and weekly baseline matched on Windows. The loader verified the checkpoint against the training record (Section~\ref{sec:versions}). \\[4pt]
+The target hash and weekly baseline matched on Windows. The loader verified
+the checkpoint against the training record (Section~\ref{sec:protocol}). \\[4pt]
 Service recovery &
 Interrupt a deployment on Virtech and verify the restored forecast from a second machine. &
 All four checks passed 31.0 seconds after failure detection. The two clients obtained identical medians at all 48 steps (Section~\ref{sec:rollback}). \\\bottomrule
@@ -231,7 +237,8 @@ time using demand alone. The paper lists this dataset in its zero-shot benchmark
 We have no independent audit of pretraining exposure.
 
 The model uses no weather covariates. Its prediction intervals fell short
-of nominal coverage in every state. For this reason we only evaluate it on historical forecasting, not for grid dispatch or reserve sizing.
+of nominal coverage in every state. We therefore restrict the evaluation
+to historical forecasting and exclude grid dispatch and reserve sizing.
 Section~\ref{sec:api} gives a \hyperref[sec:api]{worked request}, and
 \hyperref[sec:cards]{Annex B} documents the dataset and model metadata.
 
@@ -291,7 +298,7 @@ Annex~\ref{sec:replicate} gives the additional steps for reproducing the
 weekly baseline.
 
 \topic{Experiment design}
-\subsubsection{Experiment tracking and the evaluation protocol}
+\subsubsection{Experiment tracking and the evaluation protocol}\label{sec:protocol}
 We used an explicit MLflow client~\cite{mlflow} to associate each score
 with a particular run. Scripts and notebooks can then write to the same
 named run without changing another active experiment. The record includes
@@ -383,13 +390,17 @@ Rank-8 LoRA adapters, base weights frozen & 0.6325 & 0.6383 & 0.6326 & 0.6345\\\
 
 Full fine-tuning produced the lowest mean validation error. Restricting
 training to the last three years gave a similar result. The ranges across
-seeds met at 0.5740. For the selected configuration, seed 8 gave the
-lowest validation MASE. With the learning rate we tested, LoRA was the worst option, so we did not try AdaLoRA. We did not test other adapter settings.
+seeds met at 0.5740. We selected the seed 8 checkpoint because it had the
+lowest validation MASE (0.5649). With the learning rate we tested, LoRA was
+the worst option, so we did not try AdaLoRA. We did not test other adapter
+settings.
 
-We \href{\repo/commit/903f7c4b1f98f38e4fdc18a863c1ad3b7a1b53b0}{specified the selection criterion}
-before evaluating the test block. The reduction in mean MASE relative to
-each alternative had to exceed $0.5740-0.5649=0.0091$, the observed range
-across the three training seeds. This margin is not a statistical confidence interval.
+Before evaluating the test block, we
+\href{\repo/commit/903f7c4b1f98f38e4fdc18a863c1ad3b7a1b53b0}{specified a decision rule}
+for judging whether fine-tuning improved the forecasts. Mean test MASE had
+to fall by more than $0.5740-0.5649=0.0091$ relative to each alternative.
+The margin measures the range of validation scores across the three training
+seeds. It is not a statistical confidence interval.
 
 \begin{exhibit}
 \captionof{table}{Validation and test MASE at common forecast origins. The validation
@@ -780,14 +791,14 @@ An empty cache retrieved 15 DVC objects in 15.96 seconds. The command finished
 in 56.76 seconds after checking identities, all 118 data rules, 10 minimum
 cases, 12 directional cases and the unchanged control. Separate runs returned
 1 for missing weights and 124 for an imposed one-second timeout.\\[5pt]
-\MainCIDate, \href{\repo/\MainCIPath}{integrated CI}\newline \texttt{\MainSourceShort} &
-Lint passed. The test job recorded \MainCIPassed{} passes and \MainCISkipped{}
-skips. Separate jobs checked \href{\repo/actions/runs/49120540878}{workflow syntax}
-and the \href{\repo/actions/runs/49120540749}{monitoring stack}.\\[5pt]
 12 Dec, \href{\repo/actions/runs/49009274205/attempts/1}{model validation}\newline \texttt{43ffa8b} &
 Attempt 1 retrieved the data and checkpoint and passed the identity, data
 and model checks. GitHub stored the results as artifact
-\texttt{16631966222}.\\\bottomrule
+\texttt{16631966222}.\\[5pt]
+\MainCIDate, \href{\repo/\MainCIPath}{integrated CI}\newline \texttt{\MainSourceShort} &
+Lint passed. The test job recorded \MainCIPassed{} passes and \MainCISkipped{}
+skips. Separate jobs checked \href{\repo/actions/runs/49120540878}{workflow syntax}
+and the \href{\repo/actions/runs/49120540749}{monitoring stack}.\\\bottomrule
 \end{tabularx}
 \end{exhibit}
 
@@ -871,8 +882,8 @@ the values we had recorded before the failure.
 
 \begin{exhibit}
 \captionof{table}{Time until all four HTTP checks finished on 12 December.
-The last two rows describe the same failed update. These times bound the
-interruption because the checks include a forecast and an invalid request.}
+Only the times measured from a stop request bound the full interruption.
+For the failed update, 31.0 of the 65.2 seconds elapsed after failure detection.}
 \begin{tabularx}{\linewidth}{@{}YYr@{}}\toprule
 Start & Build that passed all four checks & Time\\\midrule
 Request to stop RC1 & Newly deployed RC2 & 34.6 s\\
@@ -1058,7 +1069,7 @@ Natural shifts could account for some of these alarms. To check for annual
 seasonality, we centred each feature by its position in a 52-week cycle
 using nine earlier training years. With the same windows and thresholds,
 the \file{monitoring/drift/seasonal-control-2026-12-05.json}{adjusted count}
-rose to \SeasonalAlarms{}. So the seasonal adjustment did not reduce the number of alarms. It increased it.
+rose to \SeasonalAlarms{}. Seasonal adjustment therefore increased the alarm count.
 
 Every state flagged the imposed increase of one training standard deviation
 after the first eight weeks. As the shift continued, SA missed three subsequent
@@ -1227,8 +1238,9 @@ errors stay deferred until the clock alignment is known (FR-8).\\[6pt]
 FR-10\newline NFR-15, 16\newline Accuracy by state &
 \experiment{} met the fixed mean-error rule and the selected checkpoint
 also won in all five states. &
-The state-by-state criterion came after the results. Only the mean-error rule
-governed selection.\\[6pt]
+We selected the checkpoint on validation. The test decision rule used
+mean MASE across states. We added the per-state criterion after seeing
+the results.\\[6pt]
 FR-16\newline NFR-5\newline Testability &
 \docfile{experiments/008-selected-checkpoint-behaviour.md}{Model tests}
 and \file{docs/evidence/issue-20-ci-gate.json}{recorded CI failure and recovery}. &

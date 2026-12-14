@@ -44,9 +44,10 @@ all four HTTP checks 34.6 seconds after we requested the stop.
 
 We then tried to switch back. We stopped a fresh RC1 container after it
 passed readiness and before its first forecast. All four connections failed.
-The controller restored the same RC2 container, model and settings. The
-four checks finished 31.0 seconds after the failed checks on RC1, or
-65.2 seconds from the request to stop RC2. These times bound the interruption. The command returned exit code
+The controller restored the same RC2 container, model and settings. All
+four checks passed 65.2 seconds after the request to stop RC2. This
+interval bounds the full interruption. The last 31.0 seconds cover
+recovery after the failed checks on RC1. The command returned exit code
 1 with `failed_recovered` and cleared the pending update. The VM and a
 Mac client checked the fixed TAS input before the upgrade, after it and
 after recovery. All six responses had the same 48 medians. In his
