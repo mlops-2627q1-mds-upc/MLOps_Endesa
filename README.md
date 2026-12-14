@@ -1,6 +1,6 @@
 # Electricity demand forecasting with Amazon Chronos
 
-**[Quick start](#quick-start)** · [Results](#forecast-accuracy) · [API](#serving-and-monitoring) · [Deployment](#deployment-and-recovery) · [Report and slides](docs/delivery/README.md) · [Course evidence](#course-evidence)
+**[Quick start](#quick-start)** · [Results](#forecast-accuracy) · [Architecture](#architecture-and-monitoring) · [Deployment](#deployment-and-recovery) · [Report and slides](docs/delivery/README.md) · [Course evidence](#course-evidence)
 
 Our FastAPI service takes **512 half-hourly readings** from one Australian
 state and forecasts the **next 48 half-hours**. On a historical test across
@@ -115,6 +115,14 @@ readings per state [in time order](params.yaml). Since the archive’s unit and
 local timestamps remain unconfirmed, we kept the original scale and deferred
 holiday analysis.
 
+The [DVC pipeline](dvc.yaml) uses the same split and forecast horizon to
+build the data blocks and configure the checks that validate them.
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/readme/data-flow-small.svg">
+  <img src="docs/readme/data-flow.png" alt="The split stage reads raw data and params.yaml. The same parameters configure Great Expectations. The validate-data stage checks the raw and processed data and writes validation.json.">
+</picture>
+
 After 195,696 training readings per state, we made 365 daily forecasts
 for validation and another 365 for testing. We scored all four methods on the same
 **87,600 targets per block**. Each forecast used only earlier observations.
@@ -154,15 +162,15 @@ about 678 seconds on an RTX 4060 and used an estimated 0.0276 kWh. The
 
 </details>
 
-## Serving and monitoring
+## Architecture and monitoring
 
 <picture>
   <source media="(max-width: 640px)" srcset="docs/readme/service-path-small.svg">
   <img src="docs/readme/service-path.svg" alt="The replay client sends a state and 512 readings to FastAPI. It stores the returned quantiles and delayed readings in SQLite. Prometheus collects HTTP metrics separately.">
 </picture>
 
-The [API](src/api/) verifies the weights against the [training record](models/chronos-t5-small-fine-tuned.provenance.json)
-and loads one checkpoint at startup. `POST /forecast` returns the 10th, 50th
+The [API](src/api/) loads the [selected checkpoint](models/chronos-t5-small-fine-tuned.provenance.json)
+once at startup. `POST /forecast` returns the 10th, 50th
 and 90th percentiles for each step, plus the checkpoint identity. The state
 labels the series. Only past demand enters the model.
 
@@ -172,8 +180,38 @@ clients stay [outside this journal](docs/requirements.md#monitoring).
 [Prometheus and Grafana](docs/monitoring-service.md) track readiness, latency,
 errors, CPU and memory independently of forecast quality.
 
+The [report’s UML diagrams](docs/delivery/README.md#architecture-diagrams-in-the-report)
+adapt Pau Adal’s [designs](docs/architecture.md) for the components,
+request sequence and [Virtech deployment](#deployment-and-recovery).
+
 <details>
-<summary><strong>See how Grafana recorded a local outage</strong></summary>
+<summary><strong>Components</strong> · How do forecast scores reach Grafana?</summary>
+
+Once replay matches forecasts with observations, the [quality job](docs/forecast-quality.md)
+scores them. Prometheus collects the scores from the exporter and Grafana
+queries Prometheus. The drift detector reads demand directly from the journal.
+
+![Serving, monitoring and release components. Prometheus reads service metrics from FastAPI and forecast scores from the quality exporter. Grafana queries Prometheus.](docs/readme/report-architecture.png)
+
+[Open full size](docs/readme/report-architecture.png) · [Diagram source](docs/delivery/report-architecture.tex)
+
+</details>
+
+<details>
+<summary><strong>Request sequence</strong> · What happens when a forecast fails?</summary>
+
+Pydantic rejects a 511-reading history with HTTP 422 before Chronos runs.
+If prediction fails, the API returns 503. If the model returns invalid
+quantiles, the API returns 500. See the [error responses](docs/api.md#health-and-failures).
+
+![A POST request passes through middleware, FastAPI, Pydantic and Chronos. A valid forecast returns 200. Prometheus polls metrics independently.](docs/readme/forecast-sequence.png)
+
+[Open full size](docs/readme/forecast-sequence.png) · [Diagram source](docs/delivery/forecast-sequence.tex)
+
+</details>
+
+<details>
+<summary><strong>Grafana</strong> · How quickly did the outage alert fire?</summary>
 
 ![Grafana shows the local forecast API going down and recovering. The alert starts about a minute into the outage and clears when the API returns.](docs/delivery/slidev/assets/media/chronos-outage.png)
 
@@ -213,9 +251,33 @@ We investigate these alerts before deciding whether to retrain.
 
 GitHub Actions runs [lint and tests](.github/workflows/ci.yml) on pull requests.
 An operator starts [validation with the trained model](docs/release-validation.md)
-and publication separately. On 12 December 2026 we tested two private Docker
-builds of `43ffa8b` on the FIB Virtech VM. They shared a read-only checkpoint
-and a single port, so a switch interrupted service.
+and [publication to GitHub Container Registry](docs/image-publication.md)
+separately. The [Docker image](docs/container.md#build-and-provision) carries
+the expected SHA-256 hash of the weights. The API refuses to start if the
+mounted weights have a different hash.
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/readme/release-path-small.svg">
+  <img src="docs/readme/release-path.svg" alt="On Virtech, a Docker image pulled by digest runs with a read-only Chronos checkpoint from DVC. The controller checks the candidate over HTTP and restores the previous container if verification fails.">
+</picture>
+
+<details>
+<summary><strong>Deployment diagram</strong> · What ran on the Virtech VM?</summary>
+
+We reached the single FastAPI worker through an SSH tunnel. The
+[monitoring rehearsal](docs/evidence/virtech-2026-12-12.md#outage-and-recovery)
+used a separate network and a locally built image.
+
+![The workstation, GitHub and DagsHub connect to the Virtech VM. Its rollout controller switches containers. A separate rehearsal network connects a local API, Prometheus, Grafana and Alertmanager.](docs/readme/physical.png)
+
+[Open full size](docs/readme/physical.png) · [Diagram source](docs/delivery/physical.tex)
+
+</details>
+
+On 12 December 2026 we tested two private builds of `43ffa8b` on the FIB
+Virtech VM. We kept the checkpoint and settings fixed. Sharing one port
+meant each switch interrupted service. The [four checks](src/deployment/verify.py)
+covered health, readiness, a valid forecast and rejection of a short history.
 
 | Virtech check | Observed result |
 | :--- | :--- |
